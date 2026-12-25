@@ -827,6 +827,7 @@
     forced: null,        // ?eng= override (tests / debugging)
     on: false,           // is the chosen engine live? (no engine = log only)
     ctx: null, master: null,
+    _unlocked: false,    // 2026-12-25 v4 — a silent 1-sample buffer ran inside a tap gesture
     buf: {},             // name -> decoded AudioBuffer (webaudio)
     bad: {},             // name -> 1 when its file would not decode
     decoding: false, decoded: false,
@@ -1180,6 +1181,12 @@
       }
       try {
         AUD.ctx = new AC();
+        AUD._unlocked = false;
+        // 2026-12-25 v4 — keep _unlocked honest: a context iOS suspends
+        // (backgrounding / interruption) must be unlocked again by the next tap.
+        AUD.ctx.onstatechange = function () {
+          AUD._unlocked = !!(AUD.ctx && AUD.ctx.state === 'running');
+        };
         AUD.master = AUD.ctx.createGain();
         AUD.master.gain.value = 1;
         AUD.master.connect(AUD.ctx.destination);
@@ -1195,6 +1202,21 @@
       // context is still suspended/interrupted, the next tap resumes it below.
     }
     if (AUD.ctx.state === 'suspended' || AUD.ctx.state === 'interrupted') { try { AUD.ctx.resume(); } catch (e) {} }
+    // 2026-12-25 v4 — iOS standalone PWA silent unlock: a context can report
+    // 'running' and still output nothing until a source has been started
+    // synchronously inside a user gesture. Start a 1-sample silent buffer here,
+    // in the tap handler itself, on creation and again whenever the context is
+    // not running (e.g. after it was interrupted in the background).
+    try {
+      if (!AUD._unlocked || AUD.ctx.state !== 'running') {
+        var _sb = AUD.ctx.createBuffer(1, 1, 22050);
+        var _ss = AUD.ctx.createBufferSource();
+        _ss.buffer = _sb;
+        _ss.connect(AUD.ctx.destination);
+        _ss.start(0);
+        if (AUD.ctx.state === 'running') AUD._unlocked = true;
+      }
+    } catch (e) {}
   }
 
   // For the probes: everything about the audio engine that is plain data.
@@ -15900,6 +15922,16 @@
 
     refreshPal();                       // colours before the first floor is drawn
     audioBoot();                        // pick the engine (see THE TWO ENGINES)
+    // 2026-12-25 v4 — capture-phase global gesture listener: ANY tap anywhere
+    // on the screen (not only the buttons wired below) retries the WebAudio
+    // unlock until the context is running and unlocked.
+    ['touchstart', 'touchend', 'pointerdown', 'click'].forEach(function (ev) {
+      window.addEventListener(ev, function () {
+        if (AUD.eng === 'webaudio' && (!AUD.ctx || !AUD._unlocked || AUD.ctx.state !== 'running')) {
+          unlockAudio();
+        }
+      }, { capture: true, passive: true });
+    });
     buildChips();
     document.getElementById('seedIn').value = S.seed;
     setMuted(S.muted);
