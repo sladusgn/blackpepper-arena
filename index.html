@@ -916,12 +916,13 @@
   // this IS the iPhone, and its element pool is built right away, exactly when
   // the old page built it.
   function audioBoot() {
+    // 2026-12-25 iOS Safari / standalone PWA: declare a playback audio session
+    // so sound plays even with the side silent switch ON
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     AUD.ios = isIOSWebkit();
     AUD.eng = AUD.forced === 'none' ? 'none'
-            : (AUD.forced || (AUD.ios ? 'element'
-            : (AudioCtor() ? 'webaudio' : 'element')));
-    // the iPhone: no context is ever constructed, and its pool is built now,
-    // exactly when the old page built it (before the first tap)
+            : (AUD.forced || (AudioCtor() ? 'webaudio' : 'element'));
+    // the iPhone with no AudioContext at all: build its pool now
     if (AUD.eng === 'element') { buildAllBanks(); AUD.on = true; }
   }
 
@@ -1167,6 +1168,8 @@
   // The first tap is the only place an engine may be created or resumed.
   function unlockAudio() {
     if (AUD.eng === 'none') { return; }              // ?eng=none: log only
+    // 2026-12-25 iOS playback audio session (must be set inside the gesture)
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     if (AUD.eng === 'element') { primeBanks(); return; }
     if (!AUD.ctx) {
       var AC = AudioCtor();
@@ -1197,7 +1200,7 @@
         }
       }, 900);
     }
-    if (AUD.ctx.state === 'suspended') { try { AUD.ctx.resume(); } catch (e) {} }
+    if (AUD.ctx.state === 'suspended' || AUD.ctx.state === 'interrupted') { try { AUD.ctx.resume(); } catch (e) {} }
   }
 
   // For the probes: everything about the audio engine that is plain data.
@@ -15948,7 +15951,7 @@
         audioOn = false;                      // iOS locks the <audio> pool while backgrounded
         pauseAllSfx();                        // and no buffer keeps sounding behind the app
         if (AUD.ctx && AUD.ctx.suspend) { try { AUD.ctx.suspend(); } catch (e) {} }
-      } else if (AUD.ctx && AUD.ctx.state === 'suspended') {
+      } else if (AUD.ctx && (AUD.ctx.state === 'suspended' || AUD.ctx.state === 'interrupted')) {
         try { AUD.ctx.resume(); } catch (e) {}
       }
       lastTs = 0;
