@@ -1174,6 +1174,17 @@
     // 2026-12-25 iOS playback audio session (must be set inside the gesture)
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     if (AUD.eng === 'element') { primeBanks(); return; }
+    // 2026-12-25 v5 — never stay muted after a background trip
+    if (AUD.master && AUD.master.gain.value !== 1) AUD.master.gain.value = 1;
+    // 2026-12-25 v5 — rare dead context: drop the closed one before building a
+    // fresh AudioContext below and re-running decodeAll()
+    if (AUD.ctx && AUD.ctx.state === 'closed') {
+      AUD.ctx = null; AUD.master = null; AUD.buf = {}; AUD.decoded = false; AUD._unlocked = false;
+      // decodeAll() bails out while decoding is still true, and the old counts /
+      // voices belong to the dead context: clear them so the fresh context
+      // really re-decodes the whole bank
+      AUD.decoding = false; AUD.ready = 0; AUD.bad = {}; AUD.voices = []; AUD.live = {}; AUD.total = 0;
+    }
     if (!AUD.ctx) {
       var AC = AudioCtor();
       if (!AC) {                                     // no AudioContext after all
@@ -15978,9 +15989,19 @@
       if (document.hidden) {
         audioOn = false;                      // iOS locks the <audio> pool while backgrounded
         pauseAllSfx();                        // and no buffer keeps sounding behind the app
-        if (AUD.ctx && AUD.ctx.suspend) { try { AUD.ctx.suspend(); } catch (e) {} }
-      } else if (AUD.ctx && (AUD.ctx.state === 'suspended' || AUD.ctx.state === 'interrupted')) {
-        try { AUD.ctx.resume(); } catch (e) {}
+        // 2026-12-25 v5 — do NOT suspend the context: on the iOS PWA it came
+        // back mute after a background trip. Mute cleanly through the master gain.
+        if (AUD.master) { try { AUD.master.gain.value = 0; } catch (e) {} }
+      } else {
+        // 2026-12-25 v5 — back from the background: restore the gain, re-declare
+        // the playback audio session, resume an interrupted context and force
+        // the next gesture to run the full unlock again
+        if (AUD.master) { try { AUD.master.gain.value = 1; } catch (e) {} }
+        AUD._unlocked = false;
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+        if (AUD.ctx && (AUD.ctx.state === 'suspended' || AUD.ctx.state === 'interrupted')) {
+          try { AUD.ctx.resume(); } catch (e) {}
+        }
       }
       lastTs = 0;
     }, false);
