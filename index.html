@@ -1077,7 +1077,9 @@
         buildBank(name);
       }).then(function () {
         if (AUD.ready + countKey(AUD.bad) >= names.length) AUD.decoded = true;
-        worker();
+        // 2026-12-25 v3 — yield to the frame loop between decodes (3 concurrent
+        // workers, 16 ms breather) so the 58-clip batch never freezes a frame
+        setTimeout(worker, 16);
       });
     }
     // three files at a time: the decode of 24 clips must not become its own
@@ -1187,18 +1189,10 @@
         AUD.eng = 'element'; AUD.on = true; primeBanks(); return;
       }
       decodeAll();
-      // A context this webview hands out but will not start (suspended forever)
-      // is no engine at all. Fall back to the element pool and leave it
-      // UNprimed, so the user's next tap unlocks it the normal way.
-      setTimeout(function () {
-        if (document.hidden) return;
-        if (AUD.eng === 'webaudio' && AUD.ctx && AUD.ctx.state !== 'running') {
-          AUD.eng = 'element'; AUD.ctx = null; AUD.master = null; AUD.on = true;
-          audioOn = false;
-          releaseVoices();
-          buildAllBanks();
-        }
-      }, 900);
+      // 2026-12-25 v3 — NO 900 ms element-pool fallback here. Swapping to the
+      // <audio> pool after the tap spawned 100+ element decoders and left iOS
+      // Safari / standalone PWA permanently lagging. Stay on webaudio; if the
+      // context is still suspended/interrupted, the next tap resumes it below.
     }
     if (AUD.ctx.state === 'suspended' || AUD.ctx.state === 'interrupted') { try { AUD.ctx.resume(); } catch (e) {} }
   }
@@ -1794,7 +1788,9 @@
     var h = w * 16 / 9;
     cv.style.width = w + 'px';
     cv.style.height = h + 'px';
-    var dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    // 2026-12-25 v3 — cap iOS at 2.0× DPR (~36% fewer pixels on iPhone Pro,
+    // still retina-sharp); desktop keeps 2.5×.
+    var dpr = Math.min(AUD.ios ? 2.0 : 2.5, window.devicePixelRatio || 1);
     var bw = Math.round(w * dpr), bh = Math.round(h * dpr);
     if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
     scalePx = bw / DW;
@@ -9816,7 +9812,7 @@
     if (awake) {
       ctx.save();
       ctx.shadowColor = '#FF4500';
-      ctx.shadowBlur = 18 * hot;
+      if (!AUD.ios) ctx.shadowBlur = 18 * hot;   // v3: skip Gaussian blur on iOS WebKit
       gsBladePath();
       ctx.fillStyle = 'rgba(255,69,0,' + (0.22 + 0.16 * hot).toFixed(3) + ')';
       ctx.fill();
@@ -9866,7 +9862,7 @@
     ctx.lineWidth = awake ? 0.068 : 0.050;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    if (awake) { ctx.shadowColor = '#FF4500'; ctx.shadowBlur = 10; }
+    if (awake) { ctx.shadowColor = '#FF4500'; if (!AUD.ios) ctx.shadowBlur = 10; }
     ctx.stroke();
     if (awake) {
       // the rune's own molten core, so it reads as burning metal and not paint
@@ -9909,7 +9905,7 @@
     ctx.lineTo(0.22, 0.0);
     ctx.lineTo(0.06, 0.10);
     ctx.closePath();
-    if (awake) { ctx.shadowColor = '#FF5500'; ctx.shadowBlur = 12; }
+    if (awake) { ctx.shadowColor = '#FF5500'; if (!AUD.ios) ctx.shadowBlur = 12; }
     ctx.fillStyle = pal.gem;
     ctx.fill();
     ctx.shadowBlur = 0;
@@ -15281,7 +15277,7 @@
     // 3a · wide soft halo (the edge light bleeding into the dark well)
     ctx.save();
     ctx.shadowColor = 'rgba(255,214,140,0.95)';
-    ctx.shadowBlur = 16;
+    if (!AUD.ios) ctx.shadowBlur = 16;   // v3: skip Gaussian blur on iOS WebKit
     ctx.strokeStyle = 'rgba(255,226,164,0.32)';
     ctx.lineWidth = 5.2;
     ctx.stroke();
@@ -15293,7 +15289,7 @@
     grim.addColorStop(0.82, '#C08E3E');
     grim.addColorStop(1.00, '#9A6B2C');
     ctx.shadowColor = 'rgba(255,232,180,0.80)';
-    ctx.shadowBlur = 5;
+    if (!AUD.ios) ctx.shadowBlur = 5;   // v3: skip Gaussian blur on iOS WebKit
     ctx.strokeStyle = grim;
     ctx.lineWidth = 2.0;
     ctx.stroke();
