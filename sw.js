@@ -1,0 +1,122 @@
+/* Blackpepper Arena — offline service worker
+ * Cache name is bumped whenever the package changes.
+ * Cache-first for same-origin GETs: after one online open every file
+ * (html, engine, icons, 58 mp3s) is served from cache in Airplane Mode.
+ */
+var CACHE_NAME = 'arena-pwa-v1-20261225';
+var ASSETS = [
+  './',
+  './index.html',
+  './engine.js',
+  './manifest.json',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './boom.mp3',
+  './boom_bomber.mp3',
+  './click_bomber.mp3',
+  './crack.mp3',
+  './crit.mp3',
+  './gambler_chip.mp3',
+  './gambler_chip_hit.mp3',
+  './gambler_dice1.mp3',
+  './gambler_dice_mid.mp3',
+  './gambler_jackpot.mp3',
+  './gambler_roll.mp3',
+  './go.mp3',
+  './hit_berserker.mp3',
+  './hit_boxer_jab.mp3',
+  './hit_boxer_upper.mp3',
+  './hit_claw.mp3',
+  './hit_clone.mp3',
+  './hit_dagger.mp3',
+  './hit_hammer.mp3',
+  './hit_hook.mp3',
+  './hit_shooter.mp3',
+  './hit_spear.mp3',
+  './hit_speedy.mp3',
+  './hit_sword.mp3',
+  './hit_thorn.mp3',
+  './hit_vampire.mp3',
+  './matador_bull.mp3',
+  './matador_cape.mp3',
+  './rook_crossslam.mp3',
+  './rook_hit.mp3',
+  './rook_wall.mp3',
+  './saturn_pull.mp3',
+  './saturn_ring.mp3',
+  './shot.mp3',
+  './stick_bomber.mp3',
+  './tick.mp3',
+  './ult_berserker.mp3',
+  './ult_boxer.mp3',
+  './ult_charge.mp3',
+  './ult_claw.mp3',
+  './ult_clone.mp3',
+  './ult_dagger.mp3',
+  './ult_hammer.mp3',
+  './ult_hook_chain.mp3',
+  './ult_hook_slam.mp3',
+  './ult_hook_throw.mp3',
+  './ult_shooter.mp3',
+  './ult_spear.mp3',
+  './ult_speedy.mp3',
+  './ult_sword.mp3',
+  './ult_thorn.mp3',
+  './ult_vampire.mp3',
+  './ult_vampire_charge.mp3',
+  './wall_bounce.mp3',
+  './whoosh_berserker.mp3',
+  './whoosh_hammer.mp3',
+  './whoosh_hook.mp3',
+  './win.mp3'
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(function (cache) { return cache.addAll(ASSETS); })
+      .then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (key) {
+        if (key !== CACHE_NAME) return caches.delete(key);
+        return null;
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var req = event.request;
+  if (req.method !== 'GET') return;
+
+  var url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith(
+    caches.open(CACHE_NAME).then(function (cache) {
+      return cache.match(req, { ignoreSearch: true }).then(function (hit) {
+        if (hit) return hit;
+        return fetch(req).then(function (res) {
+          if (res && res.ok && res.type === 'basic') {
+            cache.put(req, res.clone()).catch(function () {});
+          }
+          return res;
+        }).catch(function () {
+          if (req.mode === 'navigate') {
+            return cache.match('./index.html').then(function (page) {
+              return page || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+            });
+          }
+          return new Response('', { status: 504, statusText: 'Offline' });
+        });
+      });
+    })
+  );
+});
