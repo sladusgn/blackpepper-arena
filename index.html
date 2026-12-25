@@ -43,7 +43,6 @@
     box-shadow:0 20px 50px -24px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.06);border-radius:14px;}
   body.rec #stage{padding:0;}
   body.rec #cv{border-radius:0;box-shadow:none;}
-  body.rec #panel{display:none;}
 
   /* On a phone the page is drawn edge to edge, so the canvas top would sit under
      the front camera / Dynamic Island. The canvas now carries that clearance
@@ -58,110 +57,244 @@
     body.rec #stage{padding:calc(env(safe-area-inset-top, 0px) + 2px) 0 calc(env(safe-area-inset-bottom, 0px) + 2px);}
   }
 
-  /* ---------- control desk ---------- */
-  #panel{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;
-    padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));
-    background:#080a12;border-top:1px solid rgba(255,255,255,.07);}
+  /* ---------- v6 select screen (portrait one-screen, English only) ---------- */
+  body:not(.rec) #stage{display:none;}
+  body.rec #sel{display:none;}
+  #sel{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 10px);
+    background:
+      radial-gradient(320px 220px at 14% 4%, rgba(56,189,248,.11), transparent 70%),
+      radial-gradient(320px 220px at 86% 4%, rgba(251,113,133,.09), transparent 70%),
+      radial-gradient(600px 420px at 50% 46%, rgba(255,255,255,.035), transparent 72%),
+      var(--bg);}
+  #sel::before{content:'';position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+    background-size:26px 26px;background-position:5px 0;
+    -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 90px, #000 66%, transparent 100%);
+            mask-image:linear-gradient(180deg, transparent 0, #000 90px, #000 66%, transparent 100%);}
+  #sel > *{position:relative;z-index:1;}
 
-  .pickrow{display:flex;align-items:stretch;gap:5px;min-width:0;}
-  .picklab{flex:0 0 62px;display:flex;flex-direction:column;justify-content:center;gap:1px;
-    padding-left:2px;min-width:0;}
-  .picklab b{font:800 9.5px/1.1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.14em;}
-  .picklab i{font-style:normal;font:700 10px/1.1 "Pretendard",system-ui,sans-serif;color:#c8d3ea;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .picklab b{color:var(--accent);}
-  .chips{flex:1 1 auto;display:flex;gap:3px;min-width:0;}
-  .chip{position:relative;flex:1 1 0;min-width:0;appearance:none;-webkit-appearance:none;cursor:pointer;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-    padding:4px 1px 6px;border-radius:9px;border:1px solid var(--line);background:#111726;
-    color:#9dabc6;touch-action:manipulation;transition:background .12s,border-color .12s,color .12s,transform .08s;}
-  /* a 2 px signature swatch under every character, so all eight hues are
-     readable before anything is picked */
-  .chip::after{content:'';position:absolute;left:5px;right:5px;bottom:2px;height:2px;
-    border-radius:2px;background:var(--cc,#4b5876);opacity:.55;}
-  .chip.on::after{opacity:1;box-shadow:0 0 7px -1px var(--cc);}
-  .chip span{font-size:13px;line-height:1;}
-  .chip em{font-style:normal;font:700 8.5px/1 "Pretendard",system-ui,sans-serif;letter-spacing:-.02em;
-    white-space:nowrap;overflow:hidden;}
-  .chip:active{transform:scale(.94);}
-  .chip.on{background:var(--accent-fill);border-color:var(--accent-line);color:var(--accent-text);
-    box-shadow:inset 0 0 0 1px var(--accent-in);}
-  /* nine fighters on a narrow phone (320-360 px): the label and icon step down
-     so every name still fits its chip instead of being clipped */
-  /* fifteen fighters on a phone-width panel (2026-12-18, GAMBLER joins the
-     roster): the label steps down a hair earlier so every name still fits */
-  @media (max-width: 480px){
-    .picklab{flex:0 0 48px;}
-    .chips{gap:2px;}
-    .chip{padding:3px 0 5px;}
-    .chip span{font-size:12px;}
-    .chip em{font-size:7px;}
-  }
-  /* fifteen fighters on a narrow phone (320-360 px): the label and icon step down
-     so every name still fits its chip instead of being clipped */
-  @media (max-width: 360px){
-    .chips{gap:2px;}
-    .chip{padding:3px 0 5px;}
-    .chip span{font-size:11.5px;}
-    .chip em{font-size:6.8px;}
-  }
+  /* top bar: title + 10-WIN + MUTE */
+  .v6top{flex:none;height:36px;display:flex;align-items:center;gap:5px;}
+  .v6title{margin:0;font:800 18px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.015em;
+    text-transform:uppercase;white-space:nowrap;color:var(--ink);}
+  .v6title em{font-style:normal;color:#38bdf8;}
+  .v6grow{flex:1 1 auto;}
+  .pill{height:34px;display:inline-flex;align-items:center;gap:3px;padding:0 8px;border-radius:11px;
+    border:1px solid var(--line);background:#141a29;color:#dbe4f5;appearance:none;-webkit-appearance:none;
+    font:800 11px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.05em;white-space:nowrap;
+    cursor:pointer;touch-action:manipulation;transition:transform .08s,background .15s,border-color .15s;}
+  .pill:active{transform:scale(.96);}
+  .pill .ic{font-size:12.5px;line-height:1;}
+  .pill.amber{background:rgba(255,183,3,.14);border-color:rgba(255,183,3,.48);color:#ffd777;}
+  .pill.amber .ic{color:#ffb703;}
+  .pill.muted{background:rgba(251,113,133,.16);border-color:rgba(251,113,133,.62);color:#fecdd3;}
 
-  .tools{display:flex;gap:5px;align-items:stretch;min-width:0;}
-  .btn{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:#151b2b;
-    color:var(--ink);font:700 12px/1 "Pretendard",system-ui,sans-serif;padding:0 9px;height:34px;
-    border-radius:10px;cursor:pointer;white-space:nowrap;touch-action:manipulation;flex:0 0 auto;
-    display:flex;align-items:center;justify-content:center;gap:3px;transition:transform .08s,background .15s;}
-  .btn:active{transform:scale(.96);}
-  .btn.amber{background:rgba(255,183,3,.14);border-color:rgba(255,183,3,.45);color:#ffd777;font-weight:800;}
-  .btn.amber:active{background:rgba(255,183,3,.24);}
-  .btn.rec{background:linear-gradient(180deg,#ff6b85,#e02f52);border:none;color:#fff;font-weight:800;
-    box-shadow:0 6px 16px -8px rgba(255,77,109,.9);}
-  .btn.go{background:linear-gradient(180deg,#59d8ff,#1a9fc4);border:none;color:#04131a;font-weight:800;}
-  .btn.icon{width:36px;padding:0;font-size:15px;}
-  .seedwall{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:4px;height:34px;
-    border:1px solid var(--line);border-radius:10px;background:#111726;padding:0 6px;}
-  .seedwall label{font:700 9px/1 "JetBrains Mono","Barlow Condensed",monospace;letter-spacing:.08em;color:#5f6b88;}
-  .seedwall input{flex:1 1 auto;min-width:0;width:0;background:transparent;border:none;outline:none;
-    color:#cfe0f7;font:700 12px/1 "JetBrains Mono",monospace;text-align:right;padding:0;}
-  .seedwall input::-webkit-outer-spin-button,.seedwall input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  /* toolbar: SEED + dice */
+  .toolbar{flex:none;height:42px;margin-top:8px;display:flex;gap:8px;}
+  .seedbar{flex:1 1 auto;min-width:0;height:42px;display:flex;align-items:center;gap:2px;padding:0 12px 0 13px;
+    border:1px solid var(--line);border-radius:12px;background:#111726;}
+  .seedlab{font:800 10px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.16em;color:#5f6b88;}
+  .seedhash{margin-left:auto;font:700 17px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;color:#4d5a78;}
+  #seedIn{width:86px;min-width:0;background:transparent;border:none;outline:none;padding:0;margin:0;
+    color:#cfe0f7;font:700 17px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.05em;
+    font-variant-numeric:tabular-nums;text-align:left;}
+  #seedIn:focus{color:#fff;}
+  #seedIn::-webkit-outer-spin-button,#seedIn::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  #btnDice{width:62px;height:42px;flex:none;border-radius:12px;background:#182033;border:1px solid rgba(255,255,255,.10);
+    display:flex;align-items:center;justify-content:center;appearance:none;-webkit-appearance:none;
+    color:#b9c6e2;cursor:pointer;touch-action:manipulation;}
+  #btnDice .em{font-size:19px;line-height:1;}
+  #btnDice:active{transform:scale(.96);}
 
-  #result{display:flex;flex-direction:column;gap:4px;padding:7px 9px;border-radius:10px;
-    border:1px solid rgba(255,183,3,.28);background:rgba(255,183,3,.07);}
+  /* L vs R matchup preview */
+  .match{position:relative;flex:none;height:226px;margin-top:10px;border-radius:20px;overflow:hidden;
+    display:flex;align-items:stretch;background:#0e131d;border:1px solid var(--line);
+    box-shadow:0 18px 40px -26px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.05);}
+  .side{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;
+    padding:10px 6px 14px;overflow:hidden;appearance:none;-webkit-appearance:none;border:none;
+    background:none;color:inherit;cursor:pointer;touch-action:manipulation;font-family:inherit;}
+  .side.left{background:radial-gradient(150px 150px at 50% 46%, rgba(var(--rgb),.26), transparent 72%),
+      linear-gradient(180deg, rgba(56,189,248,.10), rgba(56,189,248,.015) 62%, transparent);}
+  .side.right{background:radial-gradient(150px 150px at 50% 46%, rgba(var(--rgb),.26), transparent 72%),
+      linear-gradient(180deg, rgba(251,113,133,.10), rgba(251,113,133,.015) 62%, transparent);}
+  .side .halo{position:absolute;left:50%;top:118px;width:150px;height:150px;margin:-75px 0 0 -75px;
+    border-radius:50%;border:1px solid rgba(var(--rgb),.36);opacity:.55;pointer-events:none;}
+  .side .halo.b{width:104px;height:104px;margin:-52px 0 0 -52px;border-color:rgba(var(--rgb),.26);opacity:.4;}
+  .side-top{width:100%;height:20px;display:flex;align-items:center;justify-content:space-between;padding:0 4px;}
+  .tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:7px;
+    font:800 10px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.14em;}
+  .tag.l{background:#38bdf8;color:#04131a;box-shadow:0 0 14px -3px #38bdf8;}
+  .tag.r{background:#fb7185;color:#2a0510;box-shadow:0 0 14px -3px #fb7185;}
+  .tag.ghost.l{background:rgba(56,189,248,.10);color:#38bdf8;box-shadow:inset 0 0 0 1px rgba(56,189,248,.5);}
+  .tag.ghost.r{background:rgba(251,113,133,.10);color:#fb7185;box-shadow:inset 0 0 0 1px rgba(251,113,133,.5);}
+  .pstate{display:inline-flex;align-items:center;gap:4px;font:800 8.5px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+    letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;}
+  .pstate.on{color:var(--sc);}
+  .pstate .dot{width:5px;height:5px;border-radius:50%;background:var(--sc);box-shadow:0 0 7px var(--sc);}
+  .pstate.off{color:#5b6788;}
+  .orbCv{display:block;flex:none;}
+  .orbCv.big{width:92px;height:92px;margin-top:6px;}
+  .cname{margin-top:6px;font:800 22px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.01em;
+    color:var(--txt);text-shadow:0 0 18px rgba(var(--rgb),.55);white-space:nowrap;}
+  .cbar{width:34px;height:3px;border-radius:2px;background:var(--main);margin-top:9px;opacity:.95;}
+  .side::before{content:'';position:absolute;inset:6px;border-radius:14px;pointer-events:none;}
+  .side.on::before{border:1.5px solid rgba(var(--srgb),.85);background:rgba(var(--srgb),.07);
+    box-shadow:inset 0 0 22px rgba(var(--srgb),.14), 0 0 0 1px rgba(var(--srgb),.22);}
+  .vs{flex:none;width:44px;display:flex;align-items:center;justify-content:center;position:relative;z-index:3;}
+  .vs::before,.vs::after{content:'';position:absolute;top:22px;bottom:22px;width:1px;
+    background:linear-gradient(180deg, transparent, rgba(255,255,255,.14) 30%, rgba(255,255,255,.14) 70%, transparent);}
+  .vs::before{left:0;} .vs::after{right:0;}
+  .vsbadge{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,#ffd777,#ffb703);color:#221500;font:900 15px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+    letter-spacing:.02em;font-style:italic;box-shadow:0 0 22px -2px rgba(255,183,3,.55), inset 0 1px 0 rgba(255,255,255,.55);}
+  .cbar2{position:absolute;left:0;right:0;bottom:0;height:4px;display:flex;}
+  .cbar2 i{flex:1 1 0;}
+  .cbar2 .mid{flex:0 0 44px;background:#0b0e14;}
+
+  /* grid header: LEFT | RIGHT toggle */
+  .gridhead{flex:none;height:40px;margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .seg{display:flex;gap:3px;padding:4px;border-radius:12px;background:#0b1019;border:1px solid var(--line);}
+  .segbtn{height:30px;padding:0 16px;border-radius:8px;font:800 11px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+    letter-spacing:.12em;color:#7d8aac;display:flex;align-items:center;gap:4px;appearance:none;-webkit-appearance:none;
+    border:none;background:none;cursor:pointer;touch-action:manipulation;}
+  .segbtn.on.l{background:#38bdf8;color:#04131a;box-shadow:0 0 14px -4px #38bdf8;}
+  .segbtn.on.r{background:#fb7185;color:#2a0510;box-shadow:0 0 14px -4px #fb7185;}
+  .micro{font:800 9.3px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.1em;color:#5f6b88;white-space:nowrap;}
+  .micro b{color:#9aa7c6;font-weight:800;}
+
+  /* shared 6 x 3 grid (18 fighters) */
+  .grid{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:8px 6px;margin-top:8px;}
+  .cell{position:relative;height:84px;border-radius:14px;border:1px solid rgba(255,255,255,.09);
+    background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:2px 2px 0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);appearance:none;-webkit-appearance:none;color:inherit;
+    cursor:pointer;touch-action:manipulation;font-family:inherit;}
+  .cell:active{transform:scale(.95);}
+  .cell .orbCv{width:42px;height:42px;}
+  .cell .nm{font:800 9.6px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:-.005em;color:#aebbd6;white-space:nowrap;}
+  .cell .badges{position:absolute;top:4px;right:4px;display:flex;gap:2px;}
+  .badge{width:15px;height:15px;border-radius:50%;font:900 8.5px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+    display:flex;align-items:center;justify-content:center;}
+  .badge.L{background:#38bdf8;color:#04131a;box-shadow:0 0 8px -1px #38bdf8;}
+  .badge.R{background:#fb7185;color:#2a0510;box-shadow:0 0 8px -1px #fb7185;}
+  .cell.onL{border-color:rgba(56,189,248,.85);background:linear-gradient(180deg, rgba(56,189,248,.20), rgba(56,189,248,.06));
+    box-shadow:inset 0 0 0 1px rgba(56,189,248,.28), 0 8px 18px -10px rgba(56,189,248,.9);}
+  .cell.onR{border-color:rgba(251,113,133,.85);background:linear-gradient(180deg, rgba(251,113,133,.20), rgba(251,113,133,.06));
+    box-shadow:inset 0 0 0 1px rgba(251,113,133,.28), 0 8px 18px -10px rgba(251,113,133,.9);}
+  .cell.onL .nm,.cell.onR .nm{color:#fff;}
+
+  /* footer: hint + actions */
+  .v6spacer{flex:1 1 auto;min-height:6px;}
+  .hint{flex:none;margin:0 0 8px;text-align:center;font:700 9.6px/1.2 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+    letter-spacing:.015em;color:#6d7999;white-space:nowrap;}
+  .hint b{color:#a9b6d3;font-weight:800;}
+  .actions{flex:none;display:flex;gap:8px;height:58px;}
+  .act{height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:7px;
+    font:800 14.5px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;
+    appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:manipulation;}
+  .act:active{transform:scale(.97);}
+  .act .ic{font-size:16px;line-height:1;}
+  .act.random{flex:0 0 152px;border:1px solid rgba(255,255,255,.14);
+    background:linear-gradient(180deg,#1d2739,#131a29);color:#e9eef8;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 10px 22px -16px rgba(0,0,0,.9);}
+  .act.random .ic{color:#ffd777;}
+  .act.start{flex:1 1 auto;border:none;color:#04131a;font:900 19px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+    letter-spacing:.045em;background:linear-gradient(180deg,#59d8ff,#1a9fc4);
+    box-shadow:0 12px 26px -10px rgba(56,189,248,.85), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.18);}
+  .recchip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:7px;
+    background:rgba(4,19,26,.84);color:#ffe1e6;font:800 8.5px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.08em;margin-left:2px;}
+  .recchip i{width:6px;height:6px;border-radius:50%;background:#ff5c72;box-shadow:0 0 6px #ff5c72;}
+
+  /* 10-WIN result popover (absolute inside the select screen) */
+  #result{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);z-index:6;
+    display:flex;flex-direction:column;gap:6px;padding:10px 11px;border-radius:12px;
+    border:1px solid rgba(255,183,3,.38);background:#0d1320;box-shadow:0 18px 40px -18px #000;}
   #result.hide{display:none;}
-  #result .rt{font:700 11.5px/1.35 "Pretendard",system-ui,sans-serif;color:#ffe6a3;}
+  #result .rt{font:700 11.5px/1.4 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;color:#ffe6a3;}
   #result .rt b{color:#fff;font-weight:800;}
-  #result .rbtns{display:flex;gap:5px;}
+  #result .rbtns{display:flex;gap:6px;}
   .mini{flex:1 1 0;appearance:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);
-    color:#f1f5ff;font:700 11px/1 "Pretendard",system-ui,sans-serif;padding:7px 6px;border-radius:8px;cursor:pointer;}
+    color:#f1f5ff;font:700 11px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;padding:8px 6px;border-radius:8px;cursor:pointer;}
   .mini:active{transform:scale(.97);}
 
-  .hint{margin:0;font-size:9.5px;line-height:1.3;color:#525d78;text-align:center;}
-  .hint b{color:#8d99b8;font-weight:700;}
+  /* narrow phones (<= 370 px): tighten the top bar so nothing is clipped */
+  @media (max-width: 370px){
+    .v6title{font-size:16px;}
+    .pill{font-size:10px;padding:0 6px;}
+    .act.random{flex:0 0 132px;font-size:13px;}
+  }
+  /* short phones: step the blocks down so the screen still never scrolls */
+  @media (max-height: 780px){
+    .match{height:196px;}
+    .orbCv.big{width:74px;height:74px;margin-top:4px;}
+    .cname{font-size:19px;margin-top:6px;}
+    .grid{gap:6px 5px;}
+    .cell{height:70px;}
+    .cell .orbCv{width:34px;height:34px;}
+    .actions{height:52px;}
+    .act{height:52px;}
+  }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="stage"><canvas id="cv"></canvas></div>
 
-  <div id="panel">
-    <div class="pickrow s0">
-      <div class="picklab"><b>LEFT</b><i id="labL">장검</i></div>
-      <div class="chips" id="chipsL"></div>
+  <div id="sel">
+    <header class="v6top">
+      <h1 class="v6title">SELECT <em>FIGHTERS</em></h1>
+      <div class="v6grow"></div>
+      <button id="btnRate" class="pill amber"><span class="ic">⚡</span>10-WIN</button>
+      <button id="btnMute" class="pill" aria-pressed="false"><span class="ic">🔊</span>MUTE OFF</button>
+    </header>
+
+    <div class="toolbar">
+      <div class="seedbar">
+        <span class="seedlab">SEED</span>
+        <span class="seedhash">#</span>
+        <input id="seedIn" type="number" inputmode="numeric" aria-label="Seed">
+      </div>
+      <button id="btnDice" aria-label="Random seed"><span class="em">🎲</span></button>
     </div>
-    <div class="pickrow s1">
-      <div class="picklab"><b>RIGHT</b><i id="labR">가속</i></div>
-      <div class="chips" id="chipsR"></div>
+
+    <section class="match" id="match">
+      <button class="side left" id="sideL" data-side="0" aria-label="Pick LEFT fighter">
+        <span class="halo"></span><span class="halo b"></span>
+        <div class="side-top"><span class="tag l" id="tagL">LEFT</span><span class="pstate on" id="stateL"><span class="dot"></span>PICKING</span></div>
+        <canvas class="orbCv big" id="orbL" width="184" height="184"></canvas>
+        <div class="cname" id="nameL">SWORD</div>
+        <div class="cbar" id="barL"></div>
+      </button>
+      <div class="vs"><span class="vsbadge">VS</span></div>
+      <button class="side right" id="sideR" data-side="1" aria-label="Pick RIGHT fighter">
+        <span class="halo"></span><span class="halo b"></span>
+        <div class="side-top"><span class="tag r" id="tagR">RIGHT</span><span class="pstate off" id="stateR">TAP TO PICK</span></div>
+        <canvas class="orbCv big" id="orbR" width="184" height="184"></canvas>
+        <div class="cname" id="nameR">SPEEDY</div>
+        <div class="cbar" id="barR"></div>
+      </button>
+      <div class="cbar2"><i id="barL2"></i><i class="mid"></i><i id="barR2"></i></div>
+    </section>
+
+    <div class="gridhead">
+      <div class="seg">
+        <button class="segbtn on l" id="segL" data-side="0">LEFT</button>
+        <button class="segbtn" id="segR" data-side="1">RIGHT</button>
+      </div>
+      <div class="micro" id="micro"><b>TAP A FIGHTER</b> TO SET LEFT</div>
     </div>
-    <div class="tools">
-      <button id="btnNext" class="btn go">▶ 다시</button>
-      <button id="btnRate" class="btn amber">⚡ 10판 승률</button>
-      <button id="btnRec" class="btn rec">🎬 녹화</button>
-      <button id="btnMute" class="btn icon">🔊</button>
-      <div class="seedwall"><label>SEED</label><input id="seedIn" type="number" inputmode="numeric"></div>
-      <button id="btnDice" class="btn icon">🎲</button>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="v6spacer"></div>
+    <p class="hint">Auto-return here <b>2s after KO</b> · START opens the <b>9:16 REC view</b></p>
+    <div class="actions">
+      <button class="act random" id="btnRandom"><span class="ic">🔀</span>RANDOM START</button>
+      <button class="act start" id="btnStart"><span>▶ START</span><span class="recchip"><i></i>REC 9:16</span></button>
     </div>
     <div id="result" class="hide"></div>
-    <p class="hint">녹화 모드에서 컨트롤이 숨겨집니다 · 화면을 탭하면 다음 판(시드 +1)이 시작돼요</p>
   </div>
 </div>
 
@@ -4203,7 +4336,7 @@
     } else if (S.phase === 'over') {
       if (S.st && E.coastWinner) E.coastWinner(S.st, dt);
       var elOv = S.now - S.overAt;
-      if (S.rec && elOv > 2.6) startMatch(nextSeed());
+      if (S.rec && elOv >= 2.0) returnToSelect();   // v6 — back to SELECT FIGHTERS 2 s after K.O.
     }
 
     // ghost hp bars trail the real value — 🩸 read off the DISPLAYED HP
@@ -15784,66 +15917,106 @@
     var dt = (ts - lastTs) / 1000;
     lastTs = ts;
     if (dt > 0.1) dt = 0.1;
+    if (S.phase === 'idle') return;      // v6 — select screen is up: the arena is not running
     update(dt);
     draw();
   }
 
   /* --------------------------------------------------------------- controls */
-  function buildChips() {
-    for (var side = 0; side < 2; side++) {
-      var host = document.getElementById(side === 0 ? 'chipsL' : 'chipsR');
-      host.innerHTML = '';
-      for (var i = 0; i < CHARS.length; i++) {
-        var ch = CHARS[i];
+  /* ======================================================================
+     UI v6 — SELECT FIGHTERS (Option A · shared 6×3 grid)  ·  100% English
+     ----------------------------------------------------------------------
+     The page boots onto this select screen and never starts a match by itself.
+     The 18 grid cells and the L vs R matchup card draw the REAL in-game balls
+     and weapons on <canvas> (see ICONS below) — no character emoji anywhere.
+     START / RANDOM START unlocks audio, hides every control and enters the
+     9:16 REC battle view (body.rec). When the engine declares the match over
+     (phase === 'over'), exactly 2 s later the page returns to this screen.
+     ====================================================================== */
+  var SEL = { side: 0, cells: {}, built: false };
+
+  function buildSelect() {
+    var grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    SEL.cells = {};
+    for (var i = 0; i < CHARS.length; i++) {
+      (function (ch) {
         var b = document.createElement('button');
-        b.className = 'chip';
+        b.className = 'cell';
         b.setAttribute('data-id', ch.id);
-        b.setAttribute('data-side', String(side));
-        b.innerHTML = '<span>' + ch.icon + '</span><em>' + ch.ko + '</em>';
-        b.style.setProperty('--cc', palOf(ch.id).main);   // its own signature swatch
-        b.addEventListener('click', (function (sd, id) {
-          return function () {
-            pick(sd, id);
-            unlockAudio();
-          };
-        })(side, ch.id), false);
-        host.appendChild(b);
-      }
+        b.setAttribute('aria-label', ch.en);
+        var cvs = document.createElement('canvas');
+        cvs.className = 'orbCv';
+        cvs.width = 126; cvs.height = 126;
+        b.appendChild(cvs);
+        var nm = document.createElement('span');
+        nm.className = 'nm';
+        nm.textContent = ch.en;
+        b.appendChild(nm);
+        var bd = document.createElement('span');
+        bd.className = 'badges';
+        b.appendChild(bd);
+        b.addEventListener('click', function () { pick(SEL.side, ch.id); }, false);
+        grid.appendChild(b);
+        SEL.cells[ch.id] = { el: b, cv: cvs, bd: bd };
+      })(CHARS[i]);
     }
-    paintChips();
+    SEL.built = true;
   }
 
-  function paintChips() {
-    for (var side = 0; side < 2; side++) {
-      var host = document.getElementById(side === 0 ? 'chipsL' : 'chipsR');
-      var cur = side === 0 ? S.L : S.R;
-      var kids = host.childNodes;
-      for (var i = 0; i < kids.length; i++) {
-        var el = kids[i];
-        if (el.getAttribute && el.getAttribute('data-id') === cur) el.className = 'chip on';
-        else if (el.className) el.className = 'chip';
-      }
-      var lab = document.getElementById(side === 0 ? 'labL' : 'labR');
-      var ch = charOf(cur);
-      lab.textContent = ch.ko;
-      // the row (label + chips) wears this side's palette
-      var row = host.parentNode, pal = U[side];
-      if (row && row.style && row.style.setProperty) {
-        row.style.setProperty('--accent', pal.main);
-        row.style.setProperty('--accent-fill', rgba(pal, 0.16));
-        row.style.setProperty('--accent-line', rgba(pal, 0.62));
-        row.style.setProperty('--accent-in', rgba(pal, 0.18));
-        row.style.setProperty('--accent-text', pal.bright);
-      }
+  function paintSideCard(isL) {
+    var id = isL ? S.L : S.R;
+    var ch = charOf(id);
+    var p = palOf(id);
+    var up = (S.L === S.R && !isL) ? MIRROR : uiPalOf(id);   // mirror match: right twin is silver
+    var sideEl = document.getElementById(isL ? 'sideL' : 'sideR');
+    var active = (SEL.side === (isL ? 0 : 1));
+    sideEl.style.setProperty('--rgb', p.rgb);
+    sideEl.style.setProperty('--main', p.main);
+    sideEl.style.setProperty('--txt', up.bright);
+    sideEl.style.setProperty('--sc', isL ? '#38bdf8' : '#fb7185');
+    sideEl.style.setProperty('--srgb', isL ? '56,189,248' : '251,113,133');
+    sideEl.classList.toggle('on', active);
+    document.getElementById(isL ? 'nameL' : 'nameR').textContent = ch.en;
+    document.getElementById(isL ? 'barL' : 'barR').style.background = p.main;
+    document.getElementById(isL ? 'barL2' : 'barR2').style.background = p.main;
+    var tag = document.getElementById(isL ? 'tagL' : 'tagR');
+    tag.className = 'tag ' + (isL ? 'l' : 'r') + (active ? '' : ' ghost');
+    var st = document.getElementById(isL ? 'stateL' : 'stateR');
+    st.className = 'pstate ' + (active ? 'on' : 'off');
+    st.innerHTML = active ? '<span class="dot"></span>PICKING' : 'TAP TO PICK';
+    ICONS.render(document.getElementById(isL ? 'orbL' : 'orbR'), id, 92, !isL && S.L === S.R);
+  }
+
+  function paintSelect() {
+    paintSideCard(true);
+    paintSideCard(false);
+    // LEFT | RIGHT toggle
+    var sgL = document.getElementById('segL'), sgR = document.getElementById('segR');
+    sgL.className = 'segbtn' + (SEL.side === 0 ? ' on l' : '');
+    sgR.className = 'segbtn' + (SEL.side === 1 ? ' on r' : '');
+    document.getElementById('micro').innerHTML = '<b>TAP A FIGHTER</b> TO SET ' +
+      (SEL.side === 0 ? 'LEFT' : 'RIGHT');
+    // 18 shared cells: active-side ring + L / R badges
+    for (var i = 0; i < CHARS.length; i++) {
+      var ch = CHARS[i], c = SEL.cells[ch.id];
+      if (!c) continue;
+      var isL = ch.id === S.L, isR = ch.id === S.R;
+      c.el.className = 'cell' + (isL ? ' onL' : (isR ? ' onR' : ''));
+      c.bd.innerHTML = (isL ? '<span class="badge L">L</span>' : '') +
+                       (isR ? '<span class="badge R">R</span>' : '');
+      ICONS.render(c.cv, ch.id, 42, false);
     }
+    var si = document.getElementById('seedIn');
+    if (si && document.activeElement !== si) si.value = S.seed;
   }
 
   function pick(side, id) {
     if (side === 0) S.L = id; else S.R = id;
     storeSet(side === 0 ? KEY.L : KEY.R, id);
     refreshPal();
-    paintChips();
-    startMatch(S.seed);
+    paintSelect();
+    unlockAudio();
   }
 
   function setSeed(v) {
@@ -15855,19 +16028,52 @@
     storeSet(KEY.seed, String(S.seed));
   }
 
-  function toggleRec() {
-    S.rec = !S.rec;
-    document.body.classList.toggle('rec', S.rec);
-    document.getElementById('btnRec').textContent = S.rec ? '⏹ 나가기' : '🎬 녹화';
-    S.hintT = S.rec ? 3.2 : 0;
+  // START — enter the 9:16 REC battle view with the chosen L / R and seed
+  function startBattle(rand) {
+    if (S.phase !== 'idle') return;
+    var si = document.getElementById('seedIn');
+    if (rand) {
+      var a = Math.floor(Math.random() * CHARS.length);
+      var b2 = Math.floor(Math.random() * (CHARS.length - 1));
+      if (b2 >= a) b2++;
+      S.L = CHARS[a].id; S.R = CHARS[b2].id;
+      storeSet(KEY.L, S.L); storeSet(KEY.R, S.R);
+      setSeed(1 + Math.floor(Math.random() * 99999));
+      refreshPal();
+      paintSelect();
+    } else {
+      var cur = parseInt(si.value, 10);
+      if (isFinite(cur) && cur !== S.seed) setSeed(cur);
+    }
+    var res = document.getElementById('result');
+    if (res) res.classList.add('hide');
+    unlockAudio();                        // stays inside the tap handler (iOS)
+    S.rec = true;
+    S.hintT = 0;
+    document.body.classList.add('rec');
+    layout();
+    startMatch(S.seed);
     setTimeout(layout, 30);
     setTimeout(layout, 260);
-    if (S.rec && S.phase === 'over') startMatch(nextSeed());
+  }
+
+  // K.O. + 2 s — back to the select screen
+  function returnToSelect() {
+    S.rec = false;
+    S.phase = 'idle';
+    S.hintT = 0;
+    document.body.classList.remove('rec');
+    paintSelect();
   }
 
   function setMuted(m) {
     S.muted = m;
-    document.getElementById('btnMute').textContent = m ? '🔇' : '🔊';
+    var mb = document.getElementById('btnMute');
+    if (mb) {
+      mb.innerHTML = m ? '<span class="ic">🔇</span>MUTE ON' : '<span class="ic">🔊</span>MUTE OFF';
+      mb.className = 'pill' + (m ? ' muted' : '');
+      mb.setAttribute('aria-pressed', m ? 'true' : 'false');
+    }
     storeSet(KEY.muted, m ? '1' : '0');
     if (m) pauseAllSfx();     // silence right now, not just from the next hit
   }
@@ -15878,8 +16084,7 @@
     busy = true;
     var out = document.getElementById('result');
     out.classList.remove('hide');
-    out.innerHTML = '<div class="rt">10판 시뮬레이션 중…</div>';
-    layout();
+    out.innerHTML = '<div class="rt">Simulating 10 fights…</div>';
     setTimeout(function () {
       var w = 0, dur = 0, i, r;
       var base = S.seed >>> 0;
@@ -15899,28 +16104,193 @@
         if (!best || sc < best.sc) best = { seed: sd, gap: gap, t: rr.t, sc: sc };
       }
       var nm = charOf(S.L).en, nn = charOf(S.R).en;
-      var line = '<div class="rt"><b>10판 · ' + nm + ' vs ' + nn + '</b> — LEFT <b>' + w +
-                 '</b> : <b>' + (10 - w) + '</b> RIGHT · 평균 ' + (dur / 10).toFixed(1) + '초';
-      if (best) line += '<br>추천 시드 <b>#' + best.seed + '</b> — ' + best.t.toFixed(1) +
-                        '초, HP 차 ' + best.gap.toFixed(1);
+      var line = '<div class="rt"><b>10-WIN · ' + nm + ' vs ' + nn + '</b> — LEFT <b>' + w +
+                 '</b> : <b>' + (10 - w) + '</b> RIGHT · avg ' + (dur / 10).toFixed(1) + 's';
+      if (best) line += '<br>Suggested seed <b>#' + best.seed + '</b> — ' + best.t.toFixed(1) +
+                        's, HP gap ' + best.gap.toFixed(1);
       line += '</div><div class="rbtns">';
-      if (best) line += '<button class="mini" id="btnUseSeed">이 시드로 시작</button>';
-      line += '<button class="mini" id="btnCloseRes">닫기</button></div>';
+      if (best) line += '<button class="mini" id="btnUseSeed">USE SEED</button>';
+      line += '<button class="mini" id="btnCloseRes">CLOSE</button></div>';
       out.innerHTML = line;
       var use = document.getElementById('btnUseSeed');
       if (use) use.addEventListener('click', function () {
         setSeed(best.seed);
         out.classList.add('hide');
-        layout();
-        startMatch(best.seed);
+        paintSelect();
       }, false);
       document.getElementById('btnCloseRes').addEventListener('click', function () {
         out.classList.add('hide');
-        layout();
       }, false);
       busy = false;
     }, 40);
   }
+
+  /* ------------------------------------------------------------ v6 select icons
+     Every orb on the select screen is painted by the page's OWN arena
+     renderers — drawBodies (matteBody · thorn spikes · gambler gold ring ·
+     blackRim · face), drawRookTower, drawSaturnSphere and the real weapon
+     painters (paintExcaliburSword, paintGaeBolgSpear, paintMjolnirBase,
+     paintRogueDaggers, paintScythe, paintGreatsword, paintDnfRevolver,
+     paintChainScythe, drawMatadorFront, drawBoxerArms, drawClawArms,
+     drawBomberRemotes) — with the REAL palette (PAL), the REAL engine body
+     (E.create → E.wepParts → E.wepLen) and the REAL weapon geometry.
+     No character emoji anywhere.
+     ----
+     A portrait is drawn by temporarily re-binding the module's `ctx`, `AR`,
+     `unitPx`, `P` and `S.st` to the icon's own canvas / a cached mirror-match
+     engine state, then restoring them — the live arena state is untouched. */
+  var ICONS = (function () {
+    var cache = {};                 // id → cached engine state (mirror match)
+    var FIG = 0.295;                // ball radius as a share of the icon side
+    // per-fighter portrait pose: ws = the weapon pass scale relative to the
+    // ball (unitPx is multiplied by it so every painter draws the real weapon,
+    // only smaller), sr = how far the weapon is pulled back onto the ball
+    // centre along `ang` (× ball r), ang = the angle the weapon is held at.
+    // ws = 0 → the ball alone carries the fighter (SPEEDY · CLONE · THORN ·
+    // GAMBLER · ROOK · SATURN).
+    var POSE = {
+      sword:     { ws: 0.62, sr: 1.45, ang: -2.25 },
+      dagger:    { ws: 0.42, sr: 0.00, ang: -0.72 },
+      hammer:    { ws: 0.72, sr: 1.48, ang: -2.20 },
+      spear:     { ws: 0.27, sr: 0.00, ang: -2.05 },
+      speedy:    { ws: 0,    sr: 0,    ang: -0.72 },
+      clone:     { ws: 0,    sr: 0,    ang: 0 },
+      thorn:     { ws: 0,    sr: 0,    ang: 0 },
+      shooter:   { ws: 0.80, sr: 0.90, ang: -0.44 },
+      claw:      { ws: 0.85, sr: 0.55, ang: -0.55 },
+      vampire:   { ws: 0.55, sr: 1.20, ang: -2.20 },
+      berserker: { ws: 0.40, sr: 0.98, ang: -2.20 },
+      bomber:    { ws: 0.62, sr: 0.75, ang: -0.66 },
+      boxer:     { ws: 0.72, sr: 0.46, ang: -0.66 },
+      hook:      { ws: 0.55, sr: 1.15, ang: -0.72 },
+      gambler:   { ws: 0,    sr: 0,    ang: 0 },
+      matador:   { ws: 0.55, sr: 1.00, ang: -0.55 },
+      rook:      { ws: 0,    sr: 0,    ang: 0 },
+      saturn:    { ws: 0,    sr: 0,    ang: 0 }
+    };
+
+    function stateOf(id) {
+      var c = cache[id];
+      if (c) return c;
+      var st = E.create({ L: id, R: id, seed: 7 });
+      if (id === 'matador') {               // the muleta's Verlet nodes need a few steps
+        for (var i = 0; i < 26; i++) E.step(st, DT);
+      }
+      st.b[1].hp = 0;                       // side 1 is the invisible sparring dummy
+      c = cache[id] = { st: st };
+      return c;
+    }
+
+    function render(cvEl, id, cssSize, mirror) {
+      if (!cvEl || !cvEl.getContext) return;
+      var dpr = Math.min(3, window.devicePixelRatio || 1);
+      var px = Math.max(16, Math.round(cssSize * dpr));
+      if (cvEl.width !== px || cvEl.height !== px) { cvEl.width = px; cvEl.height = px; }
+      var g = cvEl.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, px, px);
+      g.save();
+
+      var ch = charOf(id);
+      var pal = mirror ? MIRROR : palOf(id);
+      var st = stateOf(id).st;
+      var b = st.b[0], o = st.b[1];
+      var pose = POSE[id] || POSE.sword;
+
+      // portrait body copy — the cached engine body is never mutated here
+      var pb = {};
+      for (var k in b) pb[k] = b[k];
+      pb.ch = {};
+      for (var k2 in ch) pb.ch[k2] = ch[k2];
+      pb.hits = 0;
+      pb.ultAct = 0;
+      pb.flash = 0;
+      pb.wep = { ang: pose.ang };
+      pb.ang = pose.ang;
+
+      // temporal bindings of the live arena
+      var sCtx = ctx, sARx = AR.x, sARy = AR.y, sARs = AR.s, sU = unitPx;
+      var sP0 = P[0], sP1 = P[1], sU0 = U[0], sU1 = U[1];
+      var sSt = S.st, sHit = S.hitrec;
+      var sBoxArm = S.boxArm, sBoxPunch = S.boxPunch, sClawArm = S.clawArm;
+      try {
+        ctx = g;
+        unitPx = (FIG * px) / pb.r;
+        AR.x = px / 2 - b.x * unitPx;
+        AR.y = px / 2 - b.y * unitPx;
+        AR.s = px * 4;
+        P[0] = pal; P[1] = pal; U[0] = pal; U[1] = pal;
+        S.st = st;
+        S.hitrec = [{ t: -9, nx: 1, ny: 0, mag: 0 }, { t: -9, nx: 1, ny: 0, mag: 0 }];
+
+        var x = wx(b.x), y = wy(b.y), r = pb.r * unitPx;
+
+        // 1 · the ball — the arena's own drawBodies pass (side 0 only)
+        if (id === 'saturn') {
+          // the real RING SHRED dust ring (drawSaturnRingUnder), pulled in from
+          // its 16.5u arena reach so it reads as the planet's ring at icon size
+          var oldRing = st.b[0].satRingR;
+          st.b[0].satRingR = pb.r * 1.62;
+          drawSaturnRingUnder();
+          st.b[0].satRingR = oldRing;
+        }
+        drawBodies();
+
+        // 2 · the weapon — the arena's own painters at the weapon's own scale
+        //     (unitPx × ws), pulled back so its middle sits on the ball centre
+        if (pose.ws > 0) {
+          pb.ch.growLen = 0;
+          var ang = pose.ang;
+          if (id === 'matador' && b.cape && b.cape.pts && b.cape.pts.length > 2) {
+            // the Verlet muleta already has its own direction — pull it back
+            // along that direction, not a guessed angle
+            var cp0 = b.cape.pts[0], cp1 = b.cape.pts[b.cape.pts.length - 1];
+            ang = Math.atan2(cp1.y - cp0.y, cp1.x - cp0.x);
+          }
+          var u2 = unitPx * pose.ws;
+          AR.x = px / 2 - b.x * u2 - Math.cos(ang) * pose.sr * r;
+          AR.y = px / 2 - b.y * u2 - Math.sin(ang) * pose.sr * r;
+          unitPx = u2;
+          if (id === 'sword') paintExcaliburSword(pb, mirror);
+          else if (id === 'spear') paintGaeBolgSpear(pb, mirror);
+          else if (id === 'hammer') paintMjolnirBase(pb, mirror);
+          else if (id === 'dagger') paintRogueDaggers(pb, mirror, false);
+          else if (id === 'vampire') paintScythe(pb, mirror, false);
+          else if (id === 'berserker') paintGreatsword(pb, mirror, false);
+          else if (id === 'shooter') paintDnfRevolver(pb, ang, mirror);
+          else if (id === 'hook') paintChainScythe(pb, mirror, false);
+          else if (id === 'boxer') {
+            // a resting guard: both gloves at the ready, no punch running
+            S.boxArm = [{ ang: ang, init: true }, { ang: ang, init: true }];
+            S.boxPunch = [{ t: -9, st: 0, a: 0, dur: 0.2, hand: 0, ev: 1 },
+                          { t: -9, st: 0, a: 0, dur: 0.2, hand: 0, ev: 1 }];
+            drawBoxerArms();
+          } else if (id === 'claw') {
+            S.clawArm = [{ ang: ang, aim: 0, t: 9, th: [9, 9], show: 1, swing: 0, hand: 0, pend: 0, pendT: 0 },
+                         { ang: ang, aim: 0, t: 9, th: [9, 9], show: 0, swing: 0, hand: 0, pend: 0, pendT: 0 }];
+            drawClawArms();
+          } else if (id === 'bomber') {
+            // aim the detonator hand: the dummy sits along the pose angle
+            o.x = b.x + Math.cos(ang) * 9; o.y = b.y + Math.sin(ang) * 9;
+            drawBomberRemotes();
+          } else if (id === 'matador') {
+            drawMatadorFront();
+          }
+        }
+      } catch (e) {
+        // a portrait must never break the screen — fall back to the bare ball
+        try { matteBody(wx(b.x), wy(b.y), pb.r * unitPx, pal); } catch (e2) {}
+      } finally {
+        ctx = sCtx; AR.x = sARx; AR.y = sARy; AR.s = sARs; unitPx = sU;
+        P[0] = sP0; P[1] = sP1; U[0] = sU0; U[1] = sU1;
+        S.st = sSt; S.hitrec = sHit;
+        S.boxArm = sBoxArm; S.boxPunch = sBoxPunch; S.clawArm = sClawArm;
+        g.restore();
+      }
+    }
+
+    return { render: render };
+  })();
 
   /* ------------------------------------------------------------------ boot */
   function boot() {
@@ -15943,24 +16313,15 @@
         }
       }, { capture: true, passive: true });
     });
-    buildChips();
+    buildSelect();
     document.getElementById('seedIn').value = S.seed;
     setMuted(S.muted);
-
-    document.getElementById('btnNext').addEventListener('click', function () {
-      unlockAudio();
-      var si = document.getElementById('seedIn');
-      var cur = parseInt(si.value, 10);
-      if (isFinite(cur) && cur !== S.seed) setSeed(cur);
-      startMatch(nextSeed());
-    }, false);
+    S.phase = 'idle';                   // v6 — boot lands on the select screen, not a match
+    S.rec = false;
+    document.body.classList.remove('rec');
 
     document.getElementById('btnRate').addEventListener('click', function () {
       unlockAudio(); rateTen();
-    }, false);
-
-    document.getElementById('btnRec').addEventListener('click', function () {
-      unlockAudio(); toggleRec();
     }, false);
 
     document.getElementById('btnMute').addEventListener('click', function () {
@@ -15969,20 +16330,38 @@
 
     document.getElementById('btnDice').addEventListener('click', function () {
       unlockAudio();
-      var v = 1 + Math.floor(Math.random() * 99999);
-      setSeed(v);
-      startMatch(v);
+      setSeed(1 + Math.floor(Math.random() * 99999));
+      paintSelect();
     }, false);
 
     document.getElementById('seedIn').addEventListener('change', function (e) {
       setSeed(e.target.value);
-      startMatch(S.seed);
+      paintSelect();
     }, false);
+
+    document.getElementById('btnStart').addEventListener('click', function () {
+      startBattle(false);
+    }, false);
+
+    document.getElementById('btnRandom').addEventListener('click', function () {
+      startBattle(true);
+    }, false);
+
+    // LEFT | RIGHT toggle (segment tabs) and the two preview cards set the side
+    ['sideL', 'segL'].forEach(function (idEl) {
+      document.getElementById(idEl).addEventListener('click', function () {
+        SEL.side = 0; paintSelect();
+      }, false);
+    });
+    ['sideR', 'segR'].forEach(function (idEl) {
+      document.getElementById(idEl).addEventListener('click', function () {
+        SEL.side = 1; paintSelect();
+      }, false);
+    });
 
     cv.addEventListener('click', function () {
       unlockAudio();
-      if (S.phase === 'over') startMatch(nextSeed());
-      else if (S.phase === 'fight') startMatch(S.seed);
+      if (S.phase === 'over') returnToSelect();   // a tap during the K.O. hold returns early
     }, false);
 
     document.addEventListener('visibilitychange', function () {
@@ -16006,7 +16385,10 @@
       lastTs = 0;
     }, false);
 
-    window.addEventListener('resize', function () { layout(); }, false);
+    window.addEventListener('resize', function () {
+      layout();
+      if (S.phase === 'idle') paintSelect();   // v6 — re-rasterise the icons at the new DPR
+    }, false);
     if (window.ResizeObserver) {
       try { new ResizeObserver(function () { layout(); }).observe(stage); } catch (e) {}
     }
@@ -16016,7 +16398,7 @@
 
     layout();
     setTimeout(layout, 60);
-    startMatch(S.seed);
+    paintSelect();
     requestAnimationFrame(frame);
   }
 
@@ -16024,6 +16406,8 @@
   else document.addEventListener('DOMContentLoaded', boot, false);
 
   window.__arena = { S: S, E: E, startMatch: startMatch, layout: layout, pick: pick,
+                     startBattle: startBattle, returnToSelect: returnToSelect,
+                     ICONS: ICONS, SEL: SEL, paintSelect: paintSelect,
                      update: update, draw: draw, AR: AR, CARD: CARD, DW: DW, DH: DH, YOFF: YOFF,
                      liveStat: liveStat,
                      banks: BANKS, hitSoundFor: hitSoundFor, sfxImpact: sfxImpact,
