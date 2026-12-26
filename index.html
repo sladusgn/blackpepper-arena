@@ -403,6 +403,35 @@
     border:2px solid transparent;background:none;cursor:pointer;touch-action:manipulation;}
   #seg2 .segbtn.on.b{background:#14171F;color:#F1F5FF;border-color:#C9D3E6;box-shadow:0 2px 0 #070b14;}
   #seg2 .segbtn.on.s{background:#D7DEEB;color:#111827;border-color:#070b14;box-shadow:0 2px 0 #070b14;}
+  /* ================= FREE-FOR-ALL (v18) — v16 grammar, N slots ================= */
+  #matchM{display:none;position:relative;flex:none;height:212px;margin-top:8px;align-items:stretch;gap:5px;}
+  body.vm #matchM{display:flex;}
+  body.vm #match{display:none;}
+  body.vm #match2{display:none;}
+  body.vm .seg{display:none;}
+  body.vm #segM{display:flex;}
+  #segM{display:none;gap:3px;padding:2px;border-radius:12px;background:#070b14;border:3px solid #070b14;box-shadow:0 3px 0 #070b14;}
+  #segM .segbtn{height:28px;min-width:30px;padding:0 6px;border-radius:8px;font:900 10px/1 "Barlow Condensed","Pretendard",sans-serif;
+    letter-spacing:.05em;color:#7d8aac;display:flex;align-items:center;justify-content:center;appearance:none;-webkit-appearance:none;
+    border:2px solid transparent;background:none;cursor:pointer;touch-action:manipulation;}
+  #segM .segbtn.on{background:#232f49;color:#ffffff;border-color:#8be7ff;box-shadow:0 2px 0 #070b14;}
+  #matchM .mslots{flex:1 1 auto;min-width:0;display:flex;gap:5px;}
+  #matchM .slot .cname{font-size:11.5px;}
+  #matchM .slot.boss{border-color:#ff5a3c;background-color:#2a1410;
+    background-image:linear-gradient(180deg,rgba(255,90,60,.26) 0%,rgba(255,90,60,.26) 46%,rgba(255,90,60,.08) 46%,rgba(255,90,60,.08) 100%);}
+  #matchM .slot.boss .cname{color:#ffb59d;}
+  #matchM .slot.boss .cbar2{background:#ff5a3c;}
+  .cell.onM{border-color:var(--main);background-color:#16203a;
+    background-image:linear-gradient(180deg,rgba(var(--rgb),.30) 0%,rgba(var(--rgb),.30) 46%,rgba(var(--rgb),.09) 46%,rgba(var(--rgb),.09) 100%);
+    box-shadow:0 0 0 2px #070b14, 0 4px 0 2px #070b14, inset 0 2px 0 rgba(255,255,255,.18);}
+  .cell.onM::after{left:4px;right:4px;bottom:3px;height:5px;background:var(--bright);}
+  .cell.onM .nm{color:#ffffff;}
+  .badge.m{background:#0d1526;color:#8be7ff;box-shadow:inset 0 0 0 1.5px #38bdf8, 0 1px 0 #070b14;}
+
+  body.vm #segM .segbtn{min-width:26px;padding:0 4px;}
+  body.vm .gridhead{gap:5px;}
+  body.vm #micro{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:9px;letter-spacing:.04em;}
+  body.vm #matchM .slot .cname{font-size:10px;padding:0 2px;max-width:100%;}
   .team2{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-radius:16px;border:3px solid #070b14;padding:4px 5px 5px;}
   .team2.t-black{background-color:#0f131b;
     background-image:linear-gradient(180deg,rgba(201,211,230,.18) 0%,rgba(201,211,230,.18) 42%,rgba(201,211,230,.04) 42%,rgba(201,211,230,.04) 100%);
@@ -470,8 +499,8 @@
           <span class="mstname"><b class="mstcode">2v2</b><i class="mstag silver">TEAM</i></span>
           <span class="mstdesc">Black vs Silver team battle</span>
         </button>
-        <button class="mstile soon" data-mode="ffa" type="button" disabled aria-disabled="true" style="--accent:#b471f5;--rgb:180,113,245">
-          <i class="msstate soonv">COMING SOON</i>
+        <button class="mstile" data-mode="ffa" type="button" style="--accent:#b471f5;--rgb:180,113,245">
+          <i class="msstate phase" id="stFfa">NEW · PHASE 2</i>
           <span class="msart msart-ffa" style="--art-a:#2a2148;--art-b:#15112a" aria-hidden="true"><svg class="msa" viewBox="0 0 124 124" aria-hidden="true" focusable="false"><defs><radialGradient id="mg-f-1" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#7AB2F8"/><stop offset=".52" stop-color="#5695E1"/><stop offset="1" stop-color="#2E4F78"/></radialGradient><radialGradient id="mg-f-2" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#F8C84A"/><stop offset=".52" stop-color="#E2AC20"/><stop offset="1" stop-color="#785C11"/></radialGradient><radialGradient id="mg-f-3" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#B471F5"/><stop offset=".52" stop-color="#974DDE"/><stop offset="1" stop-color="#512977"/></radialGradient><radialGradient id="mg-f-4" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#A8F76A"/><stop offset=".52" stop-color="#7AE838"/><stop offset="1" stop-color="#3F7A17"/></radialGradient><radialGradient id="mg-f-5" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#EA65A6"/><stop offset=".52" stop-color="#D4418A"/><stop offset="1" stop-color="#712349"/></radialGradient></defs><g transform="translate(25 25) scale(15.5)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-f-1)" stroke="#070b14" stroke-width="0.150"/><circle r=".845" fill="none" stroke="rgba(255,255,255,.30)" stroke-width=".05"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(99 25) scale(15.5)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-f-2)" stroke="#070b14" stroke-width="0.150"/><circle r=".845" fill="none" stroke="rgba(255,255,255,.30)" stroke-width=".05"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(25 99) scale(15.5)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-f-3)" stroke="#070b14" stroke-width="0.150"/><circle r=".845" fill="none" stroke="rgba(255,255,255,.30)" stroke-width=".05"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(99 99) scale(15.5)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-f-4)" stroke="#070b14" stroke-width="0.150"/><circle r=".845" fill="none" stroke="rgba(255,255,255,.30)" stroke-width=".05"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(62 62) scale(15.5)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-f-5)" stroke="#070b14" stroke-width="0.150"/><circle r=".845" fill="none" stroke="rgba(255,255,255,.30)" stroke-width=".05"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g></svg></span>
           <span class="mstname"><b class="mstcode long">FREE-FOR-ALL</b></span>
           <span class="mstdesc">4 or 6 fighters, last standing</span>
@@ -557,6 +586,10 @@
       </div>
     </section>
 
+    <section class="matchM" id="matchM">
+      <div class="mslots" id="mslots"></div>
+    </section>
+
     <div class="gridhead">
       <div class="seg">
         <button class="segbtn on l" id="segL" data-side="0">LEFT</button>
@@ -568,6 +601,7 @@
         <button class="segbtn s" data-slot="2">S1</button>
         <button class="segbtn s" data-slot="3">S2</button>
       </div>
+      <div class="seg" id="segM"></div>
       <div class="micro" id="micro"><b>TAP A FIGHTER</b> TO SET LEFT</div>
     </div>
 
@@ -783,6 +817,18 @@
     ctx.closePath();
   }
   function refreshPal() {
+    if (isMulti()) {                    // FFA: own palette per seat
+      var roster = multiRoster(), seen = {}, i, id;
+      for (i = 0; i < multiN(); i++) {
+        id = roster[i];
+        var dup = !!seen[id]; seen[id] = true;
+        P[i] = dup ? MIRROR : palOf(id);
+        U[i] = dup ? MIRROR : uiPalOf(id);
+      }
+      C.left = P[0].main; C.right = P[1].main;
+      if (floorCv) buildFloor();
+      return;
+    }
     if (S.mode === '2v2') {             // Phase 1 — 2v2 TEAM: team colour replaces the fighter palette
       P[0] = P[1] = TEAM_BLACK; P[2] = P[3] = TEAM_SILVER;
       U[0] = U[1] = TEAM_BLACK_UI; U[2] = U[3] = TEAM_SILVER_UI;
@@ -805,7 +851,7 @@
   function foeIdx(i) {
     if (!S.st || S.st.fighters.length === 2) return 1 - i;
     var f = E.foeOf(S.st, S.st.b[i]);
-    return f ? f.side : ((i + 2) % 4);
+    return f ? f.side : ((i + 1) % S.st.b.length);
   }
   function foeBody(i) {
     if (!S.st || !S.st.b[i]) return null;
@@ -859,7 +905,7 @@
     S._sideN = n;
   }
 
-  var KEY = { L: 'ab.L', R: 'ab.R', seed: 'ab.seed', muted: 'ab.muted', mode: 'ab.mode', team: 'ab.team' };
+  var KEY = { L: 'ab.L', R: 'ab.R', seed: 'ab.seed', muted: 'ab.muted', mode: 'ab.mode', team: 'ab.team', ffa: 'ab.ffa', ffaN: 'ab.ffaN' };
   function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
@@ -867,6 +913,7 @@
   var S = {
     L: 'sword', R: 'speedy', seed: 4821, muted: false,
     mode: '1v1', team: [['sword', 'dagger'], ['speedy', 'hammer']], _sideN: 2,
+    n: 4, fighters: ['sword', 'clone', 'hammer', 'speedy', 'dagger', 'spear'],
     st: null, phase: 'idle', count: 3, countT: 0,
     rec: false, overAt: 0, now: 0,
     // 🧛 the two clips that must END with the move (see sfxHold/vampSndStep):
@@ -4585,7 +4632,8 @@
   function startMatch(seed) {
     S.seed = (seed === undefined ? S.seed : seed) >>> 0;
     refreshPal();                       // this pair's colours for this match
-    if (S.mode === '2v2') S.st = E.create({ mode: '2v2', L: S.team[0], R: S.team[1], seed: S.seed });
+    if (isMulti()) S.st = E.createMulti(multiCfg(S.seed));
+    else if (S.mode === '2v2') S.st = E.create({ mode: '2v2', L: S.team[0], R: S.team[1], seed: S.seed });
     else S.st = E.create({ L: S.L, R: S.R, seed: S.seed });
     var NSIDE = S.st.b.length;
     S.phase = 'count';
@@ -4596,8 +4644,8 @@
     S.trails = [[], []];
     S.bswings.length = 0;                             // ⚔️ a new match, no old arcs
     S.whooshA = [S.st.b[0].wep.ang, S.st.b[1].wep.ang];
-    S.hpGhost = [100, 100];
-    bloodDrainClear(0); bloodDrainClear(1);      // 🩸 a new match, a clean bar
+    S.hpGhost = S.st.b.map(function (bb) { return bb.maxHp || 100; });
+    for (var bd0 = 0; bd0 < nSide(); bd0++) bloodDrainClear(bd0);      // 🩸 a new match, a clean bar
     S.cardKey = [null, null]; S.cardPulse = [0, 0];
     S.flash = 0;
     S.acc = 0; S.freeze = 0; S.sk.amp = 0; S.sk.f = 0; S.sk.ft = 0;
@@ -4728,8 +4776,7 @@
       }
     }
     // 🩸 one frame of PIERCING BLOOD's count-down (see bloodDrainStep)
-    bloodDrainStep(0, dt);
-    bloodDrainStep(1, dt);
+    for (var bdi = 0; bdi < nSide(); bdi++) bloodDrainStep(bdi, dt);
     // ⚔️ the embers of an awakened berserker (drawBerserkAura's particles)
     berserkFxTick(dt);
 
@@ -15016,7 +15063,7 @@
       // 0.50 since the 2026-12-10 GUNNER build): a division is HP-neutral, so
       // the pool of a swarm is its 100 HP at every cell count.
       return { lab: '', val: String(cloneCount(side)),
-               unit: 'CELLS', rule: '100 → 50 + 50 · pool ×1' };
+               unit: 'CELLS', rule: (function () { var p0 = Math.round(b.maxHp || 100); return p0 + ' → ' + (p0 / 2) + ' + ' + (p0 / 2) + ' · pool ×1'; })() };
     }
     if (ch.id === 'thorn') {
       // the ball's own two numbers, and only these two: the FIXED bump it deals
@@ -15040,7 +15087,7 @@
       // 2026-12-13: the burst no longer detonates the stacks — it ADDS
       // `ultAddStacks` of them, so the cast card shows its own blow plus what
       // it will pour on, and the bar card shows the venom standing there now.
-      var vn = (S.st.venom && S.st.venom[1 - side]) ? S.st.venom[1 - side].n : 0;
+      var vn = (S.st.venom && S.st.venom[foeIdx(side)]) ? S.st.venom[foeIdx(side)].n : 0;
       if (castUlt) {
         return { lab: 'DMG', val: fmtDmg(ch.ultDmg * mul),
                  unit: '+' + (ch.ultAddStacks || 4) + ' POISON', key: 'UPOISON' + vn,
@@ -15383,6 +15430,7 @@
 
   function drawCards() {
     if (!S.st) return;
+    if (S.st.multi) { drawCardsM(); return; }
     if (S.st.mode === '2v2') { drawCards2(); return; }
     var w = CARD.w, h = CARD.h, y = CARD.y, pad = 18;
 
@@ -16515,6 +16563,7 @@
   }
 
   function drawHud() {
+    if (S.st && S.st.multi) { drawHudM(); return; }
     if (S.st && S.st.mode === '2v2') { drawHud2(); return; }
     var L = charOf(S.L), R = charOf(S.R);
     ctx.textBaseline = 'alphabetic';
@@ -16569,7 +16618,25 @@
       var ovT = S.now - S.overAt - 0.25;
       if (ovT > 0) {
         var k = Math.min(1, ovT / 0.25);
-        if (S.st.mode === '2v2') {
+        if (S.st.multi) {
+          // a simultaneous wipe (every fighter hp <= 0 on the same step) leaves
+          // the engine with winner -1: show DRAW instead of a '? WINS' banner
+          var wm2 = S.st.winner >= 0 ? S.st.b[S.st.winner] : null;
+          var wtxt = wm2 ? wm2.ch.en + ' WINS' : 'DRAW';
+          ctx.save(); ctx.globalAlpha = k * 0.96; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.88)';
+          ctx.font = '900 46px -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", FreeSans, sans-serif';
+          ctx.lineWidth = 7.5;
+          ctx.strokeText(wtxt, DW / 2, by - 14);
+          ctx.fillStyle = wm2 ? U[S.st.winner].bright : '#ffffff';
+          ctx.fillText(wtxt, DW / 2, by - 14);
+          ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", FreeSans, sans-serif';
+          ctx.lineWidth = 5;
+          ctx.strokeText('Follow & Subscribe', DW / 2, by + 22);
+          ctx.fillStyle = '#FBBF24';
+          ctx.fillText('Follow & Subscribe', DW / 2, by + 22);
+          ctx.restore(); ctx.textBaseline = 'alphabetic';
+        } else if (S.st.mode === '2v2') {
           var kk2 = Math.min(1, ovT / 0.25);
           ctx.save(); ctx.globalAlpha = kk2 * 0.96; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.88)';
@@ -16729,7 +16796,7 @@
         var bd = document.createElement('span');
         bd.className = 'badges';
         b.appendChild(bd);
-        b.addEventListener('click', function () { pick(S.mode === '2v2' ? SEL.slot : SEL.side, ch.id); }, false);
+        b.addEventListener('click', function () { pick((S.mode === '2v2' || isMulti()) ? SEL.slot : SEL.side, ch.id); }, false);
         grid.appendChild(b);
         SEL.cells[ch.id] = { el: b, ico: ico, bd: bd };
       })(CHARS[i]);
@@ -16803,6 +16870,7 @@
   }
 
   function paintSelect() {
+    if (isMulti()) { paintSelectM(); return; }
     if (S.mode === '2v2') { paintSelect2(); return; }
     paintSideCard(true);
     paintSideCard(false);
@@ -16826,6 +16894,17 @@
   }
 
   function pick(side, id) {
+    if (isMulti()) {
+      var roster = multiRoster();
+      if (side < 0 || side >= roster.length) side = 0;
+      roster[side] = id;
+      storeSet(KEY.ffa, JSON.stringify(roster));
+      SEL.slot = (side + 1) % roster.length;
+      refreshPal();
+      paintSelect();
+      unlockAudio();
+      return;
+    }
     if (S.mode === '2v2') {
       var tm = side < 2 ? 0 : 1, sl = side & 1;
       S.team[tm][sl] = id;
@@ -16850,16 +16929,19 @@
   function showModeScreen() {
     if (S.rec) return;                      // never while a battle is running
     document.body.classList.remove('v2');
+    document.body.classList.remove('vm');
     document.body.classList.add('mode');
     paintModeSel();
   }
   function enterMode(mode) {
-    if (mode !== '1v1' && mode !== '2v2') return;
+    if (mode !== '1v1' && mode !== '2v2' && mode !== 'ffa') return;
     S.mode = mode;
     storeSet(KEY.mode, mode);
     document.body.classList.remove('mode');
     document.body.classList.toggle('v2', mode === '2v2');
+    document.body.classList.toggle('vm', mode === 'ffa');
     SEL.side = 0; SEL.slot = 0;
+    if (mode === 'ffa') buildMultiSelect();
     refreshPal();
     paintSelect();
     if (!S.rec) { layout(); }
@@ -16871,6 +16953,11 @@
       c.classList.toggle('on', m === S.mode);
     }
     var s1 = document.getElementById('st1v1'), s2 = document.getElementById('st2v2');
+    var sF = document.getElementById('stFfa');
+    if (sF) {
+      if (S.mode === 'ffa') { sF.className = 'msstate sel'; sF.textContent = 'SELECTED'; }
+      else { sF.className = 'msstate phase'; sF.textContent = 'NEW · PHASE 2'; }
+    }
     if (s1) {
       if (S.mode === '1v1') { s1.className = 'msstate sel'; s1.textContent = 'SELECTED'; }
       else { s1.className = 'msstate play'; s1.textContent = 'PLAY'; }
@@ -16883,7 +16970,12 @@
     var lab = document.getElementById('sumLab'), tt = document.getElementById('sumTitle'), dd = document.getElementById('sumDesc');
     var pips = document.getElementById('sumPips');
     if (sum && lab && tt && dd) {
-      if (S.mode === '2v2') {
+      if (S.mode === 'ffa') {
+        sum.style.setProperty('--accent', '#b471f5');
+        lab.textContent = 'SELECTED MODE · 3 OF 4';
+        tt.innerHTML = 'FREE-FOR-ALL';
+        dd.textContent = '4 or 6 fighters · HP ' + SIMCFG.ffaHp + ' · last standing';
+      } else if (S.mode === '2v2') {
         sum.style.setProperty('--accent', '#D7DEEB');
         lab.textContent = 'SELECTED MODE · 2 OF 4';
         tt.innerHTML = '2v2 <em>TEAM</em>';
@@ -16897,10 +16989,11 @@
     }
     if (pips) {
       var kids = pips.querySelectorAll('i');
-      for (var p = 0; p < kids.length; p++) kids[p].className = ((S.mode === '2v2' ? 1 : 0) === p) ? 'on' : '';
+      var pipIx = S.mode === '2v2' ? 1 : S.mode === 'ffa' ? 2 : 0;
+      for (var p = 0; p < kids.length; p++) kids[p].className = (pipIx === p) ? 'on' : '';
     }
     var chip = document.getElementById('modeChip');
-    if (chip) chip.textContent = S.mode;
+    if (chip) chip.textContent = S.mode === 'ffa' ? 'FFA' : S.mode;
   }
 
   function setSeed(v) {
@@ -16996,7 +17089,16 @@
     setTimeout(function () {
       var w = 0, dur = 0, i, r;
       var base = S.seed >>> 0;
-      var simOne = function (sd) { return (S.mode === '2v2') ? E.simulate({ mode: '2v2', L: S.team[0], R: S.team[1], seed: sd }) : E.simulate({ L: S.L, R: S.R, seed: sd }); };
+      var simOne = function (sd) {
+        if (isMulti()) {
+          var mc = multiCfg(sd);
+          var mr = E.simulateMulti({ fighters: mc.fighters, seed: sd, dmgMul: mc.dmgMul });
+          var hpSum = [0, 0];
+          mc.fighters.forEach(function (f, fi) { hpSum[f.team === 1 ? 1 : 0] += Math.max(0, mr.hp[fi]); });
+          return { winner: mr.winner === 0 ? 0 : 1, t: mr.t, hp: hpSum, over: mr.over };
+        }
+        return (S.mode === '2v2') ? E.simulate({ mode: '2v2', L: S.team[0], R: S.team[1], seed: sd }) : E.simulate({ L: S.L, R: S.R, seed: sd });
+      };
       for (i = 0; i < 10; i++) {
         r = simOne((base + i) >>> 0);
         if (r.winner === 0) w++;
@@ -17012,7 +17114,8 @@
         var sc = gap + Math.abs(rr.t - 24) * 0.5;
         if (!best || sc < best.sc) best = { seed: sd, gap: gap, t: rr.t, sc: sc };
       }
-      var nm = S.mode === '2v2' ? 'BLACK' : charOf(S.L).en, nn = S.mode === '2v2' ? 'SILVER' : charOf(S.R).en;
+      var nm = S.mode === '2v2' ? 'BLACK' : S.mode === 'ffa' ? 'P1' : charOf(S.L).en,
+          nn = S.mode === '2v2' ? 'SILVER' : S.mode === 'ffa' ? 'FIELD' : charOf(S.R).en;
       var line = '<div class="rt"><b>10-WIN · ' + nm + ' vs ' + nn + '</b> — LEFT <b>' + w +
                  '</b> : <b>' + (10 - w) + '</b> RIGHT · avg ' + (dur / 10).toFixed(1) + 's';
       if (best) line += '<br>Suggested seed <b>#' + best.seed + '</b> — ' + best.t.toFixed(1) +
@@ -17043,12 +17146,18 @@
     if (isFinite(sd)) S.seed = Math.abs(sd) % 100000000;
     S.muted = storeGet(KEY.muted) === '1';
     var sm = storeGet(KEY.mode);
-    if (sm === '1v1' || sm === '2v2') S.mode = sm;
+    if (sm === '1v1' || sm === '2v2' || sm === 'ffa') S.mode = sm;
     try {
       var tm0 = JSON.parse(storeGet(KEY.team) || 'null');
       if (tm0 && tm0.length === 2 && tm0[0].length === 2 && tm0[1].length === 2 &&
           E.BYID[tm0[0][0]] && E.BYID[tm0[0][1]] && E.BYID[tm0[1][0]] && E.BYID[tm0[1][1]]) S.team = tm0;
     } catch (e) {}
+    try {
+      var ff0 = JSON.parse(storeGet(KEY.ffa) || 'null');
+      if (ff0 && ff0.length === 6 && ff0.every(function (id) { return E.BYID[id]; })) S.fighters = ff0;
+    } catch (e) {}
+    var fn0 = parseInt(storeGet(KEY.ffaN), 10);
+    if (fn0 === 4 || fn0 === 6) S.n = fn0;
 
     refreshPal();                       // colours before the first floor is drawn
     audioBoot();                        // pick the engine (see THE TWO ENGINES)
@@ -17185,16 +17294,278 @@
     layout();
     setTimeout(layout, 60);
     document.body.classList.toggle('v2', S.mode === '2v2');
+    document.body.classList.toggle('vm', isMulti());
+    if (isMulti()) buildMultiSelect();
     document.body.classList.add('mode');
     paintModeSel();
     paintSelect();
     requestAnimationFrame(frame);
   }
 
+
+  /* ======================================================================
+     FREE-FOR-ALL (v18) — the N-fighter mode on the same 1v1 physics.
+     Engine: E.createMulti(multiCfg(seed)) / E.step / E.simulateMulti.
+     Spec (user decision 2026-12-26): 4 or 6 fighters, HP 150, dmgMul 1.0
+     for both counts, clone selectable with no FFA-only compensation, every
+     seat its own team (last fighter standing wins).
+     Picker: N slots on the match strip + P1..Pn seg tabs + 4P/6P toggle.
+     Battle: bottom cards 2x2 (4P) / 3x2 (6P), top HUD in the same columns.
+     ====================================================================== */
+  var SIMCFG = {
+    ffaHp: 150,
+    dmgMul: { 4: 1.0, 6: 1.0 },
+    watermark: 'blackpepper'
+  };
+  function isMulti() { return S.mode === 'ffa'; }
+  // how many seats the mode fields
+  function multiN() { return S.n; }
+  // the roster the picker edits
+  function multiRoster() { return S.fighters; }
+  // createMulti config for the current selection (HP 150 / dmgMul 1.0)
+  function multiCfg(seed) {
+    var i, fs = [];
+    for (i = 0; i < S.n; i++) fs.push({ id: S.fighters[i], team: i, hp: SIMCFG.ffaHp });
+    return { fighters: fs, seed: seed, dmgMul: SIMCFG.dmgMul[S.n] || 1 };
+  }
+
+  /* ---- multi picker: N slots on the match strip + P1..Pn seg tabs ------- */
+  function buildMultiSelect() {
+    var wrap = document.getElementById('mslots');
+    var seg = document.getElementById('segM');
+    if (!wrap || !seg) return;
+    wrap.innerHTML = '';
+    seg.innerHTML = '';
+    var n = multiN(), i;
+    for (i = 0; i < n; i++) {
+      (function (ix) {
+        var b = document.createElement('button');
+        b.className = 'slot';
+        b.id = 'mslot' + ix;
+        b.type = 'button';
+        var no = document.createElement('span');
+        no.className = 'slotno';
+        no.textContent = 'P' + (ix + 1);
+        var ico = document.createElement('span');
+        ico.className = 'ico';
+        ico.setAttribute('aria-hidden', 'true');
+        ico.innerHTML = '<span class="em"></span>';
+        var nm = document.createElement('span');
+        nm.className = 'cname';
+        var bar = document.createElement('i');
+        bar.className = 'cbar2';
+        b.appendChild(no); b.appendChild(ico); b.appendChild(nm); b.appendChild(bar);
+        b.addEventListener('click', function () {
+          SEL.slot = ix; paintSelect();
+        }, false);
+        wrap.appendChild(b);
+        var tb = document.createElement('button');
+        tb.className = 'segbtn';
+        tb.type = 'button';
+        tb.textContent = 'P' + (ix + 1);
+        tb.addEventListener('click', function () { SEL.slot = ix; paintSelect(); }, false);
+        seg.appendChild(tb);
+      })(i);
+    }
+    [4, 6].forEach(function (cnt) {
+      var tb = document.createElement('button');
+      tb.className = 'segbtn' + (S.n === cnt ? ' on' : '');
+      tb.type = 'button';
+      tb.textContent = cnt + 'P';
+      tb.addEventListener('click', function () { setFfaN(cnt); }, false);
+      seg.appendChild(tb);
+    });
+  }
+  function setFfaN(cnt) {
+    if (cnt !== 4 && cnt !== 6) return;
+    S.n = cnt;
+    if (SEL.slot >= cnt) SEL.slot = 0;
+    storeSet(KEY.ffaN, String(cnt));
+    buildMultiSelect();
+    refreshPal();
+    paintSelect();
+  }
+  function paintSelectM() {
+    var roster = multiRoster(), n = multiN(), i;
+    for (i = 0; i < n; i++) {
+      var id = roster[i], ch = charOf(id);
+      var el = document.getElementById('mslot' + i);
+      if (!el) continue;
+      el.querySelector('.em').textContent = ch.icon;
+      var nmEl = el.querySelector('.cname');
+      nmEl.textContent = ch.en;
+      // 6P slots are narrow: measure the natural (un-capped) width and shrink
+      // the font until the whole name sits inside the slot — no clipped/ellipsised names
+      nmEl.style.fontSize = '';
+      nmEl.style.maxWidth = 'none';
+      var limitW = el.clientWidth - 4;            // .slot side padding 2 + 2
+      var nfs = 10;
+      while (nfs > 7 && nmEl.getBoundingClientRect().width > limitW) {
+        nfs -= 0.5; nmEl.style.fontSize = nfs.toFixed(1) + 'px';
+      }
+      nmEl.style.maxWidth = '';
+      el.className = 'slot' + (SEL.slot === i ? ' on' : '');
+      el.style.setProperty('--main', palOf(id).main);
+      el.style.setProperty('--txt', uiPalOf(id).bright);
+    }
+    var tabs = document.querySelectorAll('#segM .segbtn');
+    for (var t = 0; t < tabs.length; t++) {
+      var isCount = t >= S.n;
+      tabs[t].className = 'segbtn' + (isCount
+        ? ((t - S.n === 0 ? 4 : 6) === S.n ? ' on' : '')
+        : (SEL.slot === t ? ' on' : ''));
+    }
+    var mm = document.getElementById('micro');
+    if (mm) mm.innerHTML = '<b>TAP</b> P' + (SEL.slot + 1) + ' · HP ' + SIMCFG.ffaHp;
+    for (var k = 0; k < CHARS.length; k++) {
+      var c2 = CHARS[k], cell = SEL.cells[c2.id];
+      if (!cell) continue;
+      var badges = '', on = false;
+      for (var q = 0; q < roster.length && q < n; q++) {
+        if (roster[q] === c2.id) {
+          on = true;
+          badges += '<span class="badge wide m">P' + (q + 1) + '</span>';
+        }
+      }
+      cell.el.className = 'cell' + (on ? ' onM' : '');
+      cell.bd.innerHTML = badges;
+    }
+    var si = document.getElementById('seedIn');
+    if (si && document.activeElement !== si) si.value = S.seed;
+  }
+
+  /* ---- multi bottom cards: the 2v2 slab grammar, two rows ----------------
+     4 fighters: 298x68 slabs, 2x2 — the 2v2 metrics (rows at CARD.y+22 /
+     +94, columns x=50 / 372, 24px gutter).
+     6 fighters: 3x2, ONLY the width shrinks ((620-2*12)/3 = 198.67); the
+     68px height, every font size and the 5px ULT gauge stay 2v2's.
+     Colour is the fighter's own palette (no team solids), everything is
+     left-aligned, and a rule line that would overflow its slab is shrunk
+     by measure only as a last resort. */
+  function drawCardsM() {
+    if (!S.st) return;
+    var n = S.st.b.length;
+    var cols = n <= 4 ? 2 : 3;
+    var gap = cols === 2 ? 24 : 12;
+    var w = (AR.s - gap * (cols - 1)) / cols;      // 298 (4P) / 198.67 (6P)
+    for (var i = 0; i < n; i++) {
+      var b = S.st.b[i], ch = b.ch;
+      var col = i % cols, row = Math.floor(i / cols);
+      var x = AR.x + col * (w + gap);
+      var ry = CARD.y + 22 + row * 72;             // 764 / 836, as 2v2
+      var pal = U[i];
+      ctx.fillStyle = '#10131b';
+      awRR(x, ry, w, 68, 10); ctx.fill();
+      ctx.strokeStyle = pal.main;
+      ctx.lineWidth = 2; ctx.stroke();
+      var ko = !(sideHp(i) > 0);
+      ctx.globalAlpha = ko ? 0.45 : 1;
+      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'left';
+      var nx = x + 14;
+      ctx.font = '900 16px "Barlow Condensed","Pretendard",sans-serif';
+      ctx.fillStyle = '#F1F5FF';
+      ctx.fillText(ch.icon + ' ' + ch.en, nx, ry + 21);
+      var uf = Math.max(0, Math.min(1, b.ult || 0));
+      var casting = b.ultAct > 0;
+      var utxt = casting ? (ch.ultName || 'ULT') + ' ACTIVE'
+                         : (ch.ultName || 'ULT') + ' ' + Math.round(uf * 100) + '%';
+      var ls0 = liveStat(i);
+      var stxt = (ls0.lab ? ls0.lab + ' ' : '') + ls0.val + (ls0.unit ? ' ' + ls0.unit : '');
+      // 6P slabs are narrower: if the ult line and the live stat would
+      // collide, shrink BOTH by measure (last resort, as with the rule line);
+      // whenever they fit, the fonts are exactly 2v2's 10px / 11px.
+      ctx.font = '800 10px "Barlow Condensed","Pretendard",sans-serif';
+      var uw = ctx.measureText(utxt).width;
+      ctx.font = '800 11px "Barlow Condensed","Pretendard",sans-serif';
+      var sw = ctx.measureText(stxt).width;
+      var midScale = (uw + sw + 8 > w - 28) ? Math.max(0.72, (w - 36) / (uw + sw)) : 1;
+      ctx.font = '800 ' + (10 * midScale).toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
+      ctx.fillStyle = 'rgba(241,245,255,.70)';
+      ctx.fillText(utxt, nx, ry + 38);
+      var gx = x + 14, gw = w - 28, gy = ry + 44, gh = 5;
+      ctx.fillStyle = 'rgba(255,255,255,.14)';
+      ctx.fillRect(gx, gy, gw, gh);
+      ctx.fillStyle = casting ? '#ffb703' : (uf >= 0.999 ? '#ffd24a' : pal.main);
+      ctx.fillRect(gx, gy, gw * uf, gh);
+      var ls = ls0;
+      ctx.font = '800 ' + (11 * midScale).toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
+      ctx.fillStyle = 'rgba(241,245,255,.70)';
+      ctx.textAlign = 'right';
+      ctx.fillText(stxt, x + w - 14, ry + 38);
+      ctx.textAlign = 'left';
+      ctx.font = '800 11px "Barlow Condensed","Pretendard",sans-serif';
+      var rule = ls.rule || '';
+      var rw = ctx.measureText(rule).width;
+      if (rw > w - 28 && rw > 0) {                // last resort: measure-shrink
+        var fs = Math.max(7, 11 * (w - 28) / rw);
+        ctx.font = '800 ' + fs.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
+      }
+      ctx.fillText(rule, nx, ry + 61);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ---- multi top HUD: drawHud2's grammar, 2 rows -------------------------
+     4P: 2 columns of 250px bars. 6P: 3 columns, bar width only shrinks.
+     HP ratio is against each fighter's own max (FFA 150). */
+  function hpBarM(i, x, y, w, h, hp, maxHp) {
+    var pal = U[i];
+    var ghost = Math.max(0, S.hpGhost[i] === undefined ? maxHp : S.hpGhost[i]);
+    var v = Math.max(0, Math.min(1, hp / maxHp));
+    var gv = Math.max(0, Math.min(1, ghost / maxHp));
+    ctx.fillStyle = 'rgba(255,255,255,.07)';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,.26)';
+    ctx.fillRect(x, y, w * gv, h);
+    ctx.fillStyle = pal.main;
+    ctx.fillRect(x, y, w * v, h);
+    ctx.strokeStyle = 'rgba(7,11,20,.92)'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+    ctx.font = '800 12px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'right';               // hpBar2's left-team number spot
+    ctx.fillText(String(Math.max(0, Math.ceil(hp))), x - 4, y + h - 1);
+  }
+  function drawHudM() {
+    var st = S.st;
+    if (!st) return;
+    var n = st.b.length;
+    var cols = n <= 4 ? 2 : 3;
+    var gap = cols === 2 ? 24 : 12;
+    var colW = (AR.s - gap * (cols - 1)) / cols;   // 298 (4P) / 198.67 (6P)
+    var barW = cols === 2 ? 250 : colW - 22;       // 2v2's 250; 6P width only
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.font = '900 10px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.fillStyle = '#C9D3E6';
+    ctx.fillText('FREE-FOR-ALL', AR.x, 10);
+    ctx.font = '800 16px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    // timer on the label row, right aligned (the centre is a fighter column
+    // in both layouts; 2v2's centred timer would sit on a name/HP number)
+    ctx.textAlign = 'right'; ctx.fillText(st.t.toFixed(1) + 's', AR.x + AR.s, 16);
+    for (var i = 0; i < n; i++) {
+      var b = st.b[i];
+      var col = i % cols, row = Math.floor(i / cols);
+      var cx = AR.x + col * (colW + gap);
+      var ny = row ? 52 : 24;
+      var maxHp = b.maxHp || SIMCFG.ffaHp;
+      var hp = sideHpUI(i);
+      ctx.globalAlpha = hp > 0 ? 1 : 0.45;
+      ctx.font = '800 15px "Barlow Condensed","Pretendard",sans-serif';
+      ctx.fillStyle = U[i].main;
+      awLabel(b.ch.icon, b.ch.en, cx, ny, 'left', false);
+      hpBarM(i, cx + 22, ny + 3, barW, 9, hp, maxHp);
+      ctx.globalAlpha = 1;
+    }
+  }
+
   if (document.readyState === 'complete' || document.readyState === 'interactive') boot();
   else document.addEventListener('DOMContentLoaded', boot, false);
 
   window.__arena = { S: S, E: E, startMatch: startMatch, layout: layout, pick: pick,
+                     SIMCFG: SIMCFG, isMulti: isMulti, multiCfg: multiCfg,
+                     drawCardsM: drawCardsM, drawHudM: drawHudM, setFfaN: setFfaN,
                      startBattle: startBattle, rerollSeed: rerollSeed, returnToSelect: returnToSelect,
                      SEL: SEL, paintSelect: paintSelect,
                      enterMode: enterMode, showModeScreen: showModeScreen, paintModeSel: paintModeSel,

@@ -1920,6 +1920,15 @@
     return false;
   }
 
+  // Mode-only damage scale (createMulti({dmgMul}), values live in sim.json).
+  // 1v1/2v2 states never carry it, so those paths multiply by exactly 1.
+  // Applied once at the booking points (hurt / hurtCell / biteBody); self
+  // prices paid straight off the bar (blood pay, self-impale) are HP
+  // percentages and stay unscaled.
+  function dmgScale(st) {
+    return (st && st.multi && isFinite(st.dmgMul) && st.dmgMul > 0) ? st.dmgMul : 1;
+  }
+
   /* --------------------------------------------------------------- damage */
   function pushEv(st, o) { if (!st.quiet) st.ev.push(o); }
 
@@ -1937,7 +1946,7 @@
                  s: vic.side, v: atk.side, c: 'thorn', bar: 1 });
     if (atk.id === 'clone' && atk !== st.b[atk.side]) {
       // hurtCell books the gauge for both sides itself
-      hurtCell(st, atk, d, atk.x, atk.y, vic.side, 'reflect', 'thorn');
+      hurtCell(st, atk, d / dmgScale(st), atk.x, atk.y, vic.side, 'reflect', 'thorn');
       return;
     }
     chargeUlt(st, vic.side, d * STATS.ultTake);
@@ -2301,6 +2310,15 @@
     // ignored whole (no damage, no THORN reflect, no gauge, no drain). In 1v1
     // the match ends at KO so this never fires; st.fighters.length === 2 here.
     if (st.fighters.length > 2 && vic === st.fighters[vic.side] && !(vic.hp > 0)) return;
+    // MULTI (createMulti): a body already out of the match takes no further
+    // blows, and teammates never damage each other (아군 오사 없음). A blow
+    // whose attacker IS the victim (self prices booked through hurt) still
+    // lands. 1v1/2v2 states never set st.multi, so this block is skipped
+    // there and those paths are frame-for-frame the old ones.
+    if (st.multi) {
+      if (!vic || vic.hp <= 0) return;
+      if (atk && atk !== vic && atk.team === vic.team) return;
+    }
     // 🥊 WEAVE DASH — for the length of the weave the boxer is a GHOST: every
     // blow that reaches it passes straight through (no damage, no gauge, no
     // hit event — the dodge event is the only trace, once per cast).
@@ -2319,7 +2337,7 @@
     // damage = the attacker's own base stat x its own hit-driven growth x a
     // fixed global scale. No clock, no match phase, no opponent in the formula.
     var mul = STATS.globalDmg * (atk.pw === undefined ? 1 : atk.pw);
-    var d = amount * mul;
+    var d = amount * mul * dmgScale(st);
     // 🧛 BLOOD THIN — the vampire's body is lighter than the roster's: every
     // blow that reaches it lands `frail` times as hard. It is what pays for the
     // drain: a fighter that heals 42 % of what it deals AND takes 100 % would
@@ -2341,7 +2359,7 @@
     // a clone's daughter cell is a cell, not a fighter: whatever reached it
     // through this path (a thorn's reflect, an enemy cell) books as a cell hit
     if (vic.id === 'clone' && vic !== st.b[vic.side]) {
-      hurtCell(st, vic, d, x, y, atk.side, kind, atk.id);
+      hurtCell(st, vic, d / dmgScale(st), x, y, atk.side, kind, atk.id);
       return;
     }
     vic.hp -= d;
@@ -3753,6 +3771,7 @@
      cell stays clean. On a single body this is exactly the one bar it always
      was, tick for tick. */
   function venomTick(st, dt) {
+    if (st.multi) { venomTickMulti(st, dt); return; }
     var NV = st.fighters.length;
     for (var v = 0; v < NV; v++) {
       var p = st.venom[v];
@@ -3829,6 +3848,7 @@
     // this line the claw's whole DoT walked straight past the one weakness the
     // vampire has).
     if (ent.ch && ent.ch.frail) bite *= ent.ch.frail;
+    bite *= dmgScale(st);
     ent.hp -= bite;
     if (ent.hp <= 0) {
       if (ent.id === 'clone') {
@@ -4027,7 +4047,7 @@
         if (ent.ch && ent.ch.id === 'clone') {
           var amt = base * STATS.globalDmg * a.pw;
           if (hurtCell(st, ent, amt, hit.x, hit.y, a.side, 'sword', a.id) && ch.lifesteal) {
-            vampHeal(st, a, amt, hit.x, hit.y);      // a cell pays the drain too
+            vampHeal(st, a, amt * dmgScale(st), hit.x, hit.y);      // a cell pays the drain too
           }
           ent.kvx += ux * kn * 0.8; ent.kvy += uy * kn * 0.8;
         } else {
@@ -4727,7 +4747,7 @@
               var uc = a.ultAct > 0;
               hurtCell(st, cc, base * STATS.globalDmg * a.pw, hc.x, hc.y, a.side,
                        uc ? 'ult' : a.id, uc ? a.id : undefined, uc);
-              if (ch.lifesteal) vampHeal(st, a, base * STATS.globalDmg * a.pw, hc.x, hc.y);
+              if (ch.lifesteal) vampHeal(st, a, base * STATS.globalDmg * a.pw * dmgScale(st), hc.x, hc.y);
               a.wep.last = st.t;
               growHit(a);                     // a cell hit is a real hit
               // A CELL IS A BODY: it takes the same knock a main body would
@@ -4807,7 +4827,7 @@
             var ud = a.ultAct > 0;
             hurtCell(st, cl, base * STATS.globalDmg * a.pw, h2.x, h2.y, a.side,
                      ud ? 'ult' : a.id, ud ? a.id : undefined, ud);
-            if (ch.lifesteal) vampHeal(st, a, base * STATS.globalDmg * a.pw, h2.x, h2.y);
+            if (ch.lifesteal) vampHeal(st, a, base * STATS.globalDmg * a.pw * dmgScale(st), h2.x, h2.y);
             a.wep.last = st.t;
             growHit(a);
             // same knock as any body (see the leader-cell branch above): a
@@ -5185,7 +5205,13 @@
   // landing event a body would (`u: 0` — not a cast), with `c` the attacker.
   function hurtCell(st, cl, amt, x, y, side, kind, atkId, ultHit) {
     if (!cl || cl.dead || cl.hp <= 0) return false;
+    // MULTI: no friendly fire on a teammate's cells either (see hurt()).
+    if (st.multi && side !== cl.side) {
+      var atkB = st.b[side];
+      if (atkB && atkB.team === cl.team) return false;
+    }
     if (!(amt > 0) || !isFinite(amt)) return false;
+    amt *= dmgScale(st);
     cl.hp -= amt;
     cl.flash = 1;
     chargeUlt(st, side, amt * STATS.ultGain);
@@ -7872,11 +7898,14 @@
     for (var k = st.chips.length - 1; k >= 0; k--) if (st.chips[k].side === a.side) st.chips.splice(k, 1);
   }
 
-  function step2(st, dt) {
+  function step2(st, dt) { stepN(st, dt, false); }
+
+  function stepN(st, dt, multi) {
     if (st.over) return;
     if (dt === undefined) dt = DT;
     st.t += dt;
     var F = st.fighters, N = F.length, i, j, k, a, o;
+    if (multi) promoteAllMulti(st);
     st.order = (st.order + 1) % N;
     var start = st.order;
     // 🧹 v17 — 2v2: a downed body no longer walks, drifts or bounces
@@ -7887,28 +7916,43 @@
       if (A0.team === B0.team) collideTeam(st, A0, B0, dt);
       else collide(st, A0, B0, dt);
     }
+    if (multi) { cleanupDeadMulti(st); if (checkMultiEnd(st)) return; }
     for (i = 0; i < N; i++) berserkTick(st, F[i]);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) berserkChase(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) weapon(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) clawTick(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) vampSwing(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) greatSwing(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) hookSwing(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) matSwing(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) rookTick(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) satTick(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) bombTick(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) boxerTick(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) chipTick(st, a, o, dt); }
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) ultStep(st, a, o, dt); }
-    for (i = 0; i < N; i++) if (F[i].id === 'hook') hookChainStep(st, F[i], dt);
-    for (i = 0; i < N; i++) if (F[i].id === 'matador') capeStep(st, F[i], dt);
-    for (i = 0; i < N; i++) if (F[i].id === 'clone') mitosisTick(st, F[i], dt);
-    for (i = 0; i < N; i++) if (F[i].id === 'shooter') { o = foeOf(st, F[i]); if (o) fireTick(st, F[i], o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) berserkChase(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) weapon(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) clawTick(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) vampSwing(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) greatSwing(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) hookSwing(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) matSwing(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) rookTick(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) satTick(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) bombTick(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) boxerTick(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) chipTick(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) ultStep(st, a, o, dt); }
+    if (multi) promoteAllMulti(st);
+    for (i = 0; i < N; i++) if (F[i].id === 'hook' && (!multi || F[i].hp > 0)) hookChainStep(st, F[i], dt);
+    for (i = 0; i < N; i++) if (F[i].id === 'matador' && (!multi || F[i].hp > 0)) capeStep(st, F[i], dt);
+    for (i = 0; i < N; i++) if (F[i].id === 'clone' && (!multi || F[i].hp > 0)) mitosisTick(st, F[i], dt);
+    for (i = 0; i < N; i++) if (F[i].id === 'shooter' && (!multi || F[i].hp > 0)) { o = foeOf(st, F[i]); if (o) fireTick(st, F[i], o, dt); }
     clonesStep(st, dt);
     bulletsStep(st, dt);
     bombsStep(st, dt);
     chipsStep(st, dt);
+    if (multi) promoteAllMulti(st);
     var surgeAny = false;
     for (i = 0; i < N; i++) if (F[i].surge) surgeAny = true;
     var passes = surgeAny ? 14 : 8;
@@ -7920,23 +7964,31 @@
       }
       for (var cj = 0; cj < st.clones.length; cj++) {
         var c2 = st.clones[cj];
+        if (multi && (c2.dead || c2.hp <= 0)) continue;
         for (i = 0; i < N; i++) {
           var ec = F[i];
           if (!(ec.hp > 0)) continue;                   // 🧹 v17 — 2v2: a downed body is no obstacle
-          if (ec.team === c2.team) continue;
+          if (ec === st.b[c2.side]) continue;           // own body: the cw line below
+          if (ec.team === c2.team) {
+            // 2v2 leaves a team mate's cells alone; multi keeps them from
+            // stacking, exactly like a swarm's own cells
+            if (multi && !c2.pin && !ec.pin) separatePair(c2, ec, 0.5, 0.5, STATS.teamRest);
+            continue;
+          }
           if (!pierceDash(ec, c2) && !ghosted(ec) && !ghosted(c2) && !c2.pin && !ec.pin) separatePair(c2, ec, 0.85, 0.15, 0);
         }
         var cw = onWall(c2) ? 0.15 : 0.92;
         separatePair(c2, st.b[c2.side], cw, 1 - cw, 0);
         for (var ck = cj + 1; ck < st.clones.length; ck++) {
           var e2c = st.clones[ck];
+          if (multi && (e2c.dead || e2c.hp <= 0)) continue;
           var cwa = 0.5, cwb = 0.5;
           if (onWall(c2) && !onWall(e2c)) { cwa = 0; cwb = 1; }
           else if (onWall(e2c) && !onWall(c2)) { cwa = 1; cwb = 0; }
           separatePair(c2, e2c, cwa, cwb, 0);
         }
       }
-      for (i = 0; i < N; i++) clampInside(F[i]);
+      for (i = 0; i < N; i++) if (!multi || F[i].hp > 0) clampInside(F[i]);
       for (var cm = 0; cm < st.clones.length; cm++) clampInside(st.clones[cm]);
     }
     for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
@@ -7944,7 +7996,7 @@
       if (!(A2.hp > 0) || !(B2.hp > 0)) continue;     // 🧹 v17 — 2v2: a downed body is no obstacle
       if (!pierceDash(A2, B2) && !pierceDash(B2, A2) && !ghosted(A2) && !ghosted(B2) && !A2.pin && !B2.pin) separatePair(A2, B2, 0.5, 0.5, 0);
     }
-    for (i = 0; i < N; i++) clampInside(F[i]);
+    for (i = 0; i < N; i++) if (!multi || F[i].hp > 0) clampInside(F[i]);
     for (i = 0; i < N; i++) if (F[i].ultHeld) { F[i].vx = 0; F[i].vy = 0; }
     if (st.hkHold) hookPinSweep(st);
     venomTick(st, dt);
@@ -7956,6 +8008,7 @@
     // 🧹 v17 — every fighter down for good (a clone with no cell left stays
     // down after promote) drops its leftover effects before the win check
     for (i = 0; i < N; i++) if (!(F[i].hp > 0)) koClear2(st, F[i]);
+    if (multi) { checkMultiEnd(st); return; }
     // 2v2 win check (mode layer): a team is out when every body on it is down
     var a0 = teamAlive(st, 0), a1 = teamAlive(st, 1);
     var endKo = (!a0 || !a1), endTime = !endKo && st.t >= STATS.maxTime;
@@ -7983,6 +8036,7 @@
 
   function step(st, dt) {
     if (st.over) return;
+    if (st.multi) { stepMulti(st, dt); return; }
     if (st.mode === '2v2') { step2(st, dt); return; }
     if (dt === undefined) dt = DT;
     st.t += dt;
@@ -8170,12 +8224,255 @@
     }
   }
 
+  /* ========================================================================
+     MULTI — FREE-FOR-ALL (3-6) and team modes (3 vs boss)
+     ------------------------------------------------------------------------
+     createMulti()/stepMulti() seat N fighters on main's fighters/team
+     structure: side is the fighter's own index (0..N-1, so st.b[side] and
+     every per-side array keep working), team says who is friendly, and
+     foeOf() picks each fighter's nearest living hostile. stepMulti is
+     step2's N-fighter loop (stepN with multi=true) plus the bookkeeping a
+     match that outlives its first death needs:
+       · a fighter is out when its HP pool is gone (a clone: when its last
+         cell is gone); the order is recorded in st.elim / st.out
+       · the match ends when one TEAM remains (winner = that team's first
+         living fighter, winnerTeam = its team), or on the same maxTime
+         clock, decided by remaining team HP (st.timeout)
+       · dmgMul is the mode-only damage scale (sim.json), booked once in
+         hurt()/hurtCell()/biteBody() via dmgScale(); 1v1/2v2 never carry it
+     ====================================================================== */
+  function fighterAlive(st, b) {
+    return !!b && hpTotal(st, b.side) > 0;
+  }
+
+  function promoteAllMulti(st) {
+    for (var i = 0; i < st.b.length; i++) {
+      var b = st.b[i];
+      if (b.id === 'clone' && b.hp <= 0) promote(st, b.side);
+    }
+  }
+
+  // one-time death cleanup + elimination bookkeeping (multi only)
+  function cleanupDeadMulti(st) {
+    promoteAllMulti(st);
+    for (var i = 0; i < st.b.length; i++) {
+      var b = st.b[i];
+      if (st.out[b.side]) continue;
+      if (fighterAlive(st, b)) continue;
+      st.out[b.side] = true;
+      st.elim.push(b.side);
+      if (b.ultOn) endUlt(st, b);
+      if (b.ch && b.ch.ultKind === 'grab') hookGrabEnd(st, b);
+      b.barrier = false; b.pin = false; b.pinBy = -1;
+      b.vx = 0; b.vy = 0; b.kvx = 0; b.kvy = 0; b.ultHeld = false;
+      b.surge = false; b.rkDashOn = false; b.swT = -1;
+      pushEv(st, { k: 'elim', x: b.x, y: b.y, s: b.side, c: b.id, d: 0 });
+    }
+  }
+
+  function checkMultiEnd(st) {
+    cleanupDeadMulti(st);
+    var teams = {}, aliveTeams = 0, lastTeam = -1, i, b;
+    for (i = 0; i < st.b.length; i++) {
+      b = st.b[i];
+      if (!fighterAlive(st, b)) continue;
+      if (!teams[b.team]) { teams[b.team] = true; aliveTeams++; lastTeam = b.team; }
+    }
+    if (aliveTeams > 1 && st.t < STATS.maxTime) return false;
+    // the ending step leaves nobody pinned (the 2v2 rule, generalised)
+    for (i = 0; i < st.b.length; i++) st.b[i].pin = false;
+    for (i = 0; i < st.clones.length; i++) st.clones[i].pin = false;
+    st.hkHold = 0;
+    st.over = true; st.tEnd = st.t;
+    if (aliveTeams <= 1) {
+      st.winnerTeam = lastTeam;
+      st.winner = -1;
+      for (i = 0; i < st.b.length; i++) {
+        if (st.b[i].team === lastTeam && fighterAlive(st, st.b[i])) { st.winner = st.b[i].side; break; }
+      }
+      pushEv(st, { k: 'ko', x: 0, y: 0, s: st.winner, d: 0 });
+      return true;
+    }
+    st.timeout = true;
+    var teamHpSum = {}, best = -1, bestHp = -1;
+    for (i = 0; i < st.b.length; i++) {
+      b = st.b[i];
+      teamHpSum[b.team] = (teamHpSum[b.team] || 0) + Math.max(0, hpTotal(st, b.side));
+    }
+    for (var tk in teamHpSum) {
+      if (teamHpSum[tk] > bestHp + 0.01) { bestHp = teamHpSum[tk]; best = +tk; }
+    }
+    st.winnerTeam = best;
+    st.winner = -1; var bw = -1;
+    for (i = 0; i < st.b.length; i++) {
+      b = st.b[i];
+      if (b.team === best && hpTotal(st, b.side) > bw) { bw = hpTotal(st, b.side); st.winner = b.side; }
+    }
+    pushEv(st, { k: 'timeout', x: 0, y: 0, s: st.winner, d: 0 });
+    return true;
+  }
+
+  // venom with several claws on the floor: every stack remembers its source
+  // (addVenomBody's src) and bites on that claw's own beat/scale; a stack
+  // whose claw is out waits, exactly as the 1v1 rule waits for a dead claw.
+  // (main's venomTick reads only the first stack's source — right for 2v2's
+  // one claw per team, wrong when two claws poison the same fighter.)
+  function venomTickMulti(st, dt) {
+    for (var v = 0; v < st.b.length; v++) {
+      var p = st.venom[v];
+      if (!p) continue;
+      var vic = st.b[v];
+      var total = venomCount(st, v);
+      p.n = total;
+      if (vic && vic.venom) p.stacks = vic.venom.stacks;
+      if (!total || !fighterAlive(st, vic)) continue;
+      var ents = [vic], i;
+      for (i = 0; i < st.clones.length; i++) {
+        var c = st.clones[i];
+        if (c.side === v && !c.dead && c.hp > 0) ents.push(c);
+      }
+      var totBySrc = {}, tot = 0, lastSrc = -1;
+      for (var ei = 0; ei < ents.length; ei++) {
+        var ent = ents[ei];
+        if (!ent || ent.dead || !(ent.hp > 0) || ent.barrier) continue;
+        var list = ent.venom && ent.venom.stacks;
+        if (!list || !list.length) continue;
+        for (var si = list.length - 1; si >= 0; si--) {
+          var sk = list[si];
+          var src = st.b[sk.src];
+          if (!src || !src.ch || !(src.ch.poisonDps > 0) || !(src.hp > 0)) continue;
+          var interval = src.ch.poisonTick || 0.90;
+          var bite = src.ch.poisonDps * STATS.globalDmg * src.pw * interval;
+          if (!(bite > 0) || !isFinite(bite)) continue;
+          sk.t += dt;
+          while (sk.ticks > 0 && sk.t >= interval) {
+            sk.t -= interval; sk.ticks--;
+            var dealt = biteBody(st, v, ent, bite);
+            tot += dealt;
+            totBySrc[src.side] = (totBySrc[src.side] || 0) + dealt;
+            lastSrc = src.side;
+          }
+          if (sk.ticks <= 0) list.splice(si, 1);
+        }
+        if (ent.venom) ent.venom.n = list.length;
+      }
+      p.n = venomCount(st, v);
+      for (var sk2 in totBySrc) chargeUlt(st, +sk2, totBySrc[sk2] * STATS.ultGain);
+      chargeUlt(st, v, tot * STATS.ultTake);
+      p.acc += tot; p.emitT += dt;
+      if (tot > 0 && (p.emitT >= 0.20 || !fighterAlive(st, vic))) {
+        var at = venomWorst(st, v, vic);
+        pushEv(st, { k: 'poison', x: at.x, y: at.y, s: lastSrc, v: v, d: p.acc });
+        p.acc = 0; p.emitT = 0;
+      }
+    }
+  }
+
+  function createMulti(cfg) {
+    cfg = cfg || {};
+    var fighters = cfg.fighters || [];
+    var seed = (cfg.seed === undefined ? 1 : cfg.seed) >>> 0;
+    var n = fighters.length;
+    var st = {
+      mode: 'multi', multi: true, seed: seed, rng: mulberry32(seed),
+      L: fighters[0] ? charOf(fighters[0].id || 'sword').id : 'sword',
+      R: fighters[1] ? charOf(fighters[1].id || 'speedy').id : 'speedy',
+      dmgMul: (isFinite(cfg.dmgMul) && cfg.dmgMul > 0) ? cfg.dmgMul : 1,
+      t: 0, over: false, winner: -1, winnerTeam: -1, timeout: false,
+      quiet: !!cfg.quiet, ev: [], b: [], clones: [], bullets: [],
+      bombs: [], chips: [], tEnd: 0, order: 0,
+      koFlash: 0, shake: 0, hkHold: 0,
+      venom: [], ultN: [], ultAt: [], elim: [], out: []
+    };
+    var rng = st.rng, i;
+    for (i = 0; i < n; i++) {
+      st.venom.push({ n: 0, stacks: [], acc: 0, emitT: 0 });
+      st.ultN.push(0); st.ultAt.push([]); st.out.push(false);
+    }
+    for (i = 0; i < n; i++) {
+      var f = fighters[i] || {};
+      var ch = charOf(f.id || 'sword');
+      var b = bodyOf(i, ch);
+      b.team = (f.team === undefined) ? i : f.team;
+      b.idx = i; b.slot = i;
+      // per-fighter sequence offsets: two vampires / swords / rooks on the
+      // floor must never share a cut-mark number (swN / ultCast / rkDashSeq
+      // are compared for equality against marks on victims)
+      b.swN = i * 1000000; b.ultCast = i * 1000000; b.rkDashSeq = i * 1000000;
+      // explicit, opt-in overrides (FFA HP, boss skeleton): never read by
+      // the 1v1/2v2 paths
+      if (f.hp !== undefined) { b.hp = f.hp; b.maxHp = f.maxHp === undefined ? f.hp : f.maxHp; }
+      if (f.r !== undefined) b.r = f.r;
+      if (f.pw !== undefined) b.pw = f.pw;
+      if (f.boss) b.boss = true;
+      // ring spawn, one seat per fighter, same launch rules as 1v1
+      var ang = -Math.PI / 2 + (i * TAU / Math.max(1, n)) + (rng() - 0.5) * 0.20;
+      var rad = W * (n <= 2 ? 0.20 : 0.31);
+      b.x = f.x === undefined ? W * 0.5 + Math.cos(ang) * rad : f.x;
+      b.y = f.y === undefined ? H * 0.5 + Math.sin(ang) * rad : f.y;
+      clampInside(b);
+      var a0 = launchAngle(rng);
+      var jit = 0.980 + rng() * 0.040;
+      b.vx = Math.cos(a0) * b.base * jit;
+      b.vy = Math.sin(a0) * b.base * jit;
+      b.spdJit = jit;
+      if (b.id === 'rook') {
+        var rs = rookSnapAxis(b.vx, b.vy); b.vx = rs.x; b.vy = rs.y;
+        b.rkAxis = rs.x !== 0 ? 0 : 1;
+        b.rkSign = rs.x !== 0 ? (rs.x >= 0 ? 1 : -1) : (rs.y >= 0 ? 1 : -1);
+      }
+      b.wep.ang = rng() * TAU;
+      b.wep.angVel = (ch.omega || 0) * (0.985 + rng() * 0.03);
+      b.jit = ch.omega ? b.wep.angVel / ch.omega : 1;
+      b.ang = b.wep.ang;
+      if (ch.swingArc) { b.restA = b.wep.ang; b.restInit = true; }
+      if (b.id === 'clone') b.dmg = cellDmg(ch, 1);
+      st.b.push(b);
+    }
+    st.fighters = st.b;
+    return st;
+  }
+
+  function stepMulti(st, dt) { stepN(st, dt, true); }
+
+  function simulateMulti(cfg) {
+    cfg = cfg || {};
+    var st = createMulti({ fighters: cfg.fighters, seed: cfg.seed, quiet: true, dmgMul: cfg.dmgMul });
+    var maxT = cfg.maxT || STATS.maxTime;
+    var guard = Math.ceil(maxT / DT) + 8;
+    while (!st.over && guard-- > 0) stepMulti(st, DT);
+    var hp = [], placement = [], i;
+    for (i = 0; i < st.b.length; i++) hp.push(hpTotal(st, i));
+    // placement: winner team first (by remaining HP), then reverse elim order
+    var ranked = [];
+    for (i = 0; i < st.b.length; i++) {
+      if (st.elim.indexOf(i) < 0) ranked.push(i);
+    }
+    ranked.sort(function (x, y) { return hp[y] - hp[x]; });
+    for (i = st.elim.length - 1; i >= 0; i--) ranked.push(st.elim[i]);
+    for (i = 0; i < ranked.length; i++) placement[ranked[i]] = i + 1;
+    return {
+      winner: st.over ? st.winner : -1,
+      winnerTeam: st.over ? st.winnerTeam : -1,
+      t: st.tEnd || st.t, hp: hp, elim: st.elim.slice(),
+      placement: placement, ultras: st.ultN.slice(),
+      timeout: !!st.timeout, over: st.over, seed: st.seed
+    };
+  }
+
   // Post-match coast: after st.over is set, keep the surviving fighter(s)
   // moving and bouncing with the exact arena physics (moonPull + moonHop +
   // sub-stepped wall bounce), while clearing any active pin/ultHeld lock.
   function coastWinner(st, dt) {
     if (!st || !st.over) return;
     if (dt === undefined) dt = DT;
+    if (st.multi) {
+      for (var mi = 0; mi < st.fighters.length; mi++) {
+        var mf = st.fighters[mi];
+        if (mf.team === st.winnerTeam && mf.hp > 0) coastBody(st, mf, dt);
+      }
+      return;
+    }
     if (st.mode === '2v2') {
       for (var ci = 0; ci < st.fighters.length; ci++) {
         var cf = st.fighters[ci];
@@ -8307,6 +8604,7 @@
     STATS: STATS, CHARS: CHARS, BYID: BYID,
     charOf: charOf, create: create, step: step, simulate: simulate, coastWinner: coastWinner,
     foeOf: foeOf, teamHp: teamHp, teamAlive: teamAlive,
+    createMulti: createMulti, stepMulti: stepMulti, simulateMulti: simulateMulti,
     setBalance: setBalance, balanceSnapshot: balanceSnapshot, addVenom: addVenom,
     addVenomBody: addVenomBody, venomCount: venomCount,
     vampMul: vampMul, vampLow: vampLow,
