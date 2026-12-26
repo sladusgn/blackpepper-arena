@@ -66,7 +66,8 @@
   body:not(.rec) #stage{display:none;}
   body.rec #sel{display:none;}
   #sel{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;
-    padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 10px);
+    /* v10 — 16px below the action bar so the 5px hard drop shadow + air always clear the home indicator */
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 16px);
     background:#0b0e14;}
   #sel::before{content:'';position:absolute;inset:0;pointer-events:none;
     background-image:linear-gradient(rgba(255,255,255,.032) 1px, transparent 1px),
@@ -95,7 +96,7 @@
   .pill.muted{background:linear-gradient(180deg,#ff8b9c 0%,#ff8b9c 50%,#e2475f 50%,#e2475f 100%);color:#2a0510;}
 
   /* toolbar: SEED + dice */
-  .toolbar{flex:none;height:42px;margin-top:8px;display:flex;gap:8px;}
+  .toolbar{flex:none;height:42px;margin-top:6px;display:flex;gap:8px;}
   .seedbar{flex:1 1 auto;min-width:0;height:42px;display:flex;align-items:center;gap:2px;padding:0 12px 0 13px;
     border:3px solid #070b14;border-radius:12px;background-color:#172036;
     background-image:linear-gradient(180deg,#243453 0%,#243453 52%,#172036 52%,#172036 100%);
@@ -116,7 +117,7 @@
   #btnDice:active{transform:translateY(3px);box-shadow:0 1px 0 #070b14;}
 
   /* L vs R matchup preview — two cartoon fighter cards + a chunky VS badge */
-  .match{position:relative;flex:none;height:226px;margin-top:12px;display:flex;align-items:stretch;}
+  .match{position:relative;flex:none;height:212px;margin-top:8px;display:flex;align-items:stretch;}
   .side{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;
     padding:8px 6px 16px;overflow:hidden;appearance:none;-webkit-appearance:none;
     border:3px solid rgba(var(--rgb),.55);border-radius:16px;
@@ -173,7 +174,7 @@
     box-shadow:0 4px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.5);}
 
   /* grid header: LEFT | RIGHT toggle */
-  .gridhead{flex:none;height:40px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .gridhead{flex:none;height:40px;margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
   .seg{display:flex;gap:3px;padding:2px;border-radius:12px;background:#070b14;border:3px solid #070b14;box-shadow:0 3px 0 #070b14;}
   .segbtn{height:28px;padding:0 14px;border-radius:8px;font:900 11.5px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
     letter-spacing:.12em;color:#7d8aac;display:flex;align-items:center;gap:4px;appearance:none;-webkit-appearance:none;
@@ -184,7 +185,7 @@
   .micro b{color:#ffd24a;font-weight:900;}
 
   /* shared 6 x 3 grid (18 fighters) — cartoon arcade tiles */
-  .grid{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:8px 6px;margin-top:8px;}
+  .grid{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:6px 6px;margin-top:6px;}
   .cell{position:relative;height:84px;border-radius:13px;border:3px solid #070b14;
     background-color:#1b2540;background-image:linear-gradient(180deg,#2b3a5a 0%,#2b3a5a 46%,#1b2540 46%,#1b2540 100%);
     box-shadow:0 3px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.10);
@@ -212,21 +213,21 @@
     letter-spacing:.015em;color:#93a1bf;white-space:nowrap;}
   .hint b{color:#ffd24a;font-weight:900;}
   .actions{flex:none;display:flex;gap:8px;height:58px;}
-  .act{height:58px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:7px;
+  .act{height:58px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;
     font:900 15px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap;
     border:3px solid #070b14;appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:manipulation;
     transition:transform .06s,box-shadow .06s;}
   .act:active{transform:translateY(3px);}
   .act .ic{font-size:17px;line-height:1;}
-  .act.random{flex:0 0 152px;
+  .act.random{flex:0 1 auto;padding:0 8px;font-size:14px;letter-spacing:.01em;
     background:linear-gradient(180deg,#3d4d72 0%,#3d4d72 50%,#26324e 50%,#26324e 100%);color:#f2f6ff;
     box-shadow:0 5px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.18);}
   .act.random:active{box-shadow:0 2px 0 #070b14, inset 0 1px 0 rgba(255,255,255,.12);}
-  .act.start{flex:1 1 auto;color:#04131a;font-size:20px;letter-spacing:.05em;
+  .act.start{flex:1 1 0;padding:0 8px;color:#04131a;font-size:18px;letter-spacing:.03em;
     background:linear-gradient(180deg,#8be7ff 0%,#8be7ff 46%,#22b4e0 46%,#22b4e0 100%);
     box-shadow:0 5px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.55);}
   .act.start:active{box-shadow:0 2px 0 #070b14, inset 0 1px 0 rgba(255,255,255,.35);}
-  .recchip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 7px;border-radius:7px;
+  .recchip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 6px;border-radius:7px;
     border:2px solid #070b14;background:#0c1424;color:#ffe1e6;font:900 9px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.08em;margin-left:2px;
     box-shadow:0 2px 0 #070b14;}
   .recchip i{width:6px;height:6px;border-radius:50%;background:#ff5c72;box-shadow:0 0 5px #ff5c72;}
@@ -243,12 +244,27 @@
     color:#f1f5ff;font:900 11px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;padding:9px 6px;border-radius:9px;cursor:pointer;box-shadow:0 3px 0 #070b14;}
   .mini:active{transform:translateY(2px);box-shadow:0 1px 0 #070b14;}
 
+  /* v10 — back button: visible ONLY while the match view (body.rec) is up.
+     Fixed top-left, inside the canvas's empty top band (YOFF) so it never
+     covers the HP bars / arena; subtle translucent circle, 40x40 tap area. */
+  #btnBack{display:none;position:fixed;top:max(12px, calc(env(safe-area-inset-top,0px) + 6px));left:12px;z-index:60;
+    width:40px;height:40px;padding:0;margin:0;align-items:center;justify-content:center;
+    border-radius:50%;border:1px solid rgba(255,255,255,.22);
+    background:rgba(11,14,20,.58);color:#e9eef8;opacity:.72;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    appearance:none;-webkit-appearance:none;cursor:pointer;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    box-shadow:0 2px 8px rgba(0,0,0,.45);transition:opacity .12s, transform .08s;}
+  body.rec #btnBack{display:flex;}
+  #btnBack:active{opacity:.95;transform:scale(.94);}
+  #btnBack svg{display:block;width:20px;height:20px;pointer-events:none;}
+
   /* narrow phones (<= 380 px): tighten the top bar so nothing is clipped */
   @media (max-width: 380px){
     .v6title{font-size:15px;}
     .pill{font-size:9.8px;padding:0 5px;}
     .micro{font-size:8.8px;}
-    .act.random{flex:0 0 132px;font-size:13px;}
+    .act.random{font-size:13px;}
     .act.start{font-size:18px;}
   }
   /* short phones: step the blocks down so the screen still never scrolls */
@@ -286,6 +302,7 @@
 <body>
 <div id="app">
   <div id="stage"><canvas id="cv"></canvas></div>
+  <button id="btnBack" type="button" aria-label="Back to fighter select" title="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 
   <div id="sel">
     <header class="v6top">
@@ -16092,9 +16109,16 @@
     storeSet(KEY.seed, String(S.seed));
   }
 
+  // v10 — timers + latch for the back button. The K.O. auto-return itself is
+  // loop-driven (update(): S.rec && elOv >= 2.0), so flipping S.rec/S.phase
+  // back to idle cancels it on the very next frame; the only pending timers
+  // are the two layout() kicks from startBattle and they are cleared here too.
+  var layoutT1 = 0, layoutT2 = 0, backLatch = false;
+
   // START — enter the 9:16 REC battle view with the chosen L / R and seed
   function startBattle(rand) {
     if (S.phase !== 'idle') return;
+    backLatch = false;
     var si = document.getElementById('seedIn');
     if (rand) {
       var a = Math.floor(Math.random() * CHARS.length);
@@ -16117,15 +16141,30 @@
     document.body.classList.add('rec');
     layout();
     startMatch(S.seed);
-    setTimeout(layout, 30);
-    setTimeout(layout, 260);
+    clearTimeout(layoutT1); clearTimeout(layoutT2);
+    layoutT1 = setTimeout(layout, 30);
+    layoutT2 = setTimeout(layout, 260);
   }
 
-  // K.O. + 2 s — back to the select screen
+  // close every held/looping clip (bull, saturn hum, vampire charge/jet, rook slam)
+  // without touching the audio context itself (v5 iOS unlock stays intact)
+  function stopHeldSfx(fade) {
+    for (var i = 0; i < 2; i++) {
+      if (S.toroSnd[i]) { sfxStop(S.toroSnd[i], fade); S.toroSnd[i] = null; }
+      if (S.rkSlamSnd[i]) { sfxStop(S.rkSlamSnd[i], fade); S.rkSlamSnd[i] = null; }
+      if (S.satRingSnd[i]) { sfxStop(S.satRingSnd[i], fade); S.satRingSnd[i] = null; }
+      if (S.satPullSnd[i]) { sfxStop(S.satPullSnd[i], fade); S.satPullSnd[i] = null; }
+    }
+    vampSndStop(0, fade); vampSndStop(1, fade);
+  }
+
+  // K.O. + 2 s (or the v10 back button) — back to the select screen
   function returnToSelect() {
+    clearTimeout(layoutT1); clearTimeout(layoutT2);   // cancel any pending match timers
     S.rec = false;
     S.phase = 'idle';
     S.hintT = 0;
+    stopHeldSfx(0.03);                                // no loop rings on past the match
     document.body.classList.remove('rec');
     paintSelect();
   }
@@ -16238,6 +16277,17 @@
 
     document.getElementById('btnStart').addEventListener('click', function () {
       startBattle(false);
+    }, false);
+
+    // v10 — back button (only shown by CSS while body.rec): straight back to
+    // the select screen; a short latch swallows any double tap / ghost click.
+    document.getElementById('btnBack').addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!S.rec || backLatch) return;
+      backLatch = true;
+      returnToSelect();
+      setTimeout(function () { backLatch = false; }, 350);
     }, false);
 
     document.getElementById('btnRandom').addEventListener('click', function () {
