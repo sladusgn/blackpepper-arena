@@ -227,10 +227,6 @@
     background:linear-gradient(180deg,#8be7ff 0%,#8be7ff 46%,#22b4e0 46%,#22b4e0 100%);
     box-shadow:0 5px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.55);}
   .act.start:active{box-shadow:0 2px 0 #070b14, inset 0 1px 0 rgba(255,255,255,.35);}
-  .recchip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 6px;border-radius:7px;
-    border:2px solid #070b14;background:#0c1424;color:#ffe1e6;font:900 9px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.08em;margin-left:2px;
-    box-shadow:0 2px 0 #070b14;}
-  .recchip i{width:6px;height:6px;border-radius:50%;background:#ff5c72;box-shadow:0 0 5px #ff5c72;}
 
   /* 10-WIN result popover (absolute inside the select screen) */
   #result{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);z-index:6;
@@ -279,7 +275,6 @@
     .actions{height:52px;}
     .act{height:52px;}
     .act.start{font-size:18px;}
-    .recchip{height:21px;font-size:8.6px;}
   }
   /* extra-short phones (<= 700 px tall): one more step so the buttons stay on screen */
   @media (max-height: 700px){
@@ -295,7 +290,6 @@
     .actions{height:46px;}
     .act{height:46px;border-radius:12px;}
     .act.start{font-size:16px;}
-    .recchip{height:19px;font-size:8px;}
   }
 </style>
 </head>
@@ -348,10 +342,10 @@
     <div class="grid" id="grid"></div>
 
     <div class="v6spacer"></div>
-    <p class="hint">Auto-return here <b>2s after KO</b> · START opens the <b>9:16 REC view</b></p>
+    <p class="hint">Auto-return here <b>2s after KO</b></p>
     <div class="actions">
       <button class="act random" id="btnRandom"><span class="ic">🔀</span>RANDOM START</button>
-      <button class="act start" id="btnStart"><span>▶ START</span><span class="recchip"><i></i>REC 9:16</span></button>
+      <button class="act start" id="btnStart"><span>▶ START</span></button>
     </div>
     <div id="result" class="hide"></div>
   </div>
@@ -16116,18 +16110,16 @@
   var layoutT1 = 0, layoutT2 = 0, backLatch = false;
 
   // START — enter the 9:16 REC battle view with the chosen L / R and seed
+  // v11 — RANDOM START keeps the chosen LEFT / RIGHT fighters exactly as they
+  // are and only rolls a fresh seed (shown in the SEED field), then starts.
   function startBattle(rand) {
     if (S.phase !== 'idle') return;
     backLatch = false;
     var si = document.getElementById('seedIn');
     if (rand) {
-      var a = Math.floor(Math.random() * CHARS.length);
-      var b2 = Math.floor(Math.random() * (CHARS.length - 1));
-      if (b2 >= a) b2++;
-      S.L = CHARS[a].id; S.R = CHARS[b2].id;
-      storeSet(KEY.L, S.L); storeSet(KEY.R, S.R);
-      setSeed(1 + Math.floor(Math.random() * 99999));
-      refreshPal();
+      var ns = 1 + Math.floor(Math.random() * 99999);
+      if (ns === S.seed) ns = 1 + (ns % 99999);   // never the same seed twice in a row
+      setSeed(ns);
       paintSelect();
     } else {
       var cur = parseInt(si.value, 10);
