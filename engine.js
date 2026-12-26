@@ -1912,6 +1912,25 @@
     return best || alt;
   }
 
+  // ♟️ v20 — MULTI-FIGHTER TARGET LIST (2v2 / FREE-FOR-ALL: st.fighters.length
+  // > 2). Nine single-target skills used to build their hit list from the one
+  // opponent `o` (+ enemy CLONE cells). In a multi-fighter match every living
+  // hostile body in st.fighters is a target too: this appends them
+  // (f !== a && !f.dead && f.hp > 0 && f.team !== a.team) to `cand`, after `o`
+  // and before the CLONE cells (the caller's own clone loop follows).
+  // In 1v1 (st.fighters.length === 2) it does nothing at all, so the old
+  // single-target list stays bit-for-bit identical. No rng, no state change.
+  function foePushAll(st, a, o, cand) {
+    if (!(st.fighters.length > 2)) return cand;
+    var F = st.fighters, i;
+    for (i = 0; i < F.length; i++) {
+      var f = F[i];
+      if (f === a || f === o || f.dead || !(f.hp > 0) || f.team === a.team) continue;
+      cand.push(f);
+    }
+    return cand;
+  }
+
   function teamHp(st, team) {
     var t = 0, F = st.fighters, i;
     for (i = 0; i < F.length; i++) if (F[i].team === team) t += hpTotal(st, i);
@@ -2713,6 +2732,7 @@
     var n = Math.max(1, Math.ceil(Math.abs(span) / 0.10));
     var cand = [];
     if (o && o.hp > 0) cand.push(o);
+    foePushAll(st, a, o, cand);   // ♟️ v20 — 2v2 / FFA: every living hostile body
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
       if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
@@ -2966,6 +2986,7 @@
     a.hkOx = a.x; a.hkOy = a.y; a.hkEx = ex; a.hkEy = ey;
     var cand = [], i;
     if (o && !o.dead && o.hp > 0) cand.push(o);
+    foePushAll(st, a, o, cand);   // ♟️ v20 — 2v2 / FFA: every living hostile body
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
       if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
@@ -2995,11 +3016,13 @@
         hookBlow(st, a, v, ch.ultDmg, sg.x, sg.y, 'ult');
         pushEv(st, { k: 'hookblock', x: sg.x, y: sg.y, s: a.side, v: v.side, c: a.id });
         nBlock++;
+        if (st.fighters.length > 2 && !(a.hp > 0)) break;   // ♟️ v20 — dead hook stops the line
         continue;
       }
       // THE BLOW — damage on every body on the line
       hookBlow(st, a, v, ch.ultDmg, sg.x, sg.y, 'ult');
       nHit++;
+      if (st.fighters.length > 2 && !(a.hp > 0)) break;     // ♟️ v20 — a reflected blow downed the hook
       if (!(v.hp > 0)) continue;
       var isCell = !!(v.ch && v.ch.id === 'clone');
       if (superArmor(v)) { nArmor++; continue; }   // 🛡️ damage only
@@ -4024,6 +4047,7 @@
     var n = Math.max(1, Math.ceil(Math.abs(span) / 0.10));
     var cand = [];
     if (o && o.hp > 0) cand.push(o);
+    foePushAll(st, a, o, cand);   // ♟️ v20 — 2v2 / FFA: every living hostile body
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
       if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
@@ -4163,6 +4187,7 @@
     var n = Math.max(1, Math.ceil(Math.abs(span) / 0.10));
     var cand = [];
     if (o && o.hp > 0) cand.push(o);
+    foePushAll(st, a, o, cand);   // ♟️ v20 — 2v2 / FFA: every living hostile body
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
       if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
@@ -4686,6 +4711,62 @@
     return polyDist(px, py, part.p);
   }
 
+  // ♟️ v20 — EXCALIBUR against several hostile bodies (2v2 / FREE-FOR-ALL).
+  // The π sweep cuts EVERY living hostile body whose circle a blade part is
+  // drawn over, once per body per cast (`ent.ultCut === a.ultCast` — the same
+  // per-cast mark the CLONE cells have always carried), plus every enemy CLONE
+  // cell on the old terms. The sweep is NOT spent by its first victim: it runs
+  // to the end of its π (a.ultDone is never set here), exactly like the
+  // ultimate's swarm counter does in 1v1. Called only from wepHit() when
+  // st.fighters.length > 2 and the sword's EXCALIBUR is up; the 1v1 path is
+  // untouched. A reflected blow (THORN) that downs the sword stops the sweep.
+  function swordSweepMulti(st, a, base, kn) {
+    var ch = a.ch;
+    var blades = ch.blades || 1;
+    var cut = a.ultCast;
+    var hitAny = false, i, k, j;
+    var bodies = [], F = st.fighters;
+    for (i = 0; i < F.length; i++) {
+      var f = F[i];
+      if (f === a || f.dead || !(f.hp > 0) || f.team === a.team) continue;
+      bodies.push(f);
+    }
+    for (i = 0; i < st.clones.length; i++) {
+      var c = st.clones[i];
+      if (c.team === a.team || c.dead || !(c.hp > 0)) continue;
+      bodies.push(c);
+    }
+    for (i = 0; i < blades; i++) {
+      var ang = a.wep.ang + (i * TAU / blades);
+      var ux = Math.cos(ang), uy = Math.sin(ang);
+      var parts = wepParts(a, ang);
+      for (k = 0; k < parts.length; k++) {
+        for (j = 0; j < bodies.length; j++) {
+          var ent = bodies[j];
+          if (ent.dead || !(ent.hp > 0) || ent.ultCut === cut) continue;
+          if (ghosted(ent)) continue;
+          var h = partDist(parts[k], ent.x, ent.y);
+          if (h.d > ent.r) continue;
+          if (ent.ch && ent.ch.id === 'clone') {
+            var amt = base * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw);
+            hurtCell(st, ent, amt, h.x, h.y, a.side, 'ult', a.id, true);
+            if (ch.lifesteal) vampHeal(st, a, amt, h.x, h.y);
+            ent.kvx += ux * kn; ent.kvy += uy * kn;
+          } else {
+            hurt(st, a, ent, base, h.x, h.y, 'ult', false);
+            if (!knockImmune(ent)) { ent.kvx += ux * kn; ent.kvy += uy * kn; }
+          }
+          ent.ultCut = cut;
+          a.wep.last = st.t;
+          growHit(a);
+          hitAny = true;
+          if (!(a.hp > 0)) return true;        // a reflected blow downed the sword
+        }
+      }
+    }
+    return hitAny;
+  }
+
   function wepHit(st, a, o) {
     var ch = a.ch;
     if (!ch.shape) return false;
@@ -4722,6 +4803,12 @@
     var kn = (ch.knock || 0) * (1 + (ch.growKnock || 0) * a.hits);
     if (ch.spinRamp) kn *= 0.60 + 0.40 * a.spinMul;
     if (a.ultAct > 0 && ch.ultKnock) kn = ch.ultKnock;
+    // ♟️ v20 — EXCALIBUR in a multi-fighter match (2v2 / FREE-FOR-ALL): the
+    // π sweep cuts every living hostile body it crosses (once per body per
+    // cast) instead of stopping at the first one. 1v1 never enters here.
+    if (st.fighters.length > 2 && a.id === 'sword' && a.ultAct > 0 && ch.ultSweepCells) {
+      return swordSweepMulti(st, a, base, kn);
+    }
     for (var i = 0; i < blades; i++) {
       var ang = a.wep.ang + (i * TAU / blades);
       var ux = Math.cos(ang), uy = Math.sin(ang);
@@ -6229,6 +6316,7 @@
     var n = Math.max(1, Math.ceil(Math.abs(span) / 0.10));
     var cand = [];
     if (o && o.hp > 0) cand.push(o);
+    foePushAll(st, a, o, cand);   // ♟️ v20 — 2v2 / FFA: every living hostile body
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
       if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
@@ -6594,6 +6682,7 @@
       // once and only once.
       var cand = [];
       if (o && !o.dead && o.hp > 0) cand.push(o);
+      foePushAll(st, a, o, cand);   // ♟️ v20 — 2v2 / FFA: every living hostile body
       for (var i = 0; i < st.clones.length; i++) {
         var c = st.clones[i];
         if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
@@ -6604,7 +6693,10 @@
         if (e.rkHitTag === a.rkDashSeq) continue;   // already struck by this dash
         if (ghosted(e)) continue;                   // 🥊 the weaving boxer is a ghost
         var d = len2(e.x - a.x, e.y - a.y);
-        if (d <= a.r + e.r + 0.6) rookDashHit(st, a, e);
+        if (d <= a.r + e.r + 0.6) {
+          rookDashHit(st, a, e);
+          if (st.fighters.length > 2 && !(a.hp > 0)) return;   // ♟️ v20 — dead rook stops the dash
+        }
       }
       return;
     }
@@ -6751,6 +6843,7 @@
     ];
     var cand = [], i;
     if (o && !o.dead && o.hp > 0) cand.push(o);
+    foePushAll(st, a, o, cand);   // ♟️ v20 — 2v2 / FFA: every living hostile body
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
       if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
@@ -6783,6 +6876,7 @@
       } else {
         hurt(st, a, v, ch.ultDmg, bx, by, 'ult', false);
       }
+      if (st.fighters.length > 2 && !(a.hp > 0)) break;   // ♟️ v20 — a reflected blow downed the rook
       if (hadBarrier) { nBlock++; continue; }  // 🦔 the shield answered it: no launch
       // NO LAUNCH (2026-12-22, the user: 「필살기에 넉백 빼주고」): the arm's
       // impulse (ultKnock 300 -> 0) and its kHold flight are gone. The blow is
@@ -7759,6 +7853,8 @@
         // fighter is still hit exactly as before. `o` may itself be one of
         // those bodies (a clone's body-slot cell) — it is listed once.
         var lnBodies = [o];
+        // ♟️ v20 — 2v2 / FREE-FOR-ALL: every living hostile body on the line
+        foePushAll(st, a, o, lnBodies);
         for (var lnI = 0; lnI < st.clones.length; lnI++) {
           var lnC = st.clones[lnI];
           if (lnC.team !== a.team && !lnC.dead && lnC.hp > 0) lnBodies.push(lnC);
@@ -7782,6 +7878,9 @@
               hurtBody(st, a, lnB, ch.ultDmg, lnX, lnY, 'ult');
               shove(lnB, bux * 24, buy * 24);
             }
+            // ♟️ v20 — 2v2: a reflected blow (THORN) can down the shooter
+            // mid-beam; a dead attacker stops the rest of the line.
+            if (st.fighters.length > 2 && !(a.hp > 0)) break;
           }
         }
       }
