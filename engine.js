@@ -1454,7 +1454,8 @@
       slamW: 4.6 },
 
     // 🪐 SATURN — RING SHRED / SINGULARITY (18th fighter; 2026-12-25 added,
-    // 2026-12-26 SINGULARITY rework — v14: work/saturn-singularity-v14/).
+    // 2026-12-26 SINGULARITY rework — v14: work/saturn-singularity-v14/;
+    // v16: work/saturn-v16/ — separate, wider gravity reach gravR).
     //
     // THE BODY is a warm sand-gold banded sphere (the page draws it and its
     // ring field); the engine's hitbox is the plain circle r. No weapon and no
@@ -1472,22 +1473,26 @@
     // reflect, the weave ghost and both ultimate gauges behave exactly as
     // everywhere else. No rng is consumed.
     //
-    // PASSIVE — ALWAYS-ON GRAVITY FIELD (satFieldOne, inside satTick). Every
-    // enemy BODY whose centre stands inside `ringR` and farther than
-    // a.r + e.r + `gravGap` 2.0 u is pulled toward the caster at `satGrav` u/s
-    // (rim falloff `gravFall` 4.0 u: 0 at the ring edge, full inside) AND its
-    // WALK is bent the same way: an inward acceleration `satGrav x gravBend`
-    // (12.0 u/s² at full falloff) is added to e.vx / e.vy and the velocity is
-    // rescaled back to its own magnitude (a heading change only — the walk
-    // speed never changes, like moonPull), so the foe visibly curves in.
-    // ghosted (weave dash), superArmor (spear thrust, awakened berserker, rook
-    // dash) and pinned bodies are not moved; projectiles (bullets, chips,
-    // packs) are never touched. Inside the minimum contact distance the pull
-    // and the bend are ZERO (no wall jam, no infinite lock). A ROOK rebuilds
-    // its cardinal axis every frame, so only the positional pull reaches it.
-    // HIT GROW — `satGrav` starts at `gravBase` 14.0 u/s and every landed hit
+    // PASSIVE — ALWAYS-ON GRAVITY FIELD (satFieldOne, inside satTick). v16:
+    // the field REACHES `gravR` 26.0 u, a separate, wider radius than the
+    // 16.5 u damage ring (the ring bites inside ringR; the gravity field
+    // acts on every enemy BODY inside gravR and farther than
+    // a.r + e.r + `gravGap` 2.0 u). It pulls the body toward the caster at
+    // `satGrav` u/s AND bends its WALK: an inward acceleration
+    // `satGrav x gravBend` (50 u/s² at full falloff, 140 at the cap) is added
+    // to e.vx / e.vy and the velocity is rescaled back to its own magnitude
+    // (a heading change only — the walk speed never changes, like moonPull),
+    // so the foe visibly curves in. Rim falloff `gravFall` 9.5 u runs inward
+    // from gravR: 0 at the 26.0 u boundary, full at 16.5 u and deeper (so the
+    // whole damage ring is at full strength). ghosted (weave dash), superArmor
+    // (spear thrust, awakened berserker, rook dash) and pinned bodies are not
+    // moved or turned; projectiles (bullets, chips, packs) are never touched.
+    // Inside the minimum contact distance the pull and the bend are ZERO (no
+    // wall jam, no infinite lock). A ROOK rebuilds its cardinal axis every
+    // frame, so only the positional pull reaches it.
+    // HIT GROW — `satGrav` starts at `gravBase` 5.0 u/s and every landed hit
     // (growHit: a ring tick included) adds `gravGrow` 0.40 u/s, capped at
-    // `gravMax` 34.0 u/s — felt from the opening frame and heavy late.
+    // `gravMax` 14.0 u/s.
     //
     // ULT SPD — v14 (2026-12-26): REMOVED. `ultSpdBase` 1.00 / `ultSpdMax` 1.00
     // / `ultSpdGain` 0 and no satUltSpd multiplier anywhere: the gauge charges
@@ -1509,12 +1514,12 @@
     //     the 0.07 s scrum;
     //   · LINGER `ultLinger` 0.35 s: satPull and satBurst fade 1 -> 0.
     //
-    // BALANCE — `pw` 2.6300. v14 tuned in work/saturn-singularity-v14/ (REPORT.md).
+    // BALANCE — `pw` 2.6300. v16 tuned in work/saturn-v16/ (REPORT.md).
     // The card's RING DPS = ringDps 6.79 x globalDmg 0.6341 x pw 2.6300 = 11.3.
     { id: 'saturn', en: 'SATURN', ko: '토성', icon: '🪐', r: 5.0, speed: 52, pw: 2.6300,
       growLen: 0, growDmg: 0,
       ringR: 16.5, ringTick: 0.07, ringTickDmg: 0.475, ringDps: 6.79,
-      gravBase: 14.0, gravGrow: 0.40, gravMax: 34.0, gravBend: 12.0, gravFall: 4.0, gravGap: 2.0,
+      gravR: 26.0, gravBase: 5.0, gravGrow: 0.40, gravMax: 14.0, gravBend: 10.0, gravFall: 9.5, gravGap: 2.0,
       ultSpdBase: 1.00, ultSpdMax: 1.00, ultSpdGain: 0,
       ultName: 'SINGULARITY', ultKind: 'gravity',
       ultDur: 1.45, ultWind: 0.30, ultDmg: 5.2, ultKnock: 240, ultLinger: 0.35,
@@ -1584,7 +1589,7 @@
   /* --------------------------------------------------------------- bodies */
   function bodyOf(side, ch) {
     return {
-      side: side, ch: ch, id: ch.id, pw: ch.pw,
+      side: side, team: side, idx: side, slot: 0, ch: ch, id: ch.id, pw: ch.pw,
       x: 0, y: 0, vx: 0, vy: 0, kvx: 0, kvy: 0,
       r: ch.r + (ch.spikeBase || 0),
       hp: 100, maxHp: 100,
@@ -1732,6 +1737,7 @@
 
   function create(cfg) {
     cfg = cfg || {};
+    if (cfg.mode === '2v2') return create2(cfg);
     var L = charOf(cfg.L || 'sword'), R = charOf(cfg.R || 'speedy');
     var seed = (cfg.seed === undefined ? 1 : cfg.seed) >>> 0;
     var st = {
@@ -1817,7 +1823,100 @@
     if (L.id === 'clone') A.dmg = cellDmg(L, 1);
     if (R.id === 'clone') B.dmg = cellDmg(R, 1);
     st.b = [A, B];
+    st.mode = '1v1'; st.fighters = st.b;
     return st;
+  }
+
+  /* ============================================================ 2v2 TEAM ====
+     Phase 1 (2026-12-26) — the SAME engine, the SAME 1v1 physics and stats:
+     four bodies in the same 65 x 65 arena. idx 0,1 = team 0 (BLACK),
+     idx 2,3 = team 1 (SILVER). In 2v2 `side` IS the fighter index (0..3), so
+     every per-side structure (st.b[], ultN[], ultAt[], venom[], clones[].side,
+     cloneCells(side), hpTotal(side), chargeUlt(side) ...) is per fighter with
+     no second physics anywhere. `team` (0/1) decides who may hurt whom:
+     hostile(a, b) = a.team !== b.team.  Every body's opponent is
+     foeOf(st, a) — the nearest living hostile body (ties -> lower idx, and it
+     never draws from st.rng). The 1v1 path never enters this code. */
+  function create2(cfg) {
+    var Ls = cfg.L || ['sword', 'hammer'], Rs = cfg.R || ['speedy', 'dagger'];
+    var ids = [Ls[0], Ls[1], Rs[0], Rs[1]];
+    var seed = (cfg.seed === undefined ? 1 : cfg.seed) >>> 0;
+    var st = {
+      mode: '2v2', L: charOf(ids[0]).id, R: charOf(ids[2]).id,
+      seed: seed, rng: mulberry32(seed),
+      t: 0, over: false, winner: -1, quiet: !!cfg.quiet,
+      ev: [], b: [], clones: [], bullets: [], tEnd: 0, order: 3,
+      venom: [{ n: 0, stacks: [], acc: 0, emitT: 0 }, { n: 0, stacks: [], acc: 0, emitT: 0 },
+              { n: 0, stacks: [], acc: 0, emitT: 0 }, { n: 0, stacks: [], acc: 0, emitT: 0 }],
+      bombs: [], chips: [],
+      ultN: [0, 0, 0, 0], ultAt: [[], [], [], []],
+      koFlash: 0, shake: 0, hkHold: 0
+    };
+    var rng = st.rng, i;
+    var F = [];
+    for (i = 0; i < 4; i++) {
+      var b = bodyOf(i, charOf(ids[i]));
+      b.team = i < 2 ? 0 : 1; b.idx = i; b.slot = i & 1;
+      F.push(b);
+    }
+    // spawn (mode layer): team 0 in the left lane, team 1 in the right lane,
+    // slots mirrored top / bottom — the same 65 x 65 arena
+    var spX = [W * 0.28, W * 0.28, W * 0.72, W * 0.72];
+    var spY = [W * 0.34, W * 0.66, W * 0.34, W * 0.66];
+    for (i = 0; i < 4; i++) { F[i].x = spX[i]; F[i].y = spY[i] + (rng() - 0.5) * W * 0.06; }
+    // the opening launch: the 1v1 create() rules, once per fighter in idx order
+    var angs = [];
+    for (i = 0; i < 4; i++) angs.push(launchAngle(rng));
+    for (i = 0; i < 4; i++) {
+      var j = 0.980 + rng() * 0.040;
+      F[i].vx = Math.cos(angs[i]) * F[i].base * j; F[i].vy = Math.sin(angs[i]) * F[i].base * j;
+      F[i].spdJit = j;
+      if (F[i].id === 'rook') {
+        var rs = rookSnapAxis(F[i].vx, F[i].vy);
+        F[i].vx = rs.x; F[i].vy = rs.y;
+        F[i].rkAxis = rs.x !== 0 ? 0 : 1;
+        F[i].rkSign = rs.x !== 0 ? (rs.x >= 0 ? 1 : -1) : (rs.y >= 0 ? 1 : -1);
+      }
+    }
+    for (i = 0; i < 4; i++) F[i].wep.ang = rng() * TAU + (F[i].team ? Math.PI : 0);
+    for (i = 0; i < 4; i++) F[i].wep.angVel = (F[i].ch.omega || 0) * (0.985 + rng() * 0.03);
+    for (i = 0; i < 4; i++) {
+      F[i].jit = F[i].ch.omega ? F[i].wep.angVel / F[i].ch.omega : 1;
+      F[i].ang = F[i].wep.ang;
+      if (F[i].ch.swingArc) { F[i].restA = F[i].wep.ang; F[i].restInit = true; }
+      if (F[i].id === 'clone') F[i].dmg = cellDmg(F[i].ch, 1);
+    }
+    st.b = F; st.fighters = st.b;
+    return st;
+  }
+
+  // the one opponent of a body (1v1: the other side, exactly as before;
+  // 2v2: the nearest living hostile body, ties -> lower fighter index)
+  function foeOf(st, a) {
+    if (st.fighters.length === 2) return st.b[1 - a.side];
+    var best = null, bd = Infinity, alt = null, ad = Infinity, F = st.fighters, i;
+    for (i = 0; i < F.length; i++) {
+      var f = F[i];
+      if (f === a || f.team === a.team) continue;
+      var dx = f.x - a.x, dy = f.y - a.y, d2 = dx * dx + dy * dy;
+      if (f.hp > 0) { if (d2 < bd - 1e-9) { bd = d2; best = f; } }
+      else if (d2 < ad - 1e-9) { ad = d2; alt = f; }
+    }
+    // like the 1v1 lookup (st.b[1 - side]) the fallback is the nearest hostile
+    // body even when it is already down: the ending step still finishes its calls
+    return best || alt;
+  }
+
+  function teamHp(st, team) {
+    var t = 0, F = st.fighters, i;
+    for (i = 0; i < F.length; i++) if (F[i].team === team) t += hpTotal(st, i);
+    return t;
+  }
+
+  function teamAlive(st, team) {
+    var F = st.fighters, i;
+    for (i = 0; i < F.length; i++) if (F[i].team === team && F[i].hp > 0) return true;
+    return false;
   }
 
   /* --------------------------------------------------------------- damage */
@@ -2589,7 +2688,7 @@
     if (o && o.hp > 0) cand.push(o);
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
       cand.push(c);
     }
     var kn = ch.knock || 0;
@@ -2651,7 +2750,7 @@
     if (o && o.hp > 0) { best = o; bd = len2(o.x - a.x, o.y - a.y); }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0)) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0)) continue;
       var cd = len2(c.x - a.x, c.y - a.y);
       if (!best || cd < bd) { best = c; bd = cd; }
     }
@@ -2791,11 +2890,11 @@
   // it is still alive. Runs every step but costs one test (no body in any other
   // fighter's match ever carries `pin`).
   function hookPinSweep(st) {
-    var i, any = false;
-    for (i = 0; i < 2; i++) {
+    var i, any = false, NH = st.fighters.length;
+    for (i = 0; i < NH; i++) {
       var v = st.b[i];
       if (!v || !v.pin) continue;
-      var h = st.b[1 - i];
+      var h = st.b[v.pinBy === undefined || v.pinBy < 0 ? (1 - i) : v.pinBy];
       if (!(h && h.hp > 0 && h.ultAct > 0 && h.ch && h.ch.ultKind === 'grab' && h.hkVic === v)) {
         v.pin = false; v.pinBy = -1;
       } else any = true;
@@ -2803,7 +2902,7 @@
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
       if (!c || !c.pin) continue;
-      var hc = st.b[1 - c.side];
+      var hc = st.b[c.pinBy === undefined || c.pinBy < 0 ? (1 - c.side) : c.pinBy];
       if (!(hc && hc.hp > 0 && hc.ultAct > 0 && hc.ch && hc.ch.ultKind === 'grab' && hc.hkVic === c)) {
         c.pin = false; c.pinBy = -1;
       } else any = true;
@@ -2842,7 +2941,7 @@
     if (o && !o.dead && o.hp > 0) cand.push(o);
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
       cand.push(c);
     }
     // nearest along the line first, so the blow events land in the line's order
@@ -3124,13 +3223,13 @@
     // ♜ ROOK — the ACCEL DASH passes THROUGH the body it hits (무중력 축
     // 돌진: 중간에 멈추지 않는다 — the charge stops on the far wall only)
     if (b.id === 'rook' && b.rkDashOn) {
-      if (other && other.side === b.side) return false;
+      if (other && other.team === b.team) return false;
       return true;
     }
     if (!(b.ultAct > 0) || !b.ch || !b.ch.ultPierce) return false;
     if (b.ultT < ((b.ch.ultWind) || 0)) return false;
     // own team is never pierced (a swarm's own cells still separate)
-    if (other && other.side === b.side) return false;
+    if (other && other.team === b.team) return false;
     return true;
   }
 
@@ -3355,8 +3454,23 @@
     keepSpeedySpeed(A); keepSpeedySpeed(B);
     // contact abilities (universal mechanic; the amount comes from the
     // attacker's own stat line only) — same alternating order as weapons
-    if (st.order === 0) { contact(st, A, B); contact(st, B, A); }
+    if ((st.order & 1) === 0) { contact(st, A, B); contact(st, B, A); }
     else { contact(st, B, A); contact(st, A, B); }
+  }
+
+  // 2v2 TEAM — two team mates touching: the same elastic bounce their own
+  // clone cells use (STATS.teamRest), and NO contact ability can fire between
+  // them (no friendly damage). The same collide() rules guard ghost/pierce/pin.
+  function collideTeam(st, A, B, dt) {
+    if (ghosted(A) || ghosted(B)) return;
+    if (pierceDash(A, B) || pierceDash(B, A)) return;
+    if (A.pin || B.pin) return;
+    var dx = B.x - A.x, dy = B.y - A.y;
+    var minD = A.r + B.r;
+    if (dx * dx + dy * dy > minD * minD) return;
+    separatePair(A, B, 0.5, 0.5, STATS.teamRest);
+    clampInside(A); clampInside(B);
+    keepSpeedySpeed(A); keepSpeedySpeed(B);
   }
 
   // A body-to-body touch only deals damage when the attacker declares a
@@ -3438,7 +3552,7 @@
     }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0)) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0)) continue;
       var cdx = c.x - a.x, cdy = c.y - a.y;
       var cd = len2(cdx, cdy) || 1;
       if (cd > a.r + c.r + ch.clawReach) continue;
@@ -3454,7 +3568,7 @@
     var bd = best ? len2(best.x - a.x, best.y - a.y) : 0;
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0)) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0)) continue;
       var d = len2(c.x - a.x, c.y - a.y);
       if (!best || d < bd) { best = c; bd = d; }
     }
@@ -3516,13 +3630,13 @@
         }
         if (!knockImmune(o)) { o.kvx += ux * (ch.knock || 0); o.kvy += uy * (ch.knock || 0); }
         growHit(a); hits++;
-        addVenomBody(st, o, 1);              // the body that was CUT is poisoned
+        addVenomBody(st, o, 1, a);           // the body that was CUT is poisoned
       }
     }
     // 2 · every enemy swarm cell inside the same fan
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0)) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0)) continue;
       var ddx = c.x - a.x, ddy = c.y - a.y;
       var dd = len2(ddx, ddy) || 1;
       if (dd > reach + c.r) continue;
@@ -3536,12 +3650,12 @@
       c.kvx += ux2 * (ch.knock || 0) * 0.6;
       c.kvy += uy2 * (ch.knock || 0) * 0.6;
       hits++;
-      addVenomBody(st, c, 1);                // ...and so is every cell it cut
+      addVenomBody(st, c, 1, a);             // ...and so is every cell it cut
     }
     if (!hits) return;                         // nothing cut = no venom
     // VENOM — +1 stack on each body the fan opened. Since 2026-12-13 there is
     // no ceiling: a stack is its own clock and falls off after its four bites.
-    var vv = 1 - a.side;
+    var vv = (o && o.side !== undefined) ? o.side : (1 - a.side);
     var v = syncVenom(st, vv);
     pushEv(st, { k: 'venom', x: tgt.x, y: tgt.y, s: a.side, v: vv, n: v ? v.n : 0, d: 0 });
     // the fan the page draws: origin, aim angle, victims cut, and the body the
@@ -3557,12 +3671,12 @@
      left and its own clock, bites on the poisoner's `poisonTick` (0.90 s)
      beat, and falls off when the last bite is spent. There is NO ceiling — the
      only limit is how fast the claw can lay them down. */
-  function addVenomBody(st, ent, k) {
+  function addVenomBody(st, ent, k, srcBody) {
     if (!ent || !(k > 0)) return 0;
-    var src = st.b[1 - ent.side];
+    var src = srcBody || st.b[1 - ent.side];
     var ticks = (src && src.ch && src.ch.poisonTicks) || 4;
     if (!ent.venom) ent.venom = { stacks: [], n: 0 };
-    for (var j = 0; j < k; j++) ent.venom.stacks.push({ ticks: ticks, t: 0 });
+    for (var j = 0; j < k; j++) ent.venom.stacks.push({ ticks: ticks, t: 0, src: src ? src.side : undefined });
     ent.venom.n = ent.venom.stacks.length;
     return ent.venom.n;
   }
@@ -3598,7 +3712,7 @@
     var out = { stacks: [], n: 0 };
     if (!v || !v.stacks) return out;
     for (var i = 0; i < v.stacks.length; i++) {
-      out.stacks.push({ ticks: v.stacks[i].ticks, t: v.stacks[i].t });
+      out.stacks.push({ ticks: v.stacks[i].ticks, t: v.stacks[i].t, src: v.stacks[i].src });
     }
     out.n = out.stacks.length;
     return out;
@@ -3609,7 +3723,7 @@
   function addVenom(st, side, k) {
     var b = st.b[side];
     if (!b) return 0;
-    addVenomBody(st, b, k);
+    addVenomBody(st, b, k, st.b[1 - side]);
     var p = syncVenom(st, side);
     return p ? p.n : 0;
   }
@@ -3634,7 +3748,8 @@
      cell stays clean. On a single body this is exactly the one bar it always
      was, tick for tick. */
   function venomTick(st, dt) {
-    for (var v = 0; v < 2; v++) {
+    var NV = st.fighters.length;
+    for (var v = 0; v < NV; v++) {
       var p = st.venom[v];
       if (!p) continue;
       var vic = st.b[v];
@@ -3643,7 +3758,9 @@
       p.n = total;
       if (vic && vic.venom) p.stacks = vic.venom.stacks;
       if (!total) continue;
-      var src = st.b[(1 - v)];
+      var sk0 = vic && vic.venom && vic.venom.stacks && vic.venom.stacks[0];
+      var src = (sk0 && sk0.src !== undefined && st.b[sk0.src]) ? st.b[sk0.src]
+                : (NV === 2 ? st.b[1 - v] : foeOf(st, vic));
       var ch = src && src.ch;
       // nobody to bite, or no living claw to bite for: the stacks just wait
       if (!vic || !(vic.hp > 0) || !src || !ch || !(ch.poisonDps > 0) || !(src.hp > 0)) continue;
@@ -3662,14 +3779,15 @@
         tot += venomOn(st, v, c, bite, interval, dt);
       }
       p.n = venomCount(st, v);
-      chargeUlt(st, 1 - v, tot * STATS.ultGain);
+      var snum = src ? src.side : (NV === 2 ? 1 - v : v);
+      chargeUlt(st, snum, tot * STATS.ultGain);
       chargeUlt(st, v, tot * STATS.ultTake);
       p.acc += tot; p.emitT += dt;
       if (p.emitT >= 0.20 || vic.hp <= 0) {
         // the bubbles rise off the body carrying the most venom (on a single
         // fighter that is the fighter itself, as it always was)
         var at = venomWorst(st, v, vic);
-        pushEv(st, { k: 'poison', x: at.x, y: at.y, s: 1 - v, v: v, d: p.acc });
+        pushEv(st, { k: 'poison', x: at.x, y: at.y, s: snum, v: v, d: p.acc });
         p.acc = 0; p.emitT = 0;
       }
     }
@@ -3773,7 +3891,7 @@
     }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0)) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0)) continue;
       var cd2 = len2(c.x - a.x, c.y - a.y);
       if (cd2 > reach + c.r) continue;
       if (!best || cd2 < bd) { best = c; bd = cd2; }
@@ -3879,7 +3997,7 @@
     if (o && o.hp > 0) cand.push(o);
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
       cand.push(c);
     }
     var kn = ch.knock || 0;
@@ -4018,7 +4136,7 @@
     if (o && o.hp > 0) cand.push(o);
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
       cand.push(c);
     }
     var kn = ch.knock || 0;
@@ -4094,7 +4212,7 @@
     if (o && !o.dead && o.hp > 0) { best = o; bd = len2(o.x - a.x, o.y - a.y); }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c === o || c.side === a.side || c.dead || !(c.hp > 0)) continue;
+      if (c === o || c.team === a.team || c.dead || !(c.hp > 0)) continue;
       var d = len2(c.x - a.x, c.y - a.y);
       if (!best || d < bd) { best = c; bd = d; }
     }
@@ -4116,16 +4234,17 @@
   // the same constant blow in this instant, and the point the jet ends on the
   // wall is named on the event so the page's splatter sits where blood hits stone
   function bloodTick(st, a, dmg, half) {
-    var head = st.b[1 - a.side];
     var bu = a.ultAim === undefined ? a.ang : a.ultAim;
     var bux = Math.cos(bu), buy = Math.sin(bu);
     var mul = STATS.globalDmg * (a.pw === undefined ? 1 : a.pw);
+    var list = [], li0, F0 = st.fighters;
+    for (li0 = 0; li0 < F0.length; li0++) if (li0 !== a.side && F0[li0].team !== a.team) list.push(F0[li0]);
+    for (li0 = 0; li0 < st.clones.length; li0++) if (st.clones[li0].team !== a.team) list.push(st.clones[li0]);
     var i, b2;
-    for (i = -1; i < st.clones.length; i++) {
-      b2 = i < 0 ? head : st.clones[i];
+    for (i = 0; i < list.length; i++) {
+      b2 = list[i];
       if (!b2 || b2 === a || b2.dead || !(b2.hp > 0)) continue;
-      if (b2.side === a.side) continue;
-      if (i >= 0 && b2 === head) continue;        // the body slot is listed twice
+      if (b2.team === a.team) continue;
       var ray = rayDist(b2.x, b2.y, a.x, a.y, bux, buy);
       if (ray.d > b2.r + half) continue;
       // the near face of the body — where the jet enters it (the splatter's home)
@@ -4675,7 +4794,7 @@
         // hammer (a swarm must not hand out free MAX growth)
         for (var c = 0; c < st.clones.length; c++) {
           var cl = st.clones[c];
-          if (cl.side === a.side) continue;
+          if (cl.team === a.team) continue;
           var h2 = partDist(parts[k], cl.x, cl.y);
           if (h2.d <= cl.r) {
             // a daughter cell takes an ultimate's blow as the same k:'ult'
@@ -4779,7 +4898,7 @@
     }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0)) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0)) continue;
       var cd = len2(c.x - a.x, c.y - a.y) || 1;
       if (cd > a.r + c.r + reach) continue;
       if (!best || cd < bd) { best = c; bd = cd; }
@@ -4905,7 +5024,7 @@
     var ch = a.ch, reach = (ch.punchReach || 8.5) * (ch.windReachK || 1.30);
     var best = null, bd = 0, i, d;
     var held = a.bxWtgt;
-    if (held && !held.dead && held.hp > 0 && held.side !== a.side) {
+    if (held && !held.dead && held.hp > 0 && held.team !== a.team) {
       d = len2(held.x - a.x, held.y - a.y) || 1;
       if (d <= a.r + held.r + reach) { best = held; bd = d; }
     }
@@ -4913,7 +5032,7 @@
     for (i = 0; i < st.clones.length; i++) list.push(st.clones[i]);
     for (i = 0; i < list.length; i++) {
       var t = list[i];
-      if (!t || t.dead || !(t.hp > 0) || t.side === a.side) continue;
+      if (!t || t.dead || !(t.hp > 0) || t.team === a.team) continue;
       d = len2(t.x - a.x, t.y - a.y) || 1;
       if (d > a.r + t.r + reach) continue;
       if (!best || d < bd) { best = t; bd = d; }
@@ -5158,7 +5277,7 @@
       var ang = st.rng() * TAU;
       var ux = Math.cos(ang), uy = Math.sin(ang);
       var child = {
-        side: c.side, x: c.x + ux * c.r * 1.15, y: c.y + uy * c.r * 1.15,
+        side: c.side, team: c.team, x: c.x + ux * c.r * 1.15, y: c.y + uy * c.r * 1.15,
         vx: c.vx * 0.5 + ux * ch.cspeed * 0.55,
         vy: c.vy * 0.5 + uy * ch.cspeed * 0.55,
         // the daughter is born at its BASE radius (ch.r), never at the swelled
@@ -5191,12 +5310,15 @@
   function clonesStep(st, dt) {
     // how many cells each side holds — a cell's contact bite grows with the
     // swarm it belongs to, and the cell in the body slot counts like any other
-    var count = [0, 0];
+    var NCS = st.fighters.length, zcn;
+    var count = [];
+    for (zcn = 0; zcn < NCS; zcn++) count.push(0);
     // SHADOW FRENZY — a clone side whose ultimate is up swells its cells and
     // sends the whole swarm at the enemy together. One switch for the side,
     // read by every cell below.
-    var surge = [false, false];
-    for (var sg0 = 0; sg0 < 2; sg0++) {
+    var surge = [];
+    for (zcn = 0; zcn < NCS; zcn++) surge.push(false);
+    for (var sg0 = 0; sg0 < NCS; sg0++) {
       var sgb = st.b[sg0];
       if (sgb.ch.ultKind === 'swarm' && sgb.ultAct > 0 && sgb.hp > 0) surge[sg0] = true;
     }
@@ -5204,7 +5326,7 @@
       var c0 = st.clones[i0];
       if (!c0.dead && c0.hp > 0) count[c0.side]++;
     }
-    for (var s0 = 0; s0 < 2; s0++) {
+    for (var s0 = 0; s0 < NCS; s0++) {
       var lb = st.b[s0];
       if (lb.id !== 'clone') continue;
       if (lb.hp > 0) count[s0]++;
@@ -5218,7 +5340,7 @@
       // while the swarm swarmed, so the big ball sat still in the middle of
       // its own frenzy (the user's report).
       if (surge[s0] && lb.hp > 0) {
-        var lo = st.b[1 - s0];
+        var lo = foeOf(st, lb);
         if (lo) {
           var lx = lo.x - lb.x, ly = lo.y - lb.y, ll = len2(lx, ly) || 1;
           var lwant = lb.ch.cspeed * lb.ch.ultSpeed;
@@ -5239,7 +5361,7 @@
         if (cl.flash > 0) cl.flash = Math.max(0, cl.flash - dt * 4);
         continue;
       }
-      var o = st.b[1 - cl.side];
+      var o = foeOf(st, cl);
       var srg = surge[cl.side];
       cl.surge = srg;
       cl.dmg = cellDmg(cl.ch, Math.max(1, count[cl.side])) * (srg ? cl.ch.ultDmg : 1);
@@ -5346,7 +5468,7 @@
       for (var b1 = a1 + 1; b1 < alive.length; b1++) {
         var A2 = alive[a1], B2 = alive[b1];
         if (A2.dead || A2.hp <= 0 || B2.dead || B2.hp <= 0) continue;
-        if (A2.side === B2.side) {
+        if (A2.team === B2.team) {
           // same team: an elastic bounce that also separates them, so a swarm
           // can never stack into one dot
           separatePair(A2, B2, 0.5, 0.5, STATS.teamRest);
@@ -5522,9 +5644,14 @@
       bm.y += bm.vy * dt;
       // 1 · an enemy body on the way — the fighter, or any living cell of a
       //     swarm (a pack sticks to the cell it actually met)
-      var o = st.b[1 - bm.side];
+      var bpF = st.fighters, bpAtk = st.b[bm.side];
+      var bpList = [];
+      if (bpF.length === 2) { if (bpF[1 - bm.side]) bpList.push(bpF[1 - bm.side]); }
+      else { for (var bpI = 0; bpI < bpF.length; bpI++) if (bpF[bpI].team !== bpAtk.team) bpList.push(bpF[bpI]); }
       var got = null;
-      if (o && o.hp > 0 && !o.dead) {
+      for (var bpJ = 0; bpJ < bpList.length && !got; bpJ++) {
+        var o = bpList[bpJ];
+        if (!(o && o.hp > 0 && !o.dead)) continue;
         if (o.id === 'clone') {
           var cs = cloneCells(st, o.side);
           for (var ci = 0; ci < cs.length; ci++) {
@@ -5568,10 +5695,21 @@
     }
     // every enemy body a wall pack can reach
     var live = [];
-    if (o && o.hp > 0 && !o.dead) live.push(o);
-    if (o && o.id === 'clone') {
-      var cs = cloneCells(st, o.side);
-      for (var ci = 0; ci < cs.length; ci++) if (live.indexOf(cs[ci]) < 0) live.push(cs[ci]);
+    if (st.fighters.length === 2) {
+      if (o && o.hp > 0 && !o.dead) live.push(o);
+      if (o && o.id === 'clone') {
+        var cs = cloneCells(st, o.side);
+        for (var ci = 0; ci < cs.length; ci++) if (live.indexOf(cs[ci]) < 0) live.push(cs[ci]);
+      }
+    } else {
+      for (var lvI = 0; lvI < st.fighters.length; lvI++) {
+        var lvB = st.fighters[lvI];
+        if (lvB.team === a.team || !(lvB.hp > 0) || lvB.dead) continue;
+        if (lvB.id === 'clone') {
+          var cs2 = cloneCells(st, lvB.side);
+          for (var ci2 = 0; ci2 < cs2.length; ci2++) if (live.indexOf(cs2[ci2]) < 0) live.push(cs2[ci2]);
+        } else if (live.indexOf(lvB) < 0) live.push(lvB);
+      }
     }
     var keep = [];
     for (var i = 0; i < st.bombs.length; i++) {
@@ -5610,7 +5748,7 @@
     a.blastD = 0;
     for (var v0 = 0; v0 < victims.length; v0++) a.blastD += victims[v0].amt;
     pushEv(st, { k: 'detonate', x: a.x, y: a.y, s: a.side, c: 'bomber', n: n,
-                 d: 0, v: 1 - a.side });
+                 d: 0, v: o ? o.side : 1 - a.side });
     for (var v2 = 0; v2 < victims.length; v2++) {
       var vc = victims[v2];
       if (vc.ent.id === 'clone') {
@@ -5709,10 +5847,28 @@
     return b.hp > 0 ? [b] : [];
   }
 
+  // 2v2: the bodies a chip of fighter `side` may hit — every living body on
+  // the OTHER team (a clone is only cells); equals chipVictims(1 - side) in 1v1
+  function chipFoes(st, side) {
+    if (st.fighters.length === 2) return chipVictims(st, 1 - side);
+    var b0 = st.b[side], out = [], F = st.fighters, i;
+    var myTeam = b0 ? b0.team : 0;
+    for (i = 0; i < F.length; i++) {
+      var f = F[i];
+      if (f.team === myTeam || !(f.hp > 0)) continue;
+      if (f.id === 'clone') {
+        var cs = cloneCells(st, i);
+        for (var j = 0; j < cs.length; j++) out.push(cs[j]);
+      } else out.push(f);
+    }
+    return out;
+  }
+
+  // the living bodies a side puts on the floor (a clone is only cells)
   // the nearest enemy body an armed HOMING chip steers at (the fighter, or
   // the nearest living cell of a swarm — the same target rule as the claw)
   function chipTarget(st, c) {
-    var es = chipVictims(st, 1 - c.side);
+    var es = chipFoes(st, c.side);
     var best = null, bd = 1e18;
     for (var i = 0; i < es.length; i++) {
       var e = es[i];
@@ -5810,7 +5966,7 @@
       if (c.armed) {
         // enemy bodies; 1 BUST is SELF HOMING ONLY — it can hit the caster's
         // own body and nothing else (the enemy is never in its list)
-        var es = (c.dice === 1) ? chipVictims(st, c.side) : chipVictims(st, 1 - c.side);
+        var es = (c.dice === 1) ? (st.fighters.length <= 2 ? chipVictims(st, c.side) : [st.b[c.side]]) : chipFoes(st, c.side);
         var got = null;
         for (var j = 0; j < es.length; j++) {
           var ent = es[j];
@@ -6032,7 +6188,7 @@
     if (o && o.hp > 0) cand.push(o);
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
       cand.push(c);
     }
     var kn = ch.knock || 0;
@@ -6179,7 +6335,7 @@
           var wa = pick1 ? s1 : s2;
           var wd = Math.min(ch.toroDodge === undefined ? 4.2 : ch.toroDodge, Math.max(0, pick1 ? r1 : r2));
           a.toroDodgeT = 0; a.toroDodgeOff = 0; a.toroDodgeA = wa; a.toroDodgeD = wd;
-          pushEv(st, { k: 'ole', x: a.x, y: a.y, s: a.side, v: 1 - a.side, c: 'matador',
+          pushEv(st, { k: 'ole', x: a.x, y: a.y, s: a.side, v: o ? o.side : 1 - a.side, c: 'matador',
                        a: wa, d: wd });
         }
       }
@@ -6207,7 +6363,7 @@
       if (o && !o.dead && o.hp > 0) cand.push(o);
       for (var i = 0; i < st.clones.length; i++) {
         var c = st.clones[i];
-        if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+        if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
         cand.push(c);
       }
       var best = null, bT = 1e9, bX = 0, bY = 0;
@@ -6397,7 +6553,7 @@
       if (o && !o.dead && o.hp > 0) cand.push(o);
       for (var i = 0; i < st.clones.length; i++) {
         var c = st.clones[i];
-        if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+        if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
         cand.push(c);
       }
       for (var j = 0; j < cand.length; j++) {
@@ -6554,7 +6710,7 @@
     if (o && !o.dead && o.hp > 0) cand.push(o);
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
       cand.push(c);
     }
     var nHit = 0, nBlock = 0, nDodge = 0;
@@ -6651,7 +6807,8 @@
   //     the ring is empty (the first tick lands ringTick after a foe steps in);
   //     a tick takes only `tick` off the clock (the remainder carries, like
   //     the vampire's ultTickT) so 0.07 s averages 14.3/s on the 60 Hz grid;
-  //   · PASSIVE: while the ring is up every enemy body inside ringR is also
+  //   · PASSIVE: while the ring is up every enemy body inside gravR (v16:
+  //     26.0 u — a separate, wider reach than the 16.5 u damage ring) is also
   //     nudged toward the centre at `satGrav` u/s (satFieldOne — never inside
   //     a.r + e.r + gravGap, and never a ghosted / superArmor / pinned body);
   //   · every `ringTick` seconds every body in is hit once: hurt() for a
@@ -6664,26 +6821,37 @@
     if (!(a.hp > 0)) { a.satRingOn = false; a.satRingHot = 0; a.satRingT = 0; a.satGravOn = false; return; }
     var R = ch.ringR === undefined ? 16.5 : ch.ringR;
     var R2 = R * R;
-    var ins = [], i;
-    if (o && !o.dead && o.hp > 0 && o.side !== a.side) {
+    // 🪐 v16 — the gravity field reaches `gravR` (26.0 u), separate from the
+    // damage ring `ringR` (16.5 u): `ins` is the ring's bite list (ringR),
+    // `gins` is the gravity field's body list (gravR). Order inside each list
+    // is unchanged: enemy fighter first, then living CLONE cells.
+    var GR = ch.gravR === undefined ? R : ch.gravR;
+    var GR2 = GR * GR;
+    var ins = [], gins = [], i;
+    if (o && !o.dead && o.hp > 0 && o.team !== a.team) {
       var dx0 = o.x - a.x, dy0 = o.y - a.y;
-      if (dx0 * dx0 + dy0 * dy0 <= R2) ins.push(o);
+      var d2o = dx0 * dx0 + dy0 * dy0;
+      if (d2o <= GR2) gins.push(o);
+      if (d2o <= R2) ins.push(o);
     }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
       var dx1 = c.x - a.x, dy1 = c.y - a.y;
-      if (dx1 * dx1 + dy1 * dy1 <= R2) ins.push(c);
+      var d2c = dx1 * dx1 + dy1 * dy1;
+      if (d2c <= GR2) gins.push(c);
+      if (d2c <= R2) ins.push(c);
     }
-    // 🪐 PASSIVE GRAVITY FIELD — the always-on weak pull of the ring (Hit
-    // Grow raises satGrav on every landed hit, see growHit). Only bodies in
-    // `ins` (the enemy fighter, living CLONE cells) are ever pulled — bullets,
-    // chips and packs are not bodies in this list and are never touched.
+    // 🪐 PASSIVE GRAVITY FIELD — the always-on pull of the well (Hit Grow
+    // raises satGrav on every landed hit, see growHit). v16: only bodies in
+    // `gins` (the enemy fighter, living CLONE cells inside gravR) are ever
+    // pulled — bullets, chips and packs are not bodies in this list and are
+    // never touched.
     var gv = a.satGrav === undefined ? (ch.gravBase || 0) : a.satGrav;
     var gOn = false;
     if (gv > 0) {
-      for (i = 0; i < ins.length; i++) {
-        if (satFieldOne(a, ins[i], dt, gv)) gOn = true;
+      for (i = 0; i < gins.length; i++) {
+        if (satFieldOne(a, gins[i], dt, gv)) gOn = true;
       }
     }
     a.satGravOn = gOn;
@@ -6725,8 +6893,9 @@
 
   // ONE enemy body inside the PASSIVE GRAVITY FIELD: nudged toward the ring's
   // centre by `speed` u/s (rim falloff `gravFall` u, so the pull is 0 at the
-  // ring edge), never closer than a.r + e.r + gravGap (zero pull inside —
-  // no wall jam, no infinite lock). 🪐 v14: the field ALSO bends the body's
+  // gravity boundary `gravR` — v16: 26.0 u, NOT the 16.5 u damage ring),
+  // never closer than a.r + e.r + gravGap (zero pull inside — no wall jam, no
+  // infinite lock). 🪐 v14: the field ALSO bends the body's
   // WALK — an inward acceleration `speed x gravBend` (u/s²) is added to
   // e.vx / e.vy and the velocity is rescaled to the magnitude it entered with
   // (a heading change only, the same rule moonPull follows: the walk speed is
@@ -6741,7 +6910,9 @@
     var dx = a.x - e.x, dy = a.y - e.y;
     var d = Math.sqrt(dx * dx + dy * dy);
     if (!(d > 1e-6)) return false;
-    var R = ch.ringR === undefined ? 16.5 : ch.ringR;
+    // 🪐 v16 — the field's reach is `gravR` (26.0 u), NOT `ringR` (16.5 u);
+    // the rim falloff `gravFall` runs inward from gravR.
+    var R = ch.gravR === undefined ? (ch.ringR === undefined ? 16.5 : ch.ringR) : ch.gravR;
     if (d > R) return false;
     var near = a.r + e.r + (ch.gravGap === undefined ? 2.0 : ch.gravGap);
     if (d <= near) return false;
@@ -6819,13 +6990,13 @@
       a.satPull = 1;
       var pullR = ch.pullR === undefined ? (ch.ringR === undefined ? 16.5 : ch.ringR) : ch.pullR;
       var pr2 = pullR * pullR;
-      if (o && !o.dead && o.hp > 0 && o.side !== a.side) {
+      if (o && !o.dead && o.hp > 0 && o.team !== a.team) {
         var odx = o.x - a.x, ody = o.y - a.y;
         if (odx * odx + ody * ody <= pr2) satPullOne(st, a, o, dt, speed);
       }
       for (var i = 0; i < st.clones.length; i++) {
         var c = st.clones[i];
-        if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+        if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
         var cdx = c.x - a.x, cdy = c.y - a.y;
         if (cdx * cdx + cdy * cdy <= pr2) satPullOne(st, a, c, dt, speed);
       }
@@ -6854,10 +7025,10 @@
     var knock = ch.ultKnock || 0;
     var hold = ch.burstHold === undefined ? STATS.launchHold : ch.burstHold;
     var bodies = [], i;
-    if (o && !o.dead && o.hp > 0 && o.side !== a.side && o !== a) bodies.push(o);
+    if (o && !o.dead && o.hp > 0 && o.team !== a.team && o !== a) bodies.push(o);
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
-      if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+      if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
       bodies.push(c);
     }
     var hit = 0;
@@ -6927,29 +7098,35 @@
       var e3 = 0;
       if (bl.x < e3 + bl.r || bl.x > W - e3 - bl.r || bl.y < e3 + bl.r || bl.y > H - e3 - bl.r) dead = true;
       if (!dead) {
-        var o = st.b[1 - bl.side];
         var atk = st.b[bl.side];
-        if (o.id === 'clone') {
-          // a clone enemy is only cells: the bolt hits whichever cell it meets
-          var cs = cloneCells(st, o.side);
-          for (var ci = 0; ci < cs.length; ci++) {
-            var cc = cs[ci];
-            var cdx = cc.x - bl.x, cdy = cc.y - bl.y;
-            var crr = bl.r + cc.r;
-            if (cdx * cdx + cdy * cdy < crr * crr) {
-              hurtCell(st, cc, bl.ch.bDmg * STATS.globalDmg * atk.pw, bl.x, bl.y, bl.side, 'shooter');
-              dead = true;
-              break;
+        var blF = st.fighters, blList = [], blI;
+        if (blF.length === 2) { if (blF[1 - bl.side]) blList.push(blF[1 - bl.side]); }
+        else { for (blI = 0; blI < blF.length; blI++) if (blF[blI].team !== atk.team) blList.push(blF[blI]); }
+        for (blI = 0; blI < blList.length && !dead; blI++) {
+          var o = blList[blI];
+          if (!o) continue;
+          if (o.id === 'clone') {
+            // a clone enemy is only cells: the bolt hits whichever cell it meets
+            var cs = cloneCells(st, o.side);
+            for (var ci = 0; ci < cs.length; ci++) {
+              var cc = cs[ci];
+              var cdx = cc.x - bl.x, cdy = cc.y - bl.y;
+              var crr = bl.r + cc.r;
+              if (cdx * cdx + cdy * cdy < crr * crr) {
+                hurtCell(st, cc, bl.ch.bDmg * STATS.globalDmg * atk.pw, bl.x, bl.y, bl.side, 'shooter');
+                dead = true;
+                break;
+              }
             }
-          }
-        } else {
-          var dx = o.x - bl.x, dy = o.y - bl.y;
-          var rr = bl.r + o.r;
-          if (dx * dx + dy * dy < rr * rr && !ghosted(o)) {
-            var d = len2(dx, dy) || 1;
-            hurt(st, atk, o, bl.ch.bDmg, bl.x, bl.y, 'bullet', false);
-            shove(o, (dx / d) * 3.5, (dy / d) * 3.5);
-            dead = true;
+          } else {
+            var dx = o.x - bl.x, dy = o.y - bl.y;
+            var rr = bl.r + o.r;
+            if (dx * dx + dy * dy < rr * rr && !ghosted(o)) {
+              var d = len2(dx, dy) || 1;
+              hurt(st, atk, o, bl.ch.bDmg, bl.x, bl.y, 'bullet', false);
+              shove(o, (dx / d) * 3.5, (dy / d) * 3.5);
+              dead = true;
+            }
           }
         }
       }
@@ -7519,7 +7696,7 @@
         var lnBodies = [o];
         for (var lnI = 0; lnI < st.clones.length; lnI++) {
           var lnC = st.clones[lnI];
-          if (lnC.side !== a.side && !lnC.dead && lnC.hp > 0) lnBodies.push(lnC);
+          if (lnC.team !== a.team && !lnC.dead && lnC.hp > 0) lnBodies.push(lnC);
         }
         for (var lnJ = 0; lnJ < lnBodies.length; lnJ++) {
           var lnB = lnBodies[lnJ];
@@ -7589,7 +7766,7 @@
           var cBodies = [o];
           for (var cbI = 0; cbI < st.clones.length; cbI++) {
             var cbC = st.clones[cbI];
-            if (cbC.side !== a.side && !cbC.dead && cbC.hp > 0) cBodies.push(cbC);
+            if (cbC.team !== a.team && !cbC.dead && cbC.hp > 0) cBodies.push(cbC);
           }
           var got = null, gd = 0;
           for (var cbJ = 0; cbJ < cBodies.length; cbJ++) {
@@ -7600,7 +7777,7 @@
             if (gl <= a.r + cbB.r + 3.0 && (!got || gl < gd)) { got = cbB; gd = gl; }
           }
           if (got) {
-            var vv = 1 - a.side;
+            var vv = (got && got.side !== undefined) ? got.side : (1 - a.side);
             var bx = got.x, by = got.y;
             if (got.id === 'clone') {
               hurtCell(st, got, ch.ultDmg * STATS.globalDmg * a.pw, bx, by, a.side, 'ult', 'claw');
@@ -7610,7 +7787,7 @@
             // the bite ADDS venom (no stack is spent any more): ultAddStacks
             // fresh ones ON THE BODY IT BIT, on top of whatever already stands
             // there
-            addVenomBody(st, got, ch.ultAddStacks || 4);
+            addVenomBody(st, got, ch.ultAddStacks || 4, a);
             var vn = syncVenom(st, vv) ? st.venom[vv].n : 0;
             pushEv(st, { k: 'venom', x: bx, y: by, s: a.side, v: vv, n: vn,
                          d: ch.ultAddStacks || 4, force: 1 });
@@ -7638,8 +7815,119 @@
   }
 
   /* ------------------------------------------------------------------ step */
+
+  /* ============================================================ 2v2 STEP ====
+     The SAME 1v1 orchestration (same functions, same call list, same order
+     inside a block, same 1/60 s step), looped over st.fighters (4) instead of
+     the two seats. Every fighter fights `foeOf(st, a)` — the nearest living
+     hostile body — with its unchanged 1v1 skill code; a team mate is never a
+     target and only bounces off it (collideTeam: STATS.teamRest, no damage).
+     st.order rotates the first word through all four fighters, one per step. */
+  function step2(st, dt) {
+    if (st.over) return;
+    if (dt === undefined) dt = DT;
+    st.t += dt;
+    var F = st.fighters, N = F.length, i, j, k, a, o;
+    st.order = (st.order + 1) % N;
+    var start = st.order;
+    for (i = 0; i < N; i++) moveBody(st, F[i], dt);
+    for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
+      var A0 = F[i], B0 = F[j];
+      if (!(A0.hp > 0) || !(B0.hp > 0)) continue;
+      if (A0.team === B0.team) collideTeam(st, A0, B0, dt);
+      else collide(st, A0, B0, dt);
+    }
+    for (i = 0; i < N; i++) berserkTick(st, F[i]);
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) berserkChase(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) weapon(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) clawTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) vampSwing(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) greatSwing(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) hookSwing(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) matSwing(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) rookTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) satTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) bombTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) boxerTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) chipTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o) ultStep(st, a, o, dt); }
+    for (i = 0; i < N; i++) if (F[i].id === 'hook') hookChainStep(st, F[i], dt);
+    for (i = 0; i < N; i++) if (F[i].id === 'matador') capeStep(st, F[i], dt);
+    for (i = 0; i < N; i++) if (F[i].id === 'clone') mitosisTick(st, F[i], dt);
+    for (i = 0; i < N; i++) if (F[i].id === 'shooter') { o = foeOf(st, F[i]); if (o) fireTick(st, F[i], o, dt); }
+    clonesStep(st, dt);
+    bulletsStep(st, dt);
+    bombsStep(st, dt);
+    chipsStep(st, dt);
+    var surgeAny = false;
+    for (i = 0; i < N; i++) if (F[i].surge) surgeAny = true;
+    var passes = surgeAny ? 14 : 8;
+    for (var it = 0; it < passes; it++) {
+      for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
+        var A1 = F[i], B1 = F[j];
+        if (!pierceDash(A1, B1) && !pierceDash(B1, A1) && !ghosted(A1) && !ghosted(B1) && !A1.pin && !B1.pin) separatePair(A1, B1, 0.5, 0.5, 0);
+      }
+      for (var cj = 0; cj < st.clones.length; cj++) {
+        var c2 = st.clones[cj];
+        for (i = 0; i < N; i++) {
+          var ec = F[i];
+          if (ec.team === c2.team) continue;
+          if (!pierceDash(ec, c2) && !ghosted(ec) && !ghosted(c2) && !c2.pin && !ec.pin) separatePair(c2, ec, 0.85, 0.15, 0);
+        }
+        var cw = onWall(c2) ? 0.15 : 0.92;
+        separatePair(c2, st.b[c2.side], cw, 1 - cw, 0);
+        for (var ck = cj + 1; ck < st.clones.length; ck++) {
+          var e2c = st.clones[ck];
+          var cwa = 0.5, cwb = 0.5;
+          if (onWall(c2) && !onWall(e2c)) { cwa = 0; cwb = 1; }
+          else if (onWall(e2c) && !onWall(c2)) { cwa = 1; cwb = 0; }
+          separatePair(c2, e2c, cwa, cwb, 0);
+        }
+      }
+      for (i = 0; i < N; i++) clampInside(F[i]);
+      for (var cm = 0; cm < st.clones.length; cm++) clampInside(st.clones[cm]);
+    }
+    for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
+      var A2 = F[i], B2 = F[j];
+      if (!pierceDash(A2, B2) && !pierceDash(B2, A2) && !ghosted(A2) && !ghosted(B2) && !A2.pin && !B2.pin) separatePair(A2, B2, 0.5, 0.5, 0);
+    }
+    for (i = 0; i < N; i++) clampInside(F[i]);
+    for (i = 0; i < N; i++) if (F[i].ultHeld) { F[i].vx = 0; F[i].vy = 0; }
+    if (st.hkHold) hookPinSweep(st);
+    venomTick(st, dt);
+    if (st.shake > 0) st.shake = Math.max(0, st.shake - dt * 3.5);
+    for (i = 0; i < N; i++) {
+      var pbf = F[i];
+      if (pbf.id === 'clone' && pbf.hp <= 0) promote(st, i);
+    }
+    // 2v2 win check (mode layer): a team is out when every body on it is down
+    var a0 = teamAlive(st, 0), a1 = teamAlive(st, 1);
+    var endKo = (!a0 || !a1), endTime = !endKo && st.t >= STATS.maxTime;
+    if (endKo || endTime) {
+      for (i = 0; i < N; i++) F[i].pin = false;
+      for (var pk = 0; pk < st.clones.length; pk++) st.clones[pk].pin = false;
+      st.hkHold = 0;
+    }
+    if (endKo) {
+      st.over = true; st.tEnd = st.t;
+      var e0 = teamHp(st, 0), e1 = teamHp(st, 1);
+      if (!a0 && !a1) st.winner = e0 > e1 ? 0 : (e1 > e0 ? 1 : (st.rng() < 0.5 ? 0 : 1));
+      else st.winner = a0 ? 0 : 1;
+      for (i = 0; i < N; i++) if (F[i].team !== st.winner) F[i].hp = Math.min(F[i].hp, 0);
+      pushEv(st, { k: 'ko', x: 0, y: 0, s: st.winner, d: 0 });
+    } else if (endTime) {
+      st.over = true; st.tEnd = st.t;
+      var t0 = teamHp(st, 0), t1 = teamHp(st, 1);
+      if (t0 > t1 + 0.01) st.winner = 0;
+      else if (t1 > t0 + 0.01) st.winner = 1;
+      else st.winner = st.rng() < 0.5 ? 0 : 1;
+      pushEv(st, { k: 'timeout', x: 0, y: 0, s: st.winner, d: 0 });
+    }
+  }
+
   function step(st, dt) {
     if (st.over) return;
+    if (st.mode === '2v2') { step2(st, dt); return; }
     if (dt === undefined) dt = DT;
     st.t += dt;
     var A = st.b[0], B = st.b[1];
@@ -7832,9 +8120,23 @@
   function coastWinner(st, dt) {
     if (!st || !st.over) return;
     if (dt === undefined) dt = DT;
+    if (st.mode === '2v2') {
+      for (var ci = 0; ci < st.fighters.length; ci++) {
+        var cf = st.fighters[ci];
+        if (cf.team === st.winner && cf.hp > 0) coastBody(st, cf, dt);
+      }
+      return;
+    }
     if (st.winner !== 0 && st.winner !== 1) return;
     var wb = st.b[st.winner];
     if (!wb || !(wb.hp > 0)) return;
+    coastBody(st, wb, dt);
+  }
+
+  // one surviving body coasts with the arena's own physics (the 1v1 code,
+  // unchanged — coastWinner calls it with the winner for 1v1, and with every
+  // surviving member of the winning team for 2v2)
+  function coastBody(st, wb, dt) {
     if (wb.ultHeld) {
       wb.ultHeld = false;
       var spd = wb.base * (wb.spdBoost || 1) * (wb.spdJit || 1);
@@ -7868,14 +8170,15 @@
   /* ------------------------------------------------------- headless match */
   function simulate(cfg) {
     cfg = cfg || {};
-    var st = create({ L: cfg.L, R: cfg.R, seed: cfg.seed, quiet: true });
+    var st = create({ mode: cfg.mode, L: cfg.L, R: cfg.R, seed: cfg.seed, quiet: true });
     var maxT = cfg.maxT || STATS.maxTime;
     var guard = Math.ceil(maxT / DT) + 8;
     while (!st.over && guard-- > 0) step(st, DT);
+    var hpOut = st.mode === '2v2' ? [teamHp(st, 0), teamHp(st, 1)] : [hpTotal(st, 0), hpTotal(st, 1)];
     return {
       winner: st.over ? st.winner : -1,
       t: st.tEnd || st.t,
-      hp: [hpTotal(st, 0), hpTotal(st, 1)],
+      hp: hpOut,
       L: st.L, R: st.R, seed: st.seed,
       ultras: st.ultN, ultAt: st.ultAt,
       over: st.over
@@ -7947,6 +8250,7 @@
     W: W, H: H, DT: DT,
     STATS: STATS, CHARS: CHARS, BYID: BYID,
     charOf: charOf, create: create, step: step, simulate: simulate, coastWinner: coastWinner,
+    foeOf: foeOf, teamHp: teamHp, teamAlive: teamAlive,
     setBalance: setBalance, balanceSnapshot: balanceSnapshot, addVenom: addVenom,
     addVenomBody: addVenomBody, venomCount: venomCount,
     vampMul: vampMul, vampLow: vampLow,
