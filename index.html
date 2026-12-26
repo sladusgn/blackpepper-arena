@@ -643,7 +643,10 @@
     // mark from here, `satring` events push them) and the two held clips per
     // side: the ring hum loop (sfxHold, looped while b.satRingOn) and the
     // GRAVITY PULL vortex swirl (sfxHold, closed when the cast ends)
-    satTicks: [], satRingSnd: [null, null], satPullSnd: [null, null],
+    // 🪐 v13 (2026-12-26) — `satNovas`: one record per `satnova` (the SINGULARITY
+    // supernova's shock rings, core flash and rim shards, see satNovaFx /
+    // drawSatNovas). Page-side only.
+    satTicks: [], satNovas: [], satRingSnd: [null, null], satPullSnd: [null, null],
     // ♜ ROOK — the dash WALL-IMPACT records (`rkWalls`: the contact shock
     // rings, flash bar and quake clock `rkQ`) and the CROSS SLAM records (all
     // page-side): the active four-arm ground waves (`rkSlams`), the dust
@@ -4212,6 +4215,12 @@
         // the cut mark the renderer draws (drawSaturnTicks) and a few shavings.
         // No hit-stop and no one-shot sound: the held hum loop carries it.
         satRingTickFx(e);
+      } else if (e.k === 'satnova') {
+        // 🪐 SATURN v13 — SINGULARITY's supernova: the radial shockwave ring
+        // pair + white-gold core flash + rim shards the engine's own `ult`
+        // blow (pushed on the same frame) rides on. See satNovaFx /
+        // drawSatNovas.
+        satNovaFx(e);
       } else if (e.k === 'rookdash') {
         // ♜ ROOK — the ACCEL DASH leaves: a puff behind the stone and the trail
         // record the renderer reads off the body itself
@@ -4307,7 +4316,7 @@
     S.rkWalls.length = 0; S.rkQ.t0 = -9; S.rkQ.amp = 0;                    // ♜ a new match, no old wall impact
     S.rkHits.length = 0;                                                    // ♜ no old dash-blow impact
     S.rkSlams.length = 0; S.rkDust.length = 0; S.rkDebris.length = 0; S.rkSlamSeq = 0;   // ♜ no old slam survives
-    S.satTicks.length = 0;                                                    // 🪐 no old shred mark survives
+    S.satTicks.length = 0; S.satNovas.length = 0;                             // 🪐 no old shred mark / supernova survives
     for (var ts0 = 0; ts0 < 2; ts0++) {
       if (S.toroSnd[ts0]) { sfxStop(S.toroSnd[ts0], 0.02); S.toroSnd[ts0] = null; }
       if (S.rkSlamSnd[ts0]) { sfxStop(S.rkSlamSnd[ts0], 0.02); S.rkSlamSnd[ts0] = null; }
@@ -10995,6 +11004,65 @@
     sparkCone(px + ca * 30, py + sa * 30, ca, sa, 6, '#FFF8E6', 240, 0.85);
   }
 
+  // 🪐 SATURN v13 (2026-12-26) — SUPERNOVA. The reworked SINGULARITY ends its
+  // accretion pull with ONE radial blow and pushes `{k:'satnova', x, y, s, c,
+  // d, r: burstR}` on that frame (the `ult` blow events ride the same frame);
+  // the engine then fades `b.satBurst` 1 -> 0 over `ultLinger` 0.35 s.
+  // The page answers with its own light storm (drawSatNovas /
+  // drawSatBurstGlow):
+  //   ① a deep-violet + white-gold radial shockwave, TWO rings, opening to
+  //      burstR (20 u ≈ 191 design px — the radius the blow tested)
+  //   ② a white-gold core flash at the blast centre + the arena's accent
+  //   ③ ring-shard sparks thrown outward — the torn rim of the black hole
+  //   ④ the HEAVY zoom punch, a short buzz and a 0.045 s stop
+  // Everything below is additive gradient / stroke light, NO shadowBlur (the
+  // page's iOS WebKit rule — the same as every other SATURN layer).
+  // Presentation only: the engine's event is read, never written.
+  var SAT_NOVA_LIFE = 0.72;             // s: how long the shock rings + shards live
+  var SAT_NOVA_VIOLET = '150,96,255';   // #9660FF — the violet arm
+  var SAT_NOVA_DEEP   = '109,59,181';   // #6D3BB5 — the deep violet
+  function satNovaFx(e) {
+    var b = S.st && S.st.b ? S.st.b[e.s] : null;
+    var br = e.r || (b && b.ch && b.ch.burstR) || 20;
+    var R = br * unitPx;
+    var cx = wx(e.x), cy = wy(e.y);
+    // ① the record: centre, the radius the blow tested, its clock and the rim
+    //    shards (angles fixed at the blast, speeds rolled with Math.random —
+    //    page-side only, exactly like spark())
+    var shards = [];
+    var nSh = 30;
+    for (var i = 0; i < nSh; i++) {
+      var a = (i / nSh) * Math.PI * 2 + (Math.random() - 0.5) * 0.30;
+      shards.push({
+        a: a, sp: R * (0.95 + Math.random() * 0.70),
+        len: 9 + Math.random() * 18, w: 1.6 + Math.random() * 2.4,
+        r0: R * (0.10 + Math.random() * 0.16),
+        life: 0.34 + Math.random() * 0.38,
+        tone: i % 3
+      });
+    }
+    S.satNovas.push({ x: e.x, y: e.y, cx: cx, cy: cy, R: R, t0: S.now,
+                      side: e.s, hit: e.d || 0, shards: shards });
+    if (S.satNovas.length > 4) S.satNovas.shift();
+    // ② the screen answers: the white-gold flash + the 1-2 frame accent
+    S.flash = Math.min(0.82, S.flash + 0.34);
+    S.hitFlash = Math.max(S.hitFlash, 0.95);
+    // ③ camera: the HEAVY zoom punch at the blast and the short fine buzz
+    zoomPunch(cx, cy, ZP_HEAVY);
+    fineShake(3.3);
+    S.freeze = Math.max(S.freeze, 0.045);
+    // ④ the shared kit: white-gold core sparks + violet embers + two rings
+    spark(cx, cy, 24, '#FFF8E6', 380);
+    spark(cx, cy, 18, '#F8E0A6', 320);
+    spark(cx, cy, 14, '#9660FF', 290);
+    spark(cx, cy, 8, '#6D3BB5', 230);
+    ring(e.x, e.y, '#FFF8E6', 5.5);
+    ring(e.x, e.y, '#C9A6FF', 8.5);
+    // ⑤ one-shot voice: the generic blast clip (the saturn_pull loop fades out
+    //    on its own when the cast clock ends — see satSndStep)
+    playSfx('boom', { x: e.x, y: e.y });
+  }
+
   // 🪐 every frame: the two held SATURN clips ride the engine's own state.
   //   · `saturn_ring` — the RING SHRED force-field hum, a LOOP held while the
   //     ring is biting (b.satRingOn) and faded out the frame the foe steps out
@@ -14866,11 +14934,11 @@
       if (b.ultAct > 0 && ch.ultKind === 'gravity') {
         return { lab: 'RING DPS', val: fmtDmg(satDps), unit: 'ULT SPD ×' + satSpd.toFixed(2),
                  key: 'GRAV' + fmtDmg(satDps) + '/' + satSpd.toFixed(2),
-                 rule: 'GRAVITY PULL · PULL → SHRED → +ULT SPD' };
+                 rule: 'SINGULARITY · PULL → NOVA → KNOCK' };
       }
       return { lab: 'RING DPS', val: fmtDmg(satDps), unit: 'ULT SPD ×' + satSpd.toFixed(2),
                key: 'SAT' + fmtDmg(satDps) + '/' + satSpd.toFixed(2),
-               rule: 'Shred → +ULT SPD · ULT: GRAVITY PULL' };
+               rule: 'Shred → +ULT SPD · ULT: SINGULARITY' };
     }
     // 1 / (interval / (1 + rateGain * shots)) — the fireTick rate. While MEGA
     // LASER is up the card speaks for the beam instead, exactly like the
@@ -15245,17 +15313,34 @@
       ctx.fillStyle = g0;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
 
-      // 0-b · GRAVITY PULL well — the body and the foe stay bright on the layer above
+      // 0-b · SINGULARITY well (v13 2026-12-26) — deep-violet black-hole horizon.
+      // The body and the foe stay bright on the layer above. The core is a near-
+      // black indigo, its rim deep violet (#3B1E5A -> #6D3BB5), and the sand-gold
+      // the saturn always wore stays as the outer lip light — the passive ring
+      // outside it is still warm sand, so the two read apart at a glance.
       var gpU = Math.max(0, Math.min(1, b.satPull || 0));
       if (gpU > 0.01) {
-        var ggU = ctx.createRadialGradient(cx, cy, R * 0.10, cx, cy, R * 1.95);
-        ggU.addColorStop(0.00, 'rgba(10,7,3,' + (0.74 * gpU).toFixed(3) + ')');
-        ggU.addColorStop(0.40, 'rgba(22,14,6,' + (0.58 * gpU).toFixed(3) + ')');
-        ggU.addColorStop(0.66, 'rgba(88,56,20,' + (0.26 * gpU).toFixed(3) + ')');
-        ggU.addColorStop(0.88, 'rgba(248,224,166,' + (0.10 * gpU).toFixed(3) + ')');
+        var ggU = ctx.createRadialGradient(cx, cy, R * 0.08, cx, cy, R * 1.95);
+        ggU.addColorStop(0.00, 'rgba(7,3,18,' + (0.84 * gpU).toFixed(3) + ')');
+        ggU.addColorStop(0.34, 'rgba(20,8,42,' + (0.66 * gpU).toFixed(3) + ')');
+        ggU.addColorStop(0.58, 'rgba(59,30,90,' + (0.40 * gpU).toFixed(3) + ')');
+        ggU.addColorStop(0.80, 'rgba(109,59,181,' + (0.18 * gpU).toFixed(3) + ')');
+        ggU.addColorStop(0.92, 'rgba(248,224,166,' + (0.12 * gpU).toFixed(3) + ')');
         ggU.addColorStop(1.00, 'rgba(248,224,166,0)');
         ctx.fillStyle = ggU;
         ctx.beginPath(); ctx.arc(cx, cy, R * 1.95, 0, Math.PI * 2); ctx.fill();
+
+        // 0-c · the event horizon itself: a near-black violet disc inside the
+        // ring's inner lip (r < 0.46R — where the spiral arms stop), so the cast
+        // reads as a black hole, not a gold well
+        var ehr = R * 0.46;
+        var ehg = ctx.createRadialGradient(cx, cy, ehr * 0.05, cx, cy, ehr);
+        ehg.addColorStop(0.00, 'rgba(4,1,12,' + (0.90 * gpU).toFixed(3) + ')');
+        ehg.addColorStop(0.55, 'rgba(16,6,36,' + (0.80 * gpU).toFixed(3) + ')');
+        ehg.addColorStop(0.86, 'rgba(59,30,90,' + (0.52 * gpU).toFixed(3) + ')');
+        ehg.addColorStop(1.00, 'rgba(109,59,181,0)');
+        ctx.fillStyle = ehg;
+        ctx.beginPath(); ctx.arc(cx, cy, ehr, 0, Math.PI * 2); ctx.fill();
       }
 
       // ——— from here on everything is LUMINOUS dust (additive), no solid ink ———
@@ -15273,6 +15358,33 @@
       gl.addColorStop(1.000, 'rgba(240,200,132,0)');
       ctx.fillStyle = gl;
       ctx.beginPath(); ctx.arc(cx, cy, R * 1.13, 0, Math.PI * 2); ctx.fill();
+
+      // ①-b the event-horizon rim (v13) — a thin accretion ring on the well's
+      //     inner lip: white-gold on the inside, violet on the outside, additive
+      //     light only (no shadowBlur), plus two slow bright arcs turning on it
+      if (gpU > 0.01) {
+        var ehr2 = R * 0.46;
+        var acr = ctx.createRadialGradient(cx, cy, ehr2 * 0.78, cx, cy, ehr2 * 1.24);
+        acr.addColorStop(0.00, 'rgba(255,238,196,0)');
+        acr.addColorStop(0.40, 'rgba(255,226,164,' + (0.44 * gpU).toFixed(3) + ')');
+        acr.addColorStop(0.58, 'rgba(196,150,255,' + (0.34 * gpU).toFixed(3) + ')');
+        acr.addColorStop(1.00, 'rgba(109,59,181,0)');
+        ctx.fillStyle = acr;
+        ctx.beginPath(); ctx.arc(cx, cy, ehr2 * 1.24, 0, Math.PI * 2); ctx.fill();
+        for (var eha = 0; eha < 2; eha++) {
+          var ea0 = t * (0.9 + 0.25 * eha) + eha * Math.PI;
+          ctx.beginPath();
+          ctx.arc(cx, cy, ehr2, ea0, ea0 + 1.05 + 0.35 * eha);
+          ctx.strokeStyle = 'rgba(255,244,214,' + (0.62 * gpU).toFixed(3) + ')';
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, ehr2 * 1.05, ea0 + 0.9, ea0 + 1.55 + 0.35 * eha);
+          ctx.strokeStyle = 'rgba(' + SAT_NOVA_VIOLET + ',' + (0.72 * gpU).toFixed(3) + ')';
+          ctx.lineWidth = 2.0;
+          ctx.stroke();
+        }
+      }
 
       // ② translucent dust bands — radii in R fractions (= world u / 16.5):
       //      inner haze    7.6u ..  9.4u   0.460R .. 0.570R
@@ -15374,12 +15486,14 @@
       ctx.closePath();
     }
 
-    // 0 · back aura: a soft warm breath behind the monolith (the vortex light)
+    // 0 · back aura: a soft warm breath behind the monolith (the vortex light).
+    // v13: the middle of the aura leans violet so the monolith sits inside a
+    // black-hole cast, not a gold one (gold stays at the rim).
     var ga = ctx.createRadialGradient(0, 0, R * 0.30, 0, 0, R * 1.85);
     ga.addColorStop(0.00, 'rgba(248,224,166,0.26)');
-    ga.addColorStop(0.42, 'rgba(240,204,140,0.13)');
-    ga.addColorStop(0.72, 'rgba(217,164,65,0.05)');
-    ga.addColorStop(1.00, 'rgba(217,164,65,0)');
+    ga.addColorStop(0.42, 'rgba(124,77,205,0.17)');
+    ga.addColorStop(0.72, 'rgba(217,164,65,0.06)');
+    ga.addColorStop(1.00, 'rgba(109,59,181,0)');
     ctx.fillStyle = ga;
     ctx.beginPath(); ctx.arc(0, 0, R * 1.85, 0, Math.PI * 2); ctx.fill();
 
@@ -15617,11 +15731,14 @@
         if (s > 0) {
           var fm = (f + prevF) * 0.5;
           var af = Math.pow(fm, 1.15) * Math.min(1, (1 - fm) / 0.17);
+          // v13 palette: outer arm deep violet -> gold -> white-gold at the
+          // inner lip (the sand-gold six-arm swirl stays, now wrapped in the
+          // black hole's violet)
+          var armC = fm < 0.30 ? SAT_NOVA_VIOLET : (fm < 0.52 ? '217,164,65' : '248,224,166');
           ctx.beginPath();
           ctx.moveTo(prevX, prevY);
           ctx.lineTo(X, Y);
-          ctx.strokeStyle = fm < 0.52 ? 'rgba(217,164,65,' + (0.06 + 0.52 * af * gp).toFixed(3) + ')'
-                                      : 'rgba(248,224,166,' + (0.08 + 0.78 * af * gp).toFixed(3) + ')';
+          ctx.strokeStyle = 'rgba(' + armC + ',' + (fm < 0.52 ? (0.06 + 0.52 * af * gp) : (0.08 + 0.78 * af * gp)).toFixed(3) + ')';
           ctx.lineWidth = (1.0 + 4.6 * af) * (0.7 + 0.3 * gp);
           ctx.stroke();
         }
@@ -15643,18 +15760,23 @@
       ctx.lineTo(cx + cA * ri, cy + sA * ri);
       ctx.lineTo(cx + cA * ro + sA * wdt, cy + sA * ro - cA * wdt);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(251,238,211,' + ((0.16 + 0.38 * h2) * gp).toFixed(3) + ')';
+      ctx.fillStyle = k % 3 === 2
+        ? 'rgba(196,150,255,' + ((0.16 + 0.38 * h2) * gp).toFixed(3) + ')'
+        : 'rgba(251,238,211,' + ((0.16 + 0.38 * h2) * gp).toFixed(3) + ')';
       ctx.fill();
     }
 
     // (d) contracting rings — two thin dashed rings + arrow ticks, pulled in
+    //     (v13: the outer ring violet, the inner ring gold)
     for (var q = 0; q < 2; q++) {
       var pr2 = R * (1.28 + 0.42 * q) - R * 0.06 * (q + 1);
       ctx.beginPath();
       ctx.arc(cx, cy, pr2, 0, Math.PI * 2);
       ctx.setLineDash([10, 16]);
       ctx.lineDashOffset = -t * (38 + 14 * q);
-      ctx.strokeStyle = 'rgba(248,224,166,' + ((0.42 - 0.12 * q) * gp).toFixed(3) + ')';
+      ctx.strokeStyle = q === 0
+        ? 'rgba(' + SAT_NOVA_VIOLET + ',' + ((0.42 - 0.12 * q) * gp).toFixed(3) + ')'
+        : 'rgba(248,224,166,' + ((0.42 - 0.12 * q) * gp).toFixed(3) + ')';
       ctx.lineWidth = 2.2 - 0.4 * q;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -15798,7 +15920,123 @@
     }
   }
 
-  // over the bodies: the vortex (while b.satPull is up) and the shred tick cuts
+  // 🪐 SATURN v13 — the supernova storm: two expanding shockwave rings (a
+  // white-gold one leading, a deep-violet one behind it), a white-gold core
+  // flash and the rim shards flying out. S.satNovas holds one record per
+  // `satnova` event (satNovaFx). Additive light only — no shadowBlur.
+  function drawSatNovas() {
+    var ns = S.satNovas;
+    if (!ns || !ns.length) return;
+    for (var i = ns.length - 1; i >= 0; i--) {
+      if (S.now - ns[i].t0 > SAT_NOVA_LIFE) ns.splice(i, 1);
+    }
+    if (!ns.length) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    for (var n = 0; n < ns.length; n++) {
+      var r = ns[n];
+      var age = S.now - r.t0;
+      if (age < 0) continue;
+      var cx = r.cx, cy = r.cy, R = r.R;
+
+      // ① ring pair — the white-gold shock ring leads (0.42 s to burstR),
+      //    the violet one rides behind and opens a touch wider (0.56 s)
+      var k1 = Math.min(1, age / 0.42);
+      var e1 = 1 - Math.pow(1 - k1, 3);
+      var rr1 = R * (0.12 + 0.98 * e1);
+      var a1 = Math.pow(1 - k1, 1.6) * 0.95;
+      ctx.beginPath(); ctx.arc(cx, cy, rr1, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,246,220,' + (0.90 * a1).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.2, R * 0.085 * (1 - 0.72 * e1));
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, rr1 * 0.86, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(248,224,166,' + (0.70 * a1).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.0, R * 0.045 * (1 - 0.7 * e1));
+      ctx.stroke();
+
+      var k2 = Math.min(1, age / 0.56);
+      var e2 = 1 - Math.pow(1 - k2, 2.6);
+      var rr2 = R * (0.16 + 1.06 * e2);
+      var a2 = Math.pow(1 - k2, 1.5) * 0.95;
+      ctx.beginPath(); ctx.arc(cx, cy, rr2, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(' + SAT_NOVA_VIOLET + ',' + (0.82 * a2).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.4, R * 0.115 * (1 - 0.66 * e2));
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, rr2 * 1.03, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(' + SAT_NOVA_DEEP + ',' + (0.55 * a2).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.0, R * 0.05 * (1 - 0.6 * e2));
+      ctx.stroke();
+
+      // ② the core flash: a white-gold bloom opening from the centre (0.32 s)
+      //    with a violet fringe at its rim
+      var kc = Math.min(1, age / 0.32);
+      var cf = 1 - kc;
+      if (cf > 0.005) {
+        var cr = R * (0.42 + 0.62 * (1 - Math.pow(1 - kc, 2)));
+        var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, cr);
+        g.addColorStop(0.00, 'rgba(255,255,246,' + (0.98 * cf).toFixed(3) + ')');
+        g.addColorStop(0.22, 'rgba(255,244,206,' + (0.86 * cf).toFixed(3) + ')');
+        g.addColorStop(0.50, 'rgba(248,214,140,' + (0.44 * cf).toFixed(3) + ')');
+        g.addColorStop(0.78, 'rgba(' + SAT_NOVA_VIOLET + ',' + (0.26 * cf).toFixed(3) + ')');
+        g.addColorStop(1.00, 'rgba(' + SAT_NOVA_DEEP + ',0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // ③ the shards: the torn rim of the black hole flying outward, each one
+      //    a short tapered streak with a hot head (white-gold / gold / violet)
+      for (var s = 0; s < r.shards.length; s++) {
+        var sh = r.shards[s];
+        if (age > sh.life) continue;
+        var ks = age / sh.life;
+        var as = Math.pow(1 - ks, 1.4);
+        var d0 = sh.r0 + sh.sp * age * (1 - 0.35 * ks);
+        var px = cx + Math.cos(sh.a) * d0, py = cy + Math.sin(sh.a) * d0;
+        var len = sh.len * (1 + 0.8 * ks);
+        var ux = Math.cos(sh.a), uy = Math.sin(sh.a);
+        var col = sh.tone === 0 ? '255,248,230' : (sh.tone === 1 ? '248,224,166' : SAT_NOVA_VIOLET);
+        ctx.beginPath();
+        ctx.moveTo(px - ux * len, py - uy * len);
+        ctx.lineTo(px + ux * len * 0.25, py + uy * len * 0.25);
+        ctx.strokeStyle = 'rgba(' + col + ',' + (0.82 * as).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(1.0, sh.w * (1 - 0.5 * ks));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(1.2, sh.w * 1.15 * (1 - 0.35 * ks)), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,252,240,' + (0.90 * as).toFixed(3) + ')';
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // 🪐 v13 — the engine's own `b.satBurst` (1 -> 0 over `ultLinger` 0.35 s): a
+  // violet-gold afterglow that hugs the caster through the supernova's linger.
+  // Drawn from the engine state, so the light is right even after the event
+  // record has faded.
+  function drawSatBurstGlow(cx, cy, ringPx, burstPx, sb) {
+    var q = sb * sb;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, burstPx * 1.05);
+    g.addColorStop(0.00, 'rgba(255,252,236,' + (0.42 * q).toFixed(3) + ')');
+    g.addColorStop(0.18, 'rgba(255,232,170,' + (0.30 * q).toFixed(3) + ')');
+    g.addColorStop(0.42, 'rgba(' + SAT_NOVA_VIOLET + ',' + (0.20 * q).toFixed(3) + ')');
+    g.addColorStop(0.72, 'rgba(' + SAT_NOVA_DEEP + ',' + (0.10 * q).toFixed(3) + ')');
+    g.addColorStop(1.00, 'rgba(' + SAT_NOVA_DEEP + ',0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, cy, burstPx * 1.05, 0, Math.PI * 2); ctx.fill();
+    var rr = ringPx * (0.46 + 0.55 * sb);
+    ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(190,150,255,' + (0.50 * q).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(1.0, 2.6 * sb + 0.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // over the bodies: the vortex (while b.satPull is up), the supernova's
+  // linger glow (b.satBurst), the shred tick cuts and the satnova storm
   function drawSaturnFx() {
     if (!S.st) return;
     for (var side = 0; side < 2; side++) {
@@ -15810,6 +16048,8 @@
       ctx.clip();
       var gp = Math.max(0, Math.min(1, b.satPull || 0));
       if (gp > 0.01) drawSaturnVortex(wx(b.x), wy(b.y), satRingPx(b), b, side, gp);
+      var sb = Math.max(0, Math.min(1, b.satBurst || 0));
+      if (sb > 0.01) drawSatBurstGlow(wx(b.x), wy(b.y), satRingPx(b), (b.ch.burstR || 20) * unitPx, sb);
       ctx.restore();
     }
     ctx.save();
@@ -15817,6 +16057,7 @@
     ctx.rect(AR.x, AR.y, AR.s, AR.s);
     ctx.clip();
     drawSaturnTicks();
+    drawSatNovas();
     ctx.restore();
   }
 

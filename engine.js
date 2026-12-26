@@ -1453,8 +1453,8 @@
       ultDur: 0.90, ultWind: 0.50, ultDmg: 13.0, ultKnock: 0, ultLinger: 0.40,
       slamW: 4.6 },
 
-    // 🪐 SATURN — RING SHRED / GRAVITY PULL (2026-12-25, 18th fighter: the
-    // user's own design, approved by 김연후 님 측 — see work/saturn-mockup/).
+    // 🪐 SATURN — RING SHRED / SINGULARITY (18th fighter; 2026-12-25 added,
+    // 2026-12-26 SINGULARITY rework — see work/saturn-singularity/).
     //
     // THE BODY is a warm sand-gold banded sphere (the page draws it and its
     // ring field); the engine's hitbox is the plain circle r. No weapon and no
@@ -1463,47 +1463,58 @@
     // THE RING — RING SHRED (satTick): a ZONE, not a swing. Every living enemy
     // body (the fighter, or every cell of a CLONE swarm) whose centre stands
     // inside `ringR` (16.5 u — a quarter of the 65-unit floor) is bitten on the
-    // ring's own clock: one tick every `ringTick` 0.17 s (the 0.15~0.20 s
-    // ear-safe cooldown), `ringTickDmg` 1.66 raw a tick = 9.76 raw/s x
-    // globalDmg 0.6341 = 6.2 HP/s, the FIXED RING DPS the card prints
-    // (`ringDps`). Each tick is booked through hurt()/hurtCell() (kind
-    // 'ringshred'), so the barrier, the reflect, the weave ghost and both
-    // ultimate gauges behave exactly as everywhere else. No rng is consumed.
+    // ring's own clock: one tick every `ringTick` 0.07 s (the vampire's
+    // PIERCING BLOOD cadence, ~14.3 bites/s; the clock carries its remainder
+    // like `ultTickT`, so the 60 Hz grid averages out to 0.07 s).
+    // `ringTickDmg` 0.475 raw a tick = 6.79 raw/s x globalDmg 0.6341 = 4.3 HP/s,
+    // the FIXED RING DPS the card prints (`ringDps`). Each tick is booked
+    // through hurt()/hurtCell() (kind 'ringshred'), so the barrier, the
+    // reflect, the weave ghost and both ultimate gauges behave exactly as
+    // everywhere else. No rng is consumed.
+    //
+    // PASSIVE — ALWAYS-ON GRAVITY FIELD (satFieldOne, inside satTick). Every
+    // enemy BODY whose centre stands inside `ringR` and farther than
+    // a.r + e.r + `gravGap` 2.0 u is gently nudged toward the caster at
+    // `satGrav` u/s (rim falloff `gravFall` 4.0 u: 0 at the ring edge, full
+    // inside). ghosted (weave dash), superArmor (spear thrust, awakened
+    // berserker, rook dash) and pinned bodies are not moved; projectiles
+    // (bullets, chips, packs) are never touched. Inside the minimum contact
+    // distance the pull is ZERO (no wall jam, no infinite lock).
+    // HIT GROW — `satGrav` starts at `gravBase` 3.0 u/s and every landed hit
+    // (growHit: a ring tick included) adds `gravGrow` 0.12 u/s, capped at
+    // `gravMax` 14.0 u/s — the opening is a hair of drift and the ceiling is
+    // deliberately low.
     //
     // ULT SPD — the growth axis: every ring tick that lands raises `satUltSpd`
-    // by `ultSpdGain` 0.045 from `ultSpdBase` x1.00, capped at `ultSpdMax`
+    // by `ultSpdGain` 0.0149 from `ultSpdBase` x1.00, capped at `ultSpdMax`
     // x2.80. `satUltSpd` multiplies EVERY charge the gauge takes (chargeUlt for
-    // damage dealt / taken and the passive drip in ultStep), so the longer the
-    // ring shreds, the sooner GRAVITY PULL comes back.
+    // damage dealt / taken and the passive drip in ultStep).
     //
-    // THE ULTIMATE — GRAVITY PULL (`ultKind 'gravity'`). At 100 % the saturn
-    // opens the well for the 0.35 s wind-up (satPull 0 -> 1) while it KEEPS
-    // WALKING (2026-12-25 — it is never held during the cast),
-    // then for `ultDur - ultWind - ultLinger` (0.95 s) it PULLS: every enemy
-    // body that is not in super armor and not the weaving ghost is dragged
-    // toward the centre at `pullSpd` 88 u/s and, once inside `a.r + e.r +
-    // pullHold` (~10.2 u, well inside the ring), is HELD there — its outward
-    // velocity removed — so the ring keeps shredding it for the rest of the
-    // cast ("고리 안쪽까지 끌어당겨 가둠"). The ultimate itself deals no blow
-    // (ultDmg 0): its damage IS the ring. The last `ultLinger` 0.30 s fades
-    // the well out (satPull 1 -> 0). The cast
-    // is a fixed 1.60 s clock, so nobody can be locked past it.
+    // THE ULTIMATE — SINGULARITY (`ultKind 'gravity'`, replacement for
+    // GRAVITY PULL). At 100 % the cast runs a fixed 1.45 s clock while the
+    // saturn KEEPS WALKING (2026-12-25: never held during the cast):
+    //   · wind-up `ultWind` 0.30 s: the well opens (satPull 0 -> 1);
+    //   · ACCRETION `ultDur - ultWind - ultLinger`: every enemy body inside
+    //     `pullR` 30 u that is not in super armor / the weaving ghost / pinned
+    //     is dragged toward the centre at `pullSpd` 120 u/s and compressed to
+    //     `a.r + e.r + pullHold` 0.25 u — the ring keeps shredding inside it;
+    //   · SUPERNOVA (the pull's last frame): ONE radial blow, `ultDmg` 5.2 raw
+    //     (kind 'ult'), on every enemy body inside `burstR` 20 u (fighter and
+    //     every CLONE cell alike), plus a hard `kHold` launch outward at
+    //     `ultKnock` 240 with `burstHold` 0.50 s — the wall knockback that breaks
+    //     the 0.07 s scrum;
+    //   · LINGER `ultLinger` 0.35 s: satPull and satBurst fade 1 -> 0.
     //
-    // BALANCE — `pw` 2.6300 (ring ticks ride `pw` through hurt(), like every other fighter).
-    // 2026-12-25 walk: the 120-seed tuning block 2026123501 read 50.10 % at
-    // 2.6300; the shipped value was then validated on four fresh 120-seed
-    // blocks (2026123601 / 3701 / 3801 / 3901) — 480 seeds x 17 opponents x
-    // both seats = 16,320 games — POOLED 49.25 % (8,038 / 16,320; chunks
-    // 49.07 / 48.90 / 49.83 / 49.22 %), 0 timeouts, mean match 29.5 s,
-    // bad(NaN) 0 (work/saturn-impl/REPORT.md). The card's RING DPS =
-    // ringDps 9.76 x globalDmg 0.6341 x pw 2.63 = 16.3 HP/s.
+    // BALANCE — `pw` 2.6300. 2026-12-26 rework tuned in work/saturn-singularity/
+    // (REPORT.md). The card's RING DPS = ringDps 6.79 x globalDmg 0.6341 x pw.
     { id: 'saturn', en: 'SATURN', ko: '토성', icon: '🪐', r: 5.0, speed: 52, pw: 2.6300,
       growLen: 0, growDmg: 0,
-      ringR: 16.5, ringTick: 0.17, ringTickDmg: 1.66, ringDps: 9.76,
-      ultSpdBase: 1.00, ultSpdMax: 2.80, ultSpdGain: 0.045,
-      ultName: 'GRAVITY PULL', ultKind: 'gravity',
-      ultDur: 1.60, ultWind: 0.35, ultDmg: 0, ultKnock: 0, ultLinger: 0.30,
-      pullSpd: 88, pullHold: 0.55 },
+      ringR: 16.5, ringTick: 0.07, ringTickDmg: 0.475, ringDps: 6.79,
+      gravBase: 3.0, gravGrow: 0.12, gravMax: 14.0, gravFall: 4.0, gravGap: 2.0,
+      ultSpdBase: 1.00, ultSpdMax: 2.80, ultSpdGain: 0.0149,
+      ultName: 'SINGULARITY', ultKind: 'gravity',
+      ultDur: 1.45, ultWind: 0.30, ultDmg: 5.2, ultKnock: 240, ultLinger: 0.35,
+      pullSpd: 120, pullHold: 0.25, pullR: 30, burstR: 20, burstHold: 0.50 },
   ];
 
   var BYID = {};
@@ -1702,10 +1713,14 @@
       // 🪐 SATURN — RING SHRED's tick clock (`satRingT`), the visual heat the
       // ring field reads (`satRingHot` 0..1), whether the ring is biting this
       // frame (`satRingOn`), the tick count (`satRingN`), the growth axis
-      // `satUltSpd` (x1.00 -> x2.80) and the GRAVITY PULL well's intensity
-      // (`satPull` 0..1). All of them stay inert on every other fighter.
+      // `satUltSpd` (x1.00 -> x2.80), the SINGULARITY well's intensity
+      // (`satPull` 0..1) and its supernova flash (`satBurst` 1 -> 0), and the
+      // passive gravity field's current pull speed (`satGrav` u/s, raised by
+      // growHit; `satGravOn` = it moved a body this frame). All of them stay
+      // inert on every other fighter.
       satRingT: 0, satRingHot: 0, satRingOn: false, satRingN: 0,
       satUltSpd: (ch && ch.ultSpdBase) || 1, satPull: 0,
+      satGrav: (ch && ch.gravBase) || 0, satGravOn: false, satBurst: 0,
       killed: false
     };
   }
@@ -2267,6 +2282,14 @@
     var ch = a.ch;
     a.hits++;
     if (a.id === 'spear') a.streak++;          // COMBO — +streakPct damage each
+    // 🪐 SATURN — HIT GROW: every landed hit (a 0.07 s ring tick included)
+    // raises the passive gravity field's pull speed by `gravGrow` u/s,
+    // capped at `gravMax` (no-op for every other fighter).
+    if (a.id === 'saturn' && ch.gravGrow) {
+      var satCap = ch.gravMax === undefined ? (ch.gravBase || 0) : ch.gravMax;
+      var satG0 = a.satGrav === undefined ? (ch.gravBase || 0) : a.satGrav;
+      a.satGrav = Math.min(satCap, satG0 + ch.gravGrow);
+    }
     if (ch.spinRamp) {
       // HAMMER — the ceiling grows for good and the wind-up starts over from
       // the rested spin, exactly as it does on a blow to a main body
@@ -6621,6 +6644,11 @@
   //   · any enemy body whose centre is inside ringR counts as "bitten";
   //   · satRingT accumulates while at least one is in, and resets to 0 when
   //     the ring is empty (the first tick lands ringTick after a foe steps in);
+  //     a tick takes only `tick` off the clock (the remainder carries, like
+  //     the vampire's ultTickT) so 0.07 s averages 14.3/s on the 60 Hz grid;
+  //   · PASSIVE: while the ring is up every enemy body inside ringR is also
+  //     nudged toward the centre at `satGrav` u/s (satFieldOne — never inside
+  //     a.r + e.r + gravGap, and never a ghosted / superArmor / pinned body);
   //   · every `ringTick` seconds every body in is hit once: hurt() for a
   //     fighter, hurtCell() for a clone cell, kind 'ringshred' (no knock, no
   //     special beat) — then, if anything landed, satUltSpd grows a step;
@@ -6628,7 +6656,7 @@
   function satTick(st, a, o, dt) {
     var ch = a.ch;
     if (!ch || ch.id !== 'saturn') return;
-    if (!(a.hp > 0)) { a.satRingOn = false; a.satRingHot = 0; a.satRingT = 0; return; }
+    if (!(a.hp > 0)) { a.satRingOn = false; a.satRingHot = 0; a.satRingT = 0; a.satGravOn = false; return; }
     var R = ch.ringR === undefined ? 16.5 : ch.ringR;
     var R2 = R * R;
     var ins = [], i;
@@ -6642,15 +6670,27 @@
       var dx1 = c.x - a.x, dy1 = c.y - a.y;
       if (dx1 * dx1 + dy1 * dy1 <= R2) ins.push(c);
     }
+    // 🪐 PASSIVE GRAVITY FIELD — the always-on weak pull of the ring (Hit
+    // Grow raises satGrav on every landed hit, see growHit). Only bodies in
+    // `ins` (the enemy fighter, living CLONE cells) are ever pulled — bullets,
+    // chips and packs are not bodies in this list and are never touched.
+    var gv = a.satGrav === undefined ? (ch.gravBase || 0) : a.satGrav;
+    var gOn = false;
+    if (gv > 0) {
+      for (i = 0; i < ins.length; i++) {
+        if (satFieldOne(a, ins[i], dt, gv)) gOn = true;
+      }
+    }
+    a.satGravOn = gOn;
     var on = ins.length > 0;
     a.satRingOn = on;
     if (on) a.satRingHot = Math.min(1, (a.satRingHot || 0) + dt * 6.0);
     else a.satRingHot = Math.max(0, (a.satRingHot || 0) - dt * 2.4);
     if (!on) { a.satRingT = 0; return; }
     a.satRingT = (a.satRingT || 0) + dt;
-    var tick = ch.ringTick === undefined ? 0.17 : ch.ringTick;
+    var tick = ch.ringTick === undefined ? 0.07 : ch.ringTick;
     if (a.satRingT + 1e-9 < tick) return;
-    a.satRingT = 0;
+    a.satRingT = Math.max(0, a.satRingT - tick);
     var raw = ch.ringTickDmg === undefined ? (ch.ringDps || 0) * tick : ch.ringTickDmg;
     var did = 0;
     for (i = 0; i < ins.length; i++) {
@@ -6680,7 +6720,31 @@
     }
   }
 
-  // ONE enemy body dragged toward the saturn during GRAVITY PULL: its position
+  // ONE enemy body inside the PASSIVE GRAVITY FIELD: nudged toward the ring's
+  // centre by `speed` u/s (rim falloff `gravFall` u, so the pull is 0 at the
+  // ring edge), never closer than a.r + e.r + gravGap (zero pull inside —
+  // no wall jam, no infinite lock). ghosted / superArmor / pinned bodies are
+  // not moved (the hook's own rule). Returns true when the body moved.
+  function satFieldOne(a, e, dt, speed) {
+    var ch = a.ch;
+    if (!e || e.dead || !(e.hp > 0) || e.pin) return false;
+    if (ghosted(e) || superArmor(e)) return false;
+    var dx = a.x - e.x, dy = a.y - e.y;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (!(d > 1e-6)) return false;
+    var R = ch.ringR === undefined ? 16.5 : ch.ringR;
+    if (d > R) return false;
+    var near = a.r + e.r + (ch.gravGap === undefined ? 2.0 : ch.gravGap);
+    if (d <= near) return false;
+    var fall = ch.gravFall === undefined ? 4.0 : ch.gravFall;
+    var k = fall > 0 ? Math.min(1, (R - d) / fall) : 1;
+    var step = Math.min(d - near, speed * k * dt);
+    if (!(step > 0)) return false;
+    e.x += dx / d * step; e.y += dy / d * step;
+    return true;
+  }
+
+  // ONE enemy body dragged toward the saturn during SINGULARITY: its position
   // steps toward the centre at `speed` u/s (never past the hold radius), its
   // own walk is folded onto the pull line while it is on the way, and once
   // inside the hold radius the outward share of its velocity is removed so it
@@ -6706,11 +6770,20 @@
     return true;
   }
 
-  // 🪐 GRAVITY PULL — one frame of the cast (`t` the cast clock, `wind` ultWind).
+  // 🪐 SINGULARITY — one frame of the cast (`t` the cast clock, `wind` ultWind).
   // The caster KEEPS WALKING for the whole cast (2026-12-25: no holdUlt, no
-  // forced vx/vy = 0 — see ultStep's gravity exemption): the wind-up opens the
-  // well, the pull window drags and holds every enemy body, the linger fades
-  // the well out. endUlt() clears satPull.
+  // forced vx/vy = 0 — see ultStep's gravity exemption).
+  //   · WIND-UP   (0 <= t < wind)       : the well opens, satPull 0 -> 1
+  //   · ACCRETION (wind <= t < pullEnd) : every enemy body inside `pullR` that is
+  //     not in super armor / the weaving ghost / pinned is dragged toward the
+  //     centre at `pullSpd` u/s and compressed to `a.r + e.r + pullHold` (the
+  //     ring keeps shredding inside it at 0.07 s)
+  //   · SUPERNOVA (the pullEnd frame)   : ONE radial blow (`ultDmg`, kind 'ult')
+  //     on every enemy body inside `burstR` (fighter and every CLONE cell), plus
+  //     a hard kHold launch outward (`ultKnock`, `burstHold`) — the wall knock
+  //     that breaks the 0.07 s scrum
+  //   · LINGER    (pullEnd <= t < dur)  : satPull / satBurst fade 1 -> 0
+  // endUlt() clears satPull and satBurst.
   function satGravityStep(st, a, o, dt, t, wind) {
     var ch = a.ch;
     var dur = ch.ultDur || 1.6;
@@ -6723,15 +6796,78 @@
     }
     if (t < pullEnd) {
       a.satPull = 1;
-      satPullOne(st, a, o, dt, speed);
+      var pullR = ch.pullR === undefined ? (ch.ringR === undefined ? 16.5 : ch.ringR) : ch.pullR;
+      var pr2 = pullR * pullR;
+      if (o && !o.dead && o.hp > 0 && o.side !== a.side) {
+        var odx = o.x - a.x, ody = o.y - a.y;
+        if (odx * odx + ody * ody <= pr2) satPullOne(st, a, o, dt, speed);
+      }
       for (var i = 0; i < st.clones.length; i++) {
         var c = st.clones[i];
         if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
-        satPullOne(st, a, c, dt, speed);
+        var cdx = c.x - a.x, cdy = c.y - a.y;
+        if (cdx * cdx + cdy * cdy <= pr2) satPullOne(st, a, c, dt, speed);
       }
       return;
     }
-    a.satPull = Math.max(0, 1 - (t - pullEnd) / Math.max(1e-4, linger));
+    if (!a.ultDone) {
+      a.ultDone = true;
+      satSupernova(st, a, o, ch);
+    }
+    var fade = Math.max(0, 1 - (t - pullEnd) / Math.max(1e-4, linger));
+    a.satBurst = fade;
+    a.satPull = fade;
+  }
+
+  // 🪐 SUPERNOVA — the SINGULARITY's blast at the end of the pull: ONE radial
+  // blow on every enemy body (the fighter and every CLONE cell) whose centre is
+  // inside burstR, then a hard kHold launch straight outward from the caster.
+  // A body in super armor / the weaving ghost / pinned takes no launch (the
+  // pull's own rule); the blow itself books through hurt()/hurtCell() so the
+  // barrier, the reflect, the weave ghost and the gauge all behave as
+  // everywhere else. No rng is consumed.
+  function satSupernova(st, a, o, ch) {
+    var R = ch.burstR === undefined ? (ch.ringR === undefined ? 16.5 : ch.ringR) : ch.burstR;
+    var R2 = R * R;
+    var dmg = ch.ultDmg || 0;
+    var knock = ch.ultKnock || 0;
+    var hold = ch.burstHold === undefined ? STATS.launchHold : ch.burstHold;
+    var bodies = [], i;
+    if (o && !o.dead && o.hp > 0 && o.side !== a.side && o !== a) bodies.push(o);
+    for (i = 0; i < st.clones.length; i++) {
+      var c = st.clones[i];
+      if (c.side === a.side || c.dead || !(c.hp > 0) || c === o) continue;
+      bodies.push(c);
+    }
+    var hit = 0;
+    for (i = 0; i < bodies.length; i++) {
+      var v = bodies[i];
+      var dx = v.x - a.x, dy = v.y - a.y;
+      var d2 = dx * dx + dy * dy;
+      if (d2 > R2) continue;
+      var d = Math.sqrt(d2);
+      var ux, uy;
+      if (d > 1e-6) { ux = dx / d; uy = dy / d; }
+      else {
+        var aa = a.wep ? a.wep.ang : (a.ang || 0);
+        ux = Math.cos(aa); uy = Math.sin(aa);
+      }
+      var px = v.x - ux * v.r, py = v.y - uy * v.r;
+      if (dmg > 0) {
+        if (v.ch && v.ch.id === 'clone') {
+          hurtCell(st, v, dmg * STATS.globalDmg * a.pw, px, py, a.side, 'ult', 'saturn', true);
+        } else {
+          hurt(st, a, v, dmg, px, py, 'ult', false);
+        }
+        growHit(a);
+      }
+      if (knock > 0 && !v.pin && !ghosted(v) && !superArmor(v) && !knockImmune(v)) {
+        v.kvx += ux * knock; v.kvy += uy * knock;
+        v.kHold = Math.max(v.kHold || 0, hold);
+      }
+      hit++;
+    }
+    pushEv(st, { k: 'satnova', x: a.x, y: a.y, s: a.side, c: 'saturn', d: hit, r: R });
   }
 
   /* ------------------------------------------------------------ projectiles */
@@ -6874,9 +7010,9 @@
     if (ch.ultKind === 'crossslam') {
       a.rkLift = 0; a.rkSlam = false;
     }
-    // 🪐 GRAVITY PULL — the well closes and the sand sphere comes back
+    // 🪐 SINGULARITY — the well closes and the sand sphere comes back
     if (ch.ultKind === 'gravity') {
-      a.satPull = 0;
+      a.satPull = 0; a.satBurst = 0; a.satGravOn = false;
     }
     // 🎲 DICE ROLL — the active window is over: every chip that did not hit
     // goes back to the 0-damage bouncing state (size / speed / homing undone)
@@ -7080,7 +7216,7 @@
       if (a.ultHeld) releaseUlt(a);
       if (ch.ultKind === 'grab') hookGrabEnd(st, a);
       if (ch.ultKind === 'crossslam') { a.rkLift = 0; a.rkSlam = false; }
-      if (ch.ultKind === 'gravity') { a.satPull = 0; }
+      if (ch.ultKind === 'gravity') { a.satPull = 0; a.satBurst = 0; a.satGravOn = false; }
       return;
     }
     // 🎲 DICE ROLL — the gauge is pure betting: NO passive fill here (the only
@@ -7478,7 +7614,7 @@
       // ♜ CROSS SLAM — the in-place rise, the landing and the four-arm shockwave
       rookCrossSlamStep(st, a, o, dt, t, wind);
     } else if (ch.ultKind === 'gravity') {
-      // 🪐 GRAVITY PULL — the well opens, drags the foe inside the ring and holds it
+      // 🪐 SINGULARITY — accretion pull, then the supernova burst
       satGravityStep(st, a, o, dt, t, wind);
     }
     if (a.ultAct <= 0) endUlt(st, a);
