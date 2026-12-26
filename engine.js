@@ -1456,7 +1456,9 @@
     // 🪐 SATURN — RING SHRED / SINGULARITY (18th fighter; 2026-12-25 added,
     // 2026-12-26 SINGULARITY rework — v14: work/saturn-singularity-v14/;
     // v16: work/saturn-v16/ — separate, wider gravity reach gravR;
-    // v17: work/v17-merged/ — A안: GRAV 10 -> 20 (small growth) + lower RING DPS).
+    // v17: work/v17-merged/ — A안: GRAV 10 -> 20 (small growth) + lower RING DPS;
+    // v19: work/saturn-v19/ — 0.17 s single-hit ring rollback + gravGrow speed
+    //        compensation (keeps the v17 per-second Hit Grow curve) + RING DPS retune).
     //
     // THE BODY is a warm sand-gold banded sphere (the page draws it and its
     // ring field); the engine's hitbox is the plain circle r. No weapon and no
@@ -1465,11 +1467,11 @@
     // THE RING — RING SHRED (satTick): a ZONE, not a swing. Every living enemy
     // body (the fighter, or every cell of a CLONE swarm) whose centre stands
     // inside `ringR` (16.5 u — a quarter of the 65-unit floor) is bitten on the
-    // ring's own clock: one tick every `ringTick` 0.07 s (the vampire's
-    // PIERCING BLOOD cadence, ~14.3 bites/s; the clock carries its remainder
-    // like `ultTickT`, so the 60 Hz grid averages out to 0.07 s).
-    // `ringTickDmg` 0.443 raw a tick = 6.33 raw/s x globalDmg 0.6341 x pw 2.6300 =
-    // 10.6 HP/s, the FIXED RING DPS the card prints (`ringDps`). Each tick is
+    // ring's own clock: one tick every `ringTick` 0.17 s (v19 rollback of the
+    // 0.07 s multi-hit; ~5.9 bites/s; the clock carries its remainder like
+    // `ultTickT`, so the 60 Hz grid averages out to 0.17 s).
+    // `ringTickDmg` 1.29 raw a tick = 7.59 raw/s x globalDmg 0.6341 x pw 2.6300 =
+    // 12.7 HP/s, the FIXED RING DPS the card prints (`ringDps`). Each tick is
     // booked through hurt()/hurtCell() (kind 'ringshred'), so the barrier, the
     // reflect, the weave ghost and both ultimate gauges behave exactly as
     // everywhere else. No rng is consumed.
@@ -1491,9 +1493,11 @@
     // Inside the minimum contact distance the pull and the bend are ZERO (no
     // wall jam, no infinite lock). A ROOK rebuilds its cardinal axis every
     // frame, so only the positional pull reaches it.
-    // HIT GROW — v17 (A안): `satGrav` starts at `gravBase` 10.0 u/s and every
-    // landed hit (growHit: a ring tick included) adds `gravGrow` 0.15 u/s,
-    // capped at `gravMax` 20.0 u/s (GRAV 10.0 -> 20.0).
+    // HIT GROW — v19: `satGrav` starts at `gravBase` 10.0 u/s and every landed
+    // hit (growHit: a ring tick included) adds `gravGrow` 0.38 u/s, capped at
+    // `gravMax` 20.0 u/s (GRAV 10.0 -> 20.0). gravGrow is raised from 0.15 (x2.43
+    // would be 0.36; v19 takes the top of 0.35-0.38) so the per-second Hit
+    // Grow stays as close to v17 (0.15 / 0.07 s) as the 0.17 s tick allows.
     //
     // ULT SPD — v14 (2026-12-26): REMOVED. `ultSpdBase` 1.00 / `ultSpdMax` 1.00
     // / `ultSpdGain` 0 and no satUltSpd multiplier anywhere: the gauge charges
@@ -1512,15 +1516,15 @@
     //     (kind 'ult'), on every enemy body inside `burstR` 20 u (fighter and
     //     every CLONE cell alike), plus a hard `kHold` launch outward at
     //     `ultKnock` 240 with `burstHold` 0.50 s — the wall knockback that breaks
-    //     the 0.07 s scrum;
+    //     the close scrum;
     //   · LINGER `ultLinger` 0.35 s: satPull and satBurst fade 1 -> 0.
     //
-    // BALANCE — `pw` 2.6300. v17 (A안) tuned in work/v17-merged/ (REPORT.md).
-    // The card's RING DPS = ringDps 6.33 x globalDmg 0.6341 x pw 2.6300 = 10.6.
+    // BALANCE — `pw` 2.6300. v19 tuned in work/saturn-v19/ (REPORT.md).
+    // The card's RING DPS = ringDps 7.59 x globalDmg 0.6341 x pw 2.6300 = 12.7.
     { id: 'saturn', en: 'SATURN', ko: '토성', icon: '🪐', r: 5.0, speed: 52, pw: 2.6300,
       growLen: 0, growDmg: 0,
-      ringR: 16.5, ringTick: 0.07, ringTickDmg: 0.443, ringDps: 6.33,
-      gravR: 26.0, gravBase: 10.0, gravGrow: 0.15, gravMax: 20.0, gravBend: 10.0, gravFall: 9.5, gravGap: 2.0,
+      ringR: 16.5, ringTick: 0.17, ringTickDmg: 1.29, ringDps: 7.59,
+      gravR: 26.0, gravBase: 10.0, gravGrow: 0.38, gravMax: 20.0, gravBend: 10.0, gravFall: 9.5, gravGap: 2.0,
       ultSpdBase: 1.00, ultSpdMax: 1.00, ultSpdGain: 0,
       ultName: 'SINGULARITY', ultKind: 'gravity',
       ultDur: 1.45, ultWind: 0.30, ultDmg: 5.2, ultKnock: 240, ultLinger: 0.35,
@@ -2409,7 +2413,7 @@
     var ch = a.ch;
     a.hits++;
     if (a.id === 'spear') a.streak++;          // COMBO — +streakPct damage each
-    // 🪐 SATURN — HIT GROW: every landed hit (a 0.07 s ring tick included)
+    // 🪐 SATURN — HIT GROW: every landed hit (a ring tick included)
     // raises the passive gravity field's pull speed by `gravGrow` u/s,
     // capped at `gravMax` (no-op for every other fighter).
     if (a.id === 'saturn' && ch.gravGrow) {
@@ -6845,7 +6849,8 @@
   //   · satRingT accumulates while at least one is in, and resets to 0 when
   //     the ring is empty (the first tick lands ringTick after a foe steps in);
   //     a tick takes only `tick` off the clock (the remainder carries, like
-  //     the vampire's ultTickT) so 0.07 s averages 14.3/s on the 60 Hz grid;
+  //     the vampire's ultTickT) so `ringTick` s averages 1/ringTick bites/s
+  //     on the 60 Hz grid (v19: 0.17 s -> ~5.9/s);
   //   · PASSIVE: while the ring is up every enemy body inside gravR (v16:
   //     26.0 u — a separate, wider reach than the 16.5 u damage ring) is also
   //     nudged toward the centre at `satGrav` u/s (satFieldOne — never inside
@@ -6862,16 +6867,22 @@
     var R2 = R * R;
     // 🪐 v16 — the gravity field reaches `gravR` (26.0 u), separate from the
     // damage ring `ringR` (16.5 u): `ins` is the ring's bite list (ringR),
-    // `gins` is the gravity field's body list (gravR). Order inside each list
-    // is unchanged: enemy fighter first, then living CLONE cells.
+    // `gins` is the gravity field's body list (gravR). Order inside each list:
+    // hostile fighters in st.fighters order, then living CLONE cells.
     var GR = ch.gravR === undefined ? R : ch.gravR;
     var GR2 = GR * GR;
-    var ins = [], gins = [], i;
-    if (o && !o.dead && o.hp > 0 && o.team !== a.team) {
-      var dx0 = o.x - a.x, dy0 = o.y - a.y;
+    // 🪐 v19 — MULTIPLAYER (2v2 / free-for-all, st.fighters.length > 2): the
+    // ring list `ins` and the gravity list `gins` take EVERY living hostile
+    // fighter in st.fighters, not only the nearest one `o` (in 1v1 st.fighters
+    // is the same two bodies, so the list is the same single enemy as before).
+    var ins = [], gins = [], i, F = st.fighters;
+    for (i = 0; i < F.length; i++) {
+      var f = F[i];
+      if (f === a || f.dead || !(f.hp > 0) || f.team === a.team) continue;
+      var dx0 = f.x - a.x, dy0 = f.y - a.y;
       var d2o = dx0 * dx0 + dy0 * dy0;
-      if (d2o <= GR2) gins.push(o);
-      if (d2o <= R2) ins.push(o);
+      if (d2o <= GR2) gins.push(f);
+      if (d2o <= R2) ins.push(f);
     }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
@@ -6883,7 +6894,7 @@
     }
     // 🪐 PASSIVE GRAVITY FIELD — the always-on pull of the well (Hit Grow
     // raises satGrav on every landed hit, see growHit). v16: only bodies in
-    // `gins` (the enemy fighter, living CLONE cells inside gravR) are ever
+    // `gins` (living hostile fighters, living CLONE cells inside gravR) are ever
     // pulled — bullets, chips and packs are not bodies in this list and are
     // never touched.
     var gv = a.satGrav === undefined ? (ch.gravBase || 0) : a.satGrav;
@@ -6900,7 +6911,7 @@
     else a.satRingHot = Math.max(0, (a.satRingHot || 0) - dt * 2.4);
     if (!on) { a.satRingT = 0; return; }
     a.satRingT = (a.satRingT || 0) + dt;
-    var tick = ch.ringTick === undefined ? 0.07 : ch.ringTick;
+    var tick = ch.ringTick === undefined ? 0.17 : ch.ringTick;
     if (a.satRingT + 1e-9 < tick) return;
     a.satRingT = Math.max(0, a.satRingT - tick);
     var raw = ch.ringTickDmg === undefined ? (ch.ringDps || 0) * tick : ch.ringTickDmg;
@@ -7008,11 +7019,11 @@
   //   · ACCRETION (wind <= t < pullEnd) : every enemy body inside `pullR` that is
   //     not in super armor / the weaving ghost / pinned is dragged toward the
   //     centre at `pullSpd` u/s and compressed to `a.r + e.r + pullHold` (the
-  //     ring keeps shredding inside it at 0.07 s)
+  //     ring keeps shredding inside it at ringTick 0.17 s)
   //   · SUPERNOVA (the pullEnd frame)   : ONE radial blow (`ultDmg`, kind 'ult')
   //     on every enemy body inside `burstR` (fighter and every CLONE cell), plus
   //     a hard kHold launch outward (`ultKnock`, `burstHold`) — the wall knock
-  //     that breaks the 0.07 s scrum
+  //     that breaks the close scrum
   //   · LINGER    (pullEnd <= t < dur)  : satPull / satBurst fade 1 -> 0
   // endUlt() clears satPull and satBurst.
   function satGravityStep(st, a, o, dt, t, wind) {
@@ -7029,9 +7040,14 @@
       a.satPull = 1;
       var pullR = ch.pullR === undefined ? (ch.ringR === undefined ? 16.5 : ch.ringR) : ch.pullR;
       var pr2 = pullR * pullR;
-      if (o && !o.dead && o.hp > 0 && o.team !== a.team) {
-        var odx = o.x - a.x, ody = o.y - a.y;
-        if (odx * odx + ody * ody <= pr2) satPullOne(st, a, o, dt, speed);
+      // 🪐 v19 — multiplayer: pull EVERY living hostile fighter inside pullR
+      // (in 1v1 the same single enemy as before).
+      var Fg = st.fighters;
+      for (var fi = 0; fi < Fg.length; fi++) {
+        var ff = Fg[fi];
+        if (ff === a || ff.dead || !(ff.hp > 0) || ff.team === a.team) continue;
+        var odx = ff.x - a.x, ody = ff.y - a.y;
+        if (odx * odx + ody * ody <= pr2) satPullOne(st, a, ff, dt, speed);
       }
       for (var i = 0; i < st.clones.length; i++) {
         var c = st.clones[i];
@@ -7063,8 +7079,14 @@
     var dmg = ch.ultDmg || 0;
     var knock = ch.ultKnock || 0;
     var hold = ch.burstHold === undefined ? STATS.launchHold : ch.burstHold;
-    var bodies = [], i;
-    if (o && !o.dead && o.hp > 0 && o.team !== a.team && o !== a) bodies.push(o);
+    var bodies = [], i, Fsn = st.fighters;
+    // 🪐 v19 — multiplayer: the blast books EVERY living hostile fighter
+    // (in 1v1 the same single enemy as before), then every living CLONE cell.
+    for (i = 0; i < Fsn.length; i++) {
+      var fs = Fsn[i];
+      if (fs === a || fs.dead || !(fs.hp > 0) || fs.team === a.team) continue;
+      bodies.push(fs);
+    }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
       if (c.team === a.team || c.dead || !(c.hp > 0) || c === o) continue;
