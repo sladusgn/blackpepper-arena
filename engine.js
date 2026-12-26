@@ -1463,15 +1463,18 @@
     // THE RING — RING SHRED (satTick): a ZONE, not a swing. Every living enemy
     // body (the fighter, or every cell of a CLONE swarm) whose centre stands
     // inside `ringR` (16.5 u — a quarter of the 65-unit floor) is bitten on the
-    // ring's own clock: one tick every `ringTick` 0.17 s (the 0.15~0.20 s
-    // ear-safe cooldown), `ringTickDmg` 1.66 raw a tick = 9.76 raw/s x
-    // globalDmg 0.6341 = 6.2 HP/s, the FIXED RING DPS the card prints
-    // (`ringDps`). Each tick is booked through hurt()/hurtCell() (kind
+    // ring's own clock: one tick every `ringTick` 0.07 s — the same 0.07 s
+    // multi-hit cadence as the vampire's PIERCING BLOOD (`ultTick` 0.07,
+    // ~14.3 bites/s; the clock carries its remainder like `ultTickT`, so
+    // the 60 Hz frame grid averages out to 0.07 s). `ringTickDmg` 0.53
+    // raw a tick = 7.57 raw/s x globalDmg 0.6341 = 4.8 HP/s, the FIXED
+    // RING DPS the card prints (`ringDps`). Each tick is booked through
+    // hurt()/hurtCell() (kind
     // 'ringshred'), so the barrier, the reflect, the weave ghost and both
     // ultimate gauges behave exactly as everywhere else. No rng is consumed.
     //
     // ULT SPD — the growth axis: every ring tick that lands raises `satUltSpd`
-    // by `ultSpdGain` 0.045 from `ultSpdBase` x1.00, capped at `ultSpdMax`
+    // by `ultSpdGain` 0.0149 from `ultSpdBase` x1.00, capped at `ultSpdMax`
     // x2.80. `satUltSpd` multiplies EVERY charge the gauge takes (chargeUlt for
     // damage dealt / taken and the passive drip in ultStep), so the longer the
     // ring shreds, the sooner GRAVITY PULL comes back.
@@ -1497,10 +1500,14 @@
     // 49.07 / 48.90 / 49.83 / 49.22 %), 0 timeouts, mean match 29.5 s,
     // bad(NaN) 0 (work/saturn-impl/REPORT.md). The card's RING DPS =
     // ringDps 9.76 x globalDmg 0.6341 x pw 2.63 = 16.3 HP/s.
+    // 2026-12-25 RING SHRED cadence patch (work/saturn-multihit/):
+    // ringTick 0.17 -> 0.07 (the vampire's ultTick), ringTickDmg 0.53,
+    // ultSpdGain 0.0149, ringDps 7.57 — tuned on the 4,080-game blocks
+    // 2026125001 / 2026125201 to hold the win rate (see REPORT.md).
     { id: 'saturn', en: 'SATURN', ko: '토성', icon: '🪐', r: 5.0, speed: 52, pw: 2.6300,
       growLen: 0, growDmg: 0,
-      ringR: 16.5, ringTick: 0.17, ringTickDmg: 1.66, ringDps: 9.76,
-      ultSpdBase: 1.00, ultSpdMax: 2.80, ultSpdGain: 0.045,
+      ringR: 16.5, ringTick: 0.07, ringTickDmg: 0.53, ringDps: 7.57,
+      ultSpdBase: 1.00, ultSpdMax: 2.80, ultSpdGain: 0.0149,
       ultName: 'GRAVITY PULL', ultKind: 'gravity',
       ultDur: 1.60, ultWind: 0.35, ultDmg: 0, ultKnock: 0, ultLinger: 0.30,
       pullSpd: 88, pullHold: 0.55 },
@@ -6621,6 +6628,8 @@
   //   · any enemy body whose centre is inside ringR counts as "bitten";
   //   · satRingT accumulates while at least one is in, and resets to 0 when
   //     the ring is empty (the first tick lands ringTick after a foe steps in);
+  //     a tick takes only `tick` off the clock (the remainder carries, like
+  //     the vampire's ultTickT) so 0.07 s averages 14.3/s on the 60 Hz grid;
   //   · every `ringTick` seconds every body in is hit once: hurt() for a
   //     fighter, hurtCell() for a clone cell, kind 'ringshred' (no knock, no
   //     special beat) — then, if anything landed, satUltSpd grows a step;
@@ -6648,9 +6657,9 @@
     else a.satRingHot = Math.max(0, (a.satRingHot || 0) - dt * 2.4);
     if (!on) { a.satRingT = 0; return; }
     a.satRingT = (a.satRingT || 0) + dt;
-    var tick = ch.ringTick === undefined ? 0.17 : ch.ringTick;
+    var tick = ch.ringTick === undefined ? 0.07 : ch.ringTick;
     if (a.satRingT + 1e-9 < tick) return;
-    a.satRingT = 0;
+    a.satRingT = Math.max(0, a.satRingT - tick);
     var raw = ch.ringTickDmg === undefined ? (ch.ringDps || 0) * tick : ch.ringTickDmg;
     var did = 0;
     for (i = 0; i < ins.length; i++) {
