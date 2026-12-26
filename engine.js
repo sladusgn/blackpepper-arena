@@ -1455,7 +1455,8 @@
 
     // 🪐 SATURN — RING SHRED / SINGULARITY (18th fighter; 2026-12-25 added,
     // 2026-12-26 SINGULARITY rework — v14: work/saturn-singularity-v14/;
-    // v16: work/saturn-v16/ — separate, wider gravity reach gravR).
+    // v16: work/saturn-v16/ — separate, wider gravity reach gravR;
+    // v17: work/v17-merged/ — A안: GRAV 10 -> 20 (small growth) + lower RING DPS).
     //
     // THE BODY is a warm sand-gold banded sphere (the page draws it and its
     // ring field); the engine's hitbox is the plain circle r. No weapon and no
@@ -1467,8 +1468,8 @@
     // ring's own clock: one tick every `ringTick` 0.07 s (the vampire's
     // PIERCING BLOOD cadence, ~14.3 bites/s; the clock carries its remainder
     // like `ultTickT`, so the 60 Hz grid averages out to 0.07 s).
-    // `ringTickDmg` 0.475 raw a tick = 6.79 raw/s x globalDmg 0.6341 x pw 2.6300 =
-    // 11.3 HP/s, the FIXED RING DPS the card prints (`ringDps`). Each tick is
+    // `ringTickDmg` 0.443 raw a tick = 6.33 raw/s x globalDmg 0.6341 x pw 2.6300 =
+    // 10.6 HP/s, the FIXED RING DPS the card prints (`ringDps`). Each tick is
     // booked through hurt()/hurtCell() (kind 'ringshred'), so the barrier, the
     // reflect, the weave ghost and both ultimate gauges behave exactly as
     // everywhere else. No rng is consumed.
@@ -1479,7 +1480,7 @@
     // acts on every enemy BODY inside gravR and farther than
     // a.r + e.r + `gravGap` 2.0 u). It pulls the body toward the caster at
     // `satGrav` u/s AND bends its WALK: an inward acceleration
-    // `satGrav x gravBend` (50 u/s² at full falloff, 140 at the cap) is added
+    // `satGrav x gravBend` (100 u/s² at full falloff, 200 at the cap) is added
     // to e.vx / e.vy and the velocity is rescaled back to its own magnitude
     // (a heading change only — the walk speed never changes, like moonPull),
     // so the foe visibly curves in. Rim falloff `gravFall` 9.5 u runs inward
@@ -1490,9 +1491,9 @@
     // Inside the minimum contact distance the pull and the bend are ZERO (no
     // wall jam, no infinite lock). A ROOK rebuilds its cardinal axis every
     // frame, so only the positional pull reaches it.
-    // HIT GROW — `satGrav` starts at `gravBase` 5.0 u/s and every landed hit
-    // (growHit: a ring tick included) adds `gravGrow` 0.40 u/s, capped at
-    // `gravMax` 14.0 u/s.
+    // HIT GROW — v17 (A안): `satGrav` starts at `gravBase` 10.0 u/s and every
+    // landed hit (growHit: a ring tick included) adds `gravGrow` 0.15 u/s,
+    // capped at `gravMax` 20.0 u/s (GRAV 10.0 -> 20.0).
     //
     // ULT SPD — v14 (2026-12-26): REMOVED. `ultSpdBase` 1.00 / `ultSpdMax` 1.00
     // / `ultSpdGain` 0 and no satUltSpd multiplier anywhere: the gauge charges
@@ -1514,12 +1515,12 @@
     //     the 0.07 s scrum;
     //   · LINGER `ultLinger` 0.35 s: satPull and satBurst fade 1 -> 0.
     //
-    // BALANCE — `pw` 2.6300. v16 tuned in work/saturn-v16/ (REPORT.md).
-    // The card's RING DPS = ringDps 6.79 x globalDmg 0.6341 x pw 2.6300 = 11.3.
+    // BALANCE — `pw` 2.6300. v17 (A안) tuned in work/v17-merged/ (REPORT.md).
+    // The card's RING DPS = ringDps 6.33 x globalDmg 0.6341 x pw 2.6300 = 10.6.
     { id: 'saturn', en: 'SATURN', ko: '토성', icon: '🪐', r: 5.0, speed: 52, pw: 2.6300,
       growLen: 0, growDmg: 0,
-      ringR: 16.5, ringTick: 0.07, ringTickDmg: 0.475, ringDps: 6.79,
-      gravR: 26.0, gravBase: 5.0, gravGrow: 0.40, gravMax: 14.0, gravBend: 10.0, gravFall: 9.5, gravGap: 2.0,
+      ringR: 16.5, ringTick: 0.07, ringTickDmg: 0.443, ringDps: 6.33,
+      gravR: 26.0, gravBase: 10.0, gravGrow: 0.15, gravMax: 20.0, gravBend: 10.0, gravFall: 9.5, gravGap: 2.0,
       ultSpdBase: 1.00, ultSpdMax: 1.00, ultSpdGain: 0,
       ultName: 'SINGULARITY', ultKind: 'gravity',
       ultDur: 1.45, ultWind: 0.30, ultDmg: 5.2, ultKnock: 240, ultLinger: 0.35,
@@ -2296,6 +2297,10 @@
 
   function hurt(st, atk, vic, amount, x, y, kind, isReflect, noDrain) {
     if (st.over) return;
+    // 🧹 v17.1 — 2v2 only: a blow that reaches an already-DOWNED main body is
+    // ignored whole (no damage, no THORN reflect, no gauge, no drain). In 1v1
+    // the match ends at KO so this never fires; st.fighters.length === 2 here.
+    if (st.fighters.length > 2 && vic === st.fighters[vic.side] && !(vic.hp > 0)) return;
     // 🥊 WEAVE DASH — for the length of the weave the boxer is a GHOST: every
     // blow that reaches it passes straight through (no damage, no gauge, no
     // hit event — the dodge event is the only trace, once per cast).
@@ -4830,6 +4835,8 @@
 
   function weapon(st, a, o, dt) {
     var ch = a.ch;
+    // 🧹 v17 — 2v2: a downed fighter's weapon stops the step the body goes down
+    if (st.fighters.length > 2 && !(a.hp > 0)) return;
     if (!ch.omega) return;
     if (a.stunT > 0) return;                 // 🥊 stunned by the boxer's uppercut
     if (a.pin) return;                     // ⛓️ held by the hook's grab
@@ -5440,11 +5447,13 @@
             o.lastContact = st.t;
             hurtCell(st, cl, (o.dmg || cellDmg(o.ch, count[o.side])) * mul * o.pw, px, py, o.side, 'clone');
           }
-        } else if ((o.ch.contactDmg || o.id === 'thorn') &&
+        } else if ((st.fighters.length <= 2 || o.hp > 0) &&
+                   (o.ch.contactDmg || o.id === 'thorn') &&
                    st.t - o.lastContactCl >= o.ch.contactCd) {
           // the enemy's own contact ability bites the cell (speedy's ram,
           // thorn's fixed spike bump) — its cooldown is kept apart from its
-          // body one
+          // body one. 🧹 v17.1 — 2v2 only: a DOWNED body no longer bumps a
+          // cell (a dead THORN's contact was the last line of dead damage).
           o.lastContactCl = st.t;
           var cAmt = o.id === 'thorn' ? o.ch.dmg : o.ch.contactDmg;
           if (o.id === 'speedy') cAmt *= 1 + (o.spdBoost - 1) * o.ch.boostK;
@@ -5612,6 +5621,8 @@
     var keep = [];
     for (var i = 0; i < st.bombs.length; i++) {
       var bm = st.bombs[i];
+      // 🧹 v17 — 2v2: a downed bomber's C4 pack leaves the floor with it
+      if (st.fighters.length > 2 && !(st.b[bm.side] && st.b[bm.side].hp > 0)) continue;
       if (bm.stuck) {
         if (bm.host) {
           var h = bm.host;
@@ -5937,6 +5948,8 @@
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       var ch = c.ch;
+      // 🧹 v17 — 2v2: a downed gambler's chips leave the floor with it
+      if (st.fighters.length > 2 && !(st.b[c.side] && st.b[c.side].hp > 0)) continue;
       // HOMING — the velocity direction turns toward the target at
       // `chipTurn` rad/s, the speed magnitude kept as it is. 5 / 6 chase the
       // enemy; 1 BUST chases the CASTER ITSELF (self homing only).
@@ -7065,6 +7078,8 @@
   /* ------------------------------------------------------------ projectiles */
   function fireTick(st, a, o, dt) {
     var ch = a.ch;
+    // 🧹 v17 — 2v2: a downed shooter fires nothing
+    if (st.fighters.length > 2 && !(a.hp > 0)) return;
     if (a.stunT > 0) return;                   // 🥊 stunned by the boxer's uppercut
     if (a.pin) return;                         // ⛓️ held by the hook's grab
     a.fireT += dt;
@@ -7099,6 +7114,8 @@
       if (bl.x < e3 + bl.r || bl.x > W - e3 - bl.r || bl.y < e3 + bl.r || bl.y > H - e3 - bl.r) dead = true;
       if (!dead) {
         var atk = st.b[bl.side];
+        // 🧹 v17 — 2v2: a downed shooter's bolt is gone (no flight, no damage)
+        if (st.fighters.length > 2 && !(atk && atk.hp > 0)) dead = true;
         var blF = st.fighters, blList = [], blI;
         if (blF.length === 2) { if (blF[1 - bl.side]) blList.push(blF[1 - bl.side]); }
         else { for (blI = 0; blI < blF.length; blI++) if (blF[blI].team !== atk.team) blList.push(blF[blI]); }
@@ -7823,6 +7840,38 @@
      hostile body — with its unchanged 1v1 skill code; a team mate is never a
      target and only bounces off it (collideTeam: STATS.teamRest, no damage).
      st.order rotates the first word through all four fighters, one per step. */
+  // 🧹 v17 — 2v2 KO CLEANUP. A downed fighter leaves nothing behind: the step
+  // its hp reaches 0 its cast ends (endUlt closes the barrier, the bull, the
+  // CROSS SLAM, the SATURN well, the dice window and any grab hold), its dash
+  // and weave flags drop, its velocity is zeroed (it no longer drifts or
+  // bounces) and everything it owns on the floor — shooter bolts, C4 packs,
+  // gambler chips — is removed. 1v1 never calls this: the match ends on the
+  // same step as the KO.
+  function koClear2(st, a) {
+    if (a.koCleared) return;
+    a.koCleared = true;
+    if (a.ultOn) endUlt(st, a);
+    a.ultAct = 0; a.ultT = 0; a.ultHeld = false; a.ultFireOn = false; a.ultDashOn = false;
+    a.ultPaid = 0; a.ultBeamDur = 0; a.ultTickT = 0; a.stabbed = false;
+    a.barrier = false;
+    a.toroOn = false; a.toroFire = 0;
+    a.rkDashOn = false; a.rkWindT = 0; a.rkLift = 0; a.rkSlam = false;
+    a.satRingOn = false; a.satRingHot = 0; a.satRingT = 0; a.satGravOn = false;
+    a.satPull = 0; a.satBurst = 0;
+    a.surge = false; a.awake = false; a.diceOn = false;
+    a.wvMode = 0;
+    a.pin = false; a.pinBy = -1;
+    a.stunT = 0;
+    a.vx = 0; a.vy = 0; a.kvx = 0; a.kvy = 0; a.kHold = 0;
+    // the poison stacks standing on the downed body go with it (no aura, no pill)
+    if (a.venom) { a.venom.stacks.length = 0; a.venom.n = 0; }
+    if (st.venom && st.venom[a.side]) { st.venom[a.side].n = 0; st.venom[a.side].acc = 0; st.venom[a.side].stacks = a.venom ? a.venom.stacks : []; }
+    if (a.hkVic) hookGrabEnd(st, a);
+    for (var i = st.bullets.length - 1; i >= 0; i--) if (st.bullets[i].side === a.side) st.bullets.splice(i, 1);
+    for (var j = st.bombs.length - 1; j >= 0; j--) if (st.bombs[j].side === a.side) st.bombs.splice(j, 1);
+    for (var k = st.chips.length - 1; k >= 0; k--) if (st.chips[k].side === a.side) st.chips.splice(k, 1);
+  }
+
   function step2(st, dt) {
     if (st.over) return;
     if (dt === undefined) dt = DT;
@@ -7830,7 +7879,8 @@
     var F = st.fighters, N = F.length, i, j, k, a, o;
     st.order = (st.order + 1) % N;
     var start = st.order;
-    for (i = 0; i < N; i++) moveBody(st, F[i], dt);
+    // 🧹 v17 — 2v2: a downed body no longer walks, drifts or bounces
+    for (i = 0; i < N; i++) if (F[i].hp > 0) moveBody(st, F[i], dt);
     for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
       var A0 = F[i], B0 = F[j];
       if (!(A0.hp > 0) || !(B0.hp > 0)) continue;
@@ -7865,12 +7915,14 @@
     for (var it = 0; it < passes; it++) {
       for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
         var A1 = F[i], B1 = F[j];
+        if (!(A1.hp > 0) || !(B1.hp > 0)) continue;     // 🧹 v17 — 2v2: a downed body is no obstacle
         if (!pierceDash(A1, B1) && !pierceDash(B1, A1) && !ghosted(A1) && !ghosted(B1) && !A1.pin && !B1.pin) separatePair(A1, B1, 0.5, 0.5, 0);
       }
       for (var cj = 0; cj < st.clones.length; cj++) {
         var c2 = st.clones[cj];
         for (i = 0; i < N; i++) {
           var ec = F[i];
+          if (!(ec.hp > 0)) continue;                   // 🧹 v17 — 2v2: a downed body is no obstacle
           if (ec.team === c2.team) continue;
           if (!pierceDash(ec, c2) && !ghosted(ec) && !ghosted(c2) && !c2.pin && !ec.pin) separatePair(c2, ec, 0.85, 0.15, 0);
         }
@@ -7889,6 +7941,7 @@
     }
     for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
       var A2 = F[i], B2 = F[j];
+      if (!(A2.hp > 0) || !(B2.hp > 0)) continue;     // 🧹 v17 — 2v2: a downed body is no obstacle
       if (!pierceDash(A2, B2) && !pierceDash(B2, A2) && !ghosted(A2) && !ghosted(B2) && !A2.pin && !B2.pin) separatePair(A2, B2, 0.5, 0.5, 0);
     }
     for (i = 0; i < N; i++) clampInside(F[i]);
@@ -7900,6 +7953,9 @@
       var pbf = F[i];
       if (pbf.id === 'clone' && pbf.hp <= 0) promote(st, i);
     }
+    // 🧹 v17 — every fighter down for good (a clone with no cell left stays
+    // down after promote) drops its leftover effects before the win check
+    for (i = 0; i < N; i++) if (!(F[i].hp > 0)) koClear2(st, F[i]);
     // 2v2 win check (mode layer): a team is out when every body on it is down
     var a0 = teamAlive(st, 0), a1 = teamAlive(st, 1);
     var endKo = (!a0 || !a1), endTime = !endKo && st.t >= STATS.maxTime;

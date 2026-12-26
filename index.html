@@ -94,6 +94,11 @@
   .pill.amber{background:linear-gradient(180deg,#ffd74d 0%,#ffd74d 50%,#f2a900 50%,#f2a900 100%);color:#241700;}
   .pill.amber .ic{color:#241700;}
   .pill.muted{background:linear-gradient(180deg,#ff8b9c 0%,#ff8b9c 50%,#e2475f 50%,#e2475f 100%);color:#2a0510;}
+  /* v17 — ↻ hard reload (same navy pill as MUTE, square 34×34) */
+  #btnHardReload{width:34px;padding:0;justify-content:center;flex:none;
+    font-family:system-ui,-apple-system,"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",sans-serif;
+    font-size:17px;line-height:1;letter-spacing:0;}
+  #btnHardReload:disabled{opacity:.6;}
 
   /* toolbar: SEED (v12 — the dice moved into the bottom RANDOM SEED button) */
   .toolbar{flex:none;height:42px;margin-top:6px;display:flex;gap:8px;}
@@ -445,6 +450,7 @@
       <header class="mstop">
         <h1 class="mstitle">SELECT <em>MODE</em></h1>
         <div class="v6grow"></div>
+        <button id="btnHardReload" class="pill" type="button" aria-label="Reload latest version" title="Update / Reload">↻</button>
         <button id="btnMuteM" class="pill" type="button" aria-pressed="false"><span class="ic">🔊</span>MUTE OFF</button>
       </header>
       <div class="mssub">
@@ -460,7 +466,7 @@
         </button>
         <button class="mstile" data-mode="2v2" type="button" style="--accent:#D7DEEB;--accent-bright:#F7FAFF;--rgb:215,222,235">
           <i class="msstate phase" id="st2v2">NEW · PHASE 1</i>
-          <span class="msart msart-team" style="--art-a:#252f44;--art-b:#121825" aria-hidden="true"><svg class="msa" viewBox="0 0 124 124" aria-hidden="true" focusable="false"><defs><radialGradient id="mg-t-k" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#7A8293"/><stop offset=".52" stop-color="#414858"/><stop offset="1" stop-color="#101319"/></radialGradient><radialGradient id="mg-t-s" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".52" stop-color="#D7DEEB"/><stop offset="1" stop-color="#8A97B3"/></radialGradient></defs><g transform="translate(25 31) scale(14)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-t-k)" stroke="#070b14" stroke-width="0.150"/><path d="M -.615 -.487 A .875 .875 0 0 1 -.157 -.860" fill="none" stroke="rgba(255,255,255,.62)" stroke-width=".062" stroke-linecap="round"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(25 93) scale(14)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-t-k)" stroke="#070b14" stroke-width="0.150"/><path d="M -.615 -.487 A .875 .875 0 0 1 -.157 -.860" fill="none" stroke="rgba(255,255,255,.62)" stroke-width=".062" stroke-linecap="round"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(99 31) scale(14)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-t-s)" stroke="#070b14" stroke-width="0.150"/><circle r=".885" fill="none" stroke="#8A97B3" stroke-width=".075"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(99 93) scale(14)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-t-s)" stroke="#070b14" stroke-width="0.150"/><circle r=".885" fill="none" stroke="#8A97B3" stroke-width=".075"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g></svg><span class="msvs sm">VS</span></span>
+          <span class="msart msart-team" style="--art-a:#252f44;--art-b:#121825" aria-hidden="true"><svg class="msa" viewBox="0 0 124 124" aria-hidden="true" focusable="false"><defs><radialGradient id="mg-t-k" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#7A8293"/><stop offset=".52" stop-color="#414858"/><stop offset="1" stop-color="#101319"/></radialGradient><radialGradient id="mg-t-s" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".52" stop-color="#D7DEEB"/><stop offset="1" stop-color="#8A97B3"/></radialGradient></defs><g transform="translate(25 31) scale(14)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-t-k)" stroke="#070b14" stroke-width="0.150"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(25 93) scale(14)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-t-k)" stroke="#070b14" stroke-width="0.150"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(99 31) scale(14)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-t-s)" stroke="#070b14" stroke-width="0.150"/><circle r=".885" fill="none" stroke="#8A97B3" stroke-width=".075"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(99 93) scale(14)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-t-s)" stroke="#070b14" stroke-width="0.150"/><circle r=".885" fill="none" stroke="#8A97B3" stroke-width=".075"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g></svg><span class="msvs sm">VS</span></span>
           <span class="mstname"><b class="mstcode">2v2</b><i class="mstag silver">TEAM</i></span>
           <span class="mstdesc">Black vs Silver team battle</span>
         </button>
@@ -806,19 +812,17 @@
     return S.st.b[foeIdx(i)] || null;
   }
   function foePal(i) { return P[foeIdx(i)]; }
-  // 2v2 team rim: BLACK wears no team-coloured ring — the same black pen outline
-  // (blackRim) as every other ball, with only the body's white glint arc kept;
-  // SILVER a cool steel inner line. Nothing is drawn in 1v1.
+  // 2v2 team rim: BLACK wears NO extra ring at all — blackRim already draws the
+  // full black pen outline, and the old white glint arc (r - 4.0) sat ON that
+  // outline and broke the BLACK border (v17 2026-12-26: the black border must
+  // run unbroken all the way round, so the arc is gone). SILVER keeps its cool
+  // steel inner line. Nothing is drawn in 1v1.
   function teamRim(side, x, y, r) {
     if (!S.st || S.st.mode !== '2v2') return;
+    if (side < 2) return;                    // BLACK — no arc over the black rim
     ctx.save();
-    if (side < 2) {
-      ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - 4.0), Math.PI * 1.08, Math.PI * 1.58);
-      ctx.strokeStyle = 'rgba(255,255,255,.60)'; ctx.lineWidth = Math.max(1.5, r * 0.07); ctx.stroke();
-    } else {
-      ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - 1.4), 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(138,151,179,.95)'; ctx.lineWidth = Math.max(1.8, r * 0.085); ctx.stroke();
-    }
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - 1.4), 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(138,151,179,.95)'; ctx.lineWidth = Math.max(1.8, r * 0.085); ctx.stroke();
     ctx.restore();
   }
   // pad the per-side page arrays to n fighters (2 in 1v1 — a no-op)
@@ -5043,6 +5047,8 @@
       }
       for (var s2 = 0; s2 < nSide(); s2++) {
         var b = S.st.b[s2], ch = b.ch;
+        // 🧹 v17 — a downed fighter (2v2) leaves no wake: drop its history
+        if (!(b.hp > 0)) { S.trails[s2].length = 0; S.posTrail[s2].length = 0; continue; }
         // 🥊 STUN CANCEL — a stunned weapon-cast draws no cast weapon, so any
         // ultimate-sized trail history it had laid down is dropped right here
         // (no leftover giant-radius smear; a clean trail once the stun ends).
@@ -5321,6 +5327,7 @@
       var tr = S.trails[side];
       if (!tr || tr.length < 6) continue;
       var b = S.st.b[side];
+      if (!(b.hp > 0)) continue;               // 🧹 v17 — no wake behind a downed body
       var pal = P[side];
       var ut = ULT_COL[b.ch.id];
       var uv = ultVis(b);
@@ -6548,7 +6555,7 @@
       if (!tp || tp.length < 3) continue;
       var b = S.st.b[s];
       var tint = ULT_COL[b.ch.id] || P[s];
-      if (!ultVis(b) || !tint) continue;
+      if (!(b.hp > 0) || !ultVis(b) || !tint) continue;   // 🧹 v17 — no wake from a downed body
       var n = tp.length;
       ctx.lineCap = 'round';
       for (var i = 1; i < n; i++) {
@@ -16831,6 +16838,9 @@
     }
     if (side === 0) S.L = id; else S.R = id;
     storeSet(side === 0 ? KEY.L : KEY.R, id);
+    // 🔁 v17 (2026-12-26) — 1P ↔ 2P auto toggle, the same UX as 2v2's slot
+    // advance: pick on 1P → focus moves to 2P; pick on 2P → focus returns to 1P
+    SEL.side = side === 0 ? 1 : 0;
     refreshPal();
     paintSelect();
     unlockAudio();
@@ -17241,6 +17251,42 @@
                      drawBoxerArms: drawBoxerArms, drawBoxerFx: drawBoxerFx,
                      // 🪐 SATURN — headless probes read the ring field / cube state
                      satRingPx: satRingPx, satCubeOn: satCubeOn, satSndStep: satSndStep };
+})();
+</script>
+<script>
+/* v17 — ↻ hard reload: drop every cache and the service worker, then reopen
+   with a fresh query so a cached old build can never stick. */
+(function () {
+  var b = document.getElementById('btnHardReload');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    try { b.disabled = true; } catch (e) {}
+    var jobs = [];
+    try {
+      if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) {
+        return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+      }));
+    } catch (e) {}
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+        return Promise.all(rs.map(function (r) {
+          return Promise.resolve().then(function () { return r.update(); }).catch(function () {}).then(function () {
+            return r.unregister();
+          }).catch(function () {});
+        }));
+      }));
+    } catch (e) {}
+    var done = false;
+    function go() {
+      if (done) return; done = true;
+      try { location.replace(location.pathname + '?v=' + Date.now() + (location.hash || '')); }
+      catch (e) { try { location.reload(); } catch (e2) {} }
+    }
+    try {
+      setTimeout(go, 1500);
+      Promise.all(jobs).then(go, go);
+    } catch (e) { go(); }
+  }, false);
 })();
 </script>
 <script>
