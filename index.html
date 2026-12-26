@@ -95,7 +95,7 @@
   .pill.amber .ic{color:#241700;}
   .pill.muted{background:linear-gradient(180deg,#ff8b9c 0%,#ff8b9c 50%,#e2475f 50%,#e2475f 100%);color:#2a0510;}
 
-  /* toolbar: SEED + dice */
+  /* toolbar: SEED (v12 — the dice moved into the bottom RANDOM SEED button) */
   .toolbar{flex:none;height:42px;margin-top:6px;display:flex;gap:8px;}
   .seedbar{flex:1 1 auto;min-width:0;height:42px;display:flex;align-items:center;gap:2px;padding:0 12px 0 13px;
     border:3px solid #070b14;border-radius:12px;background-color:#172036;
@@ -108,13 +108,6 @@
     font-variant-numeric:tabular-nums;text-align:left;}
   #seedIn:focus{color:#ffd74d;}
   #seedIn::-webkit-outer-spin-button,#seedIn::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
-  #btnDice{width:62px;height:42px;flex:none;border-radius:12px;border:3px solid #070b14;
-    background-color:#1f2a41;background-image:linear-gradient(180deg,#374766 0%,#374766 52%,#1f2a41 52%,#1f2a41 100%);
-    box-shadow:0 4px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.16);
-    display:flex;align-items:center;justify-content:center;appearance:none;-webkit-appearance:none;
-    color:#b9c6e2;cursor:pointer;touch-action:manipulation;}
-  #btnDice .em{font-size:22px;line-height:1;}
-  #btnDice:active{transform:translateY(3px);box-shadow:0 1px 0 #070b14;}
 
   /* L vs R matchup preview — two cartoon fighter cards + a chunky VS badge */
   .match{position:relative;flex:none;height:212px;margin-top:8px;display:flex;align-items:stretch;}
@@ -312,7 +305,6 @@
         <span class="seedhash">#</span>
         <input id="seedIn" type="number" inputmode="numeric" aria-label="Seed">
       </div>
-      <button id="btnDice" aria-label="Random seed"><span class="em">🎲</span></button>
     </div>
 
     <section class="match" id="match">
@@ -344,7 +336,7 @@
     <div class="v6spacer"></div>
     <p class="hint">Auto-return here <b>2s after KO</b></p>
     <div class="actions">
-      <button class="act random" id="btnRandom"><span class="ic">🔀</span>RANDOM START</button>
+      <button class="act random" id="btnRandom"><span class="ic">🎲</span>RANDOM SEED</button>
       <button class="act start" id="btnStart"><span>▶ START</span></button>
     </div>
     <div id="result" class="hide"></div>
@@ -16109,22 +16101,24 @@
   // are the two layout() kicks from startBattle and they are cleared here too.
   var layoutT1 = 0, layoutT2 = 0, backLatch = false;
 
+  // v12 — the old top-bar dice moved into the bottom RANDOM SEED button: it
+  // keeps the chosen LEFT / RIGHT fighters and only rolls a fresh seed (shown
+  // in the SEED field + saved to ab.seed); it never starts a match.
+  function rerollSeed() {
+    if (S.phase !== 'idle') return;
+    var ns = 1 + Math.floor(Math.random() * 99999);
+    if (ns === S.seed) ns = 1 + (ns % 99999);   // never the same seed twice in a row
+    setSeed(ns);
+    paintSelect();
+  }
+
   // START — enter the 9:16 REC battle view with the chosen L / R and seed
-  // v11 — RANDOM START keeps the chosen LEFT / RIGHT fighters exactly as they
-  // are and only rolls a fresh seed (shown in the SEED field), then starts.
-  function startBattle(rand) {
+  function startBattle() {
     if (S.phase !== 'idle') return;
     backLatch = false;
     var si = document.getElementById('seedIn');
-    if (rand) {
-      var ns = 1 + Math.floor(Math.random() * 99999);
-      if (ns === S.seed) ns = 1 + (ns % 99999);   // never the same seed twice in a row
-      setSeed(ns);
-      paintSelect();
-    } else {
-      var cur = parseInt(si.value, 10);
-      if (isFinite(cur) && cur !== S.seed) setSeed(cur);
-    }
+    var cur = parseInt(si.value, 10);
+    if (isFinite(cur) && cur !== S.seed) setSeed(cur);
     var res = document.getElementById('result');
     if (res) res.classList.add('hide');
     unlockAudio();                        // stays inside the tap handler (iOS)
@@ -16256,19 +16250,13 @@
       unlockAudio(); setMuted(!S.muted); if (!S.muted) playSfx('tick');
     }, false);
 
-    document.getElementById('btnDice').addEventListener('click', function () {
-      unlockAudio();
-      setSeed(1 + Math.floor(Math.random() * 99999));
-      paintSelect();
-    }, false);
-
     document.getElementById('seedIn').addEventListener('change', function (e) {
       setSeed(e.target.value);
       paintSelect();
     }, false);
 
     document.getElementById('btnStart').addEventListener('click', function () {
-      startBattle(false);
+      startBattle();
     }, false);
 
     // v10 — back button (only shown by CSS while body.rec): straight back to
@@ -16282,8 +16270,10 @@
       setTimeout(function () { backLatch = false; }, 350);
     }, false);
 
+    // v12 — bottom-left RANDOM SEED: seed only, no match start (START does that)
     document.getElementById('btnRandom').addEventListener('click', function () {
-      startBattle(true);
+      unlockAudio();
+      rerollSeed();
     }, false);
 
     // LEFT | RIGHT toggle (segment tabs) and the two preview cards set the side
@@ -16345,7 +16335,7 @@
   else document.addEventListener('DOMContentLoaded', boot, false);
 
   window.__arena = { S: S, E: E, startMatch: startMatch, layout: layout, pick: pick,
-                     startBattle: startBattle, returnToSelect: returnToSelect,
+                     startBattle: startBattle, rerollSeed: rerollSeed, returnToSelect: returnToSelect,
                      SEL: SEL, paintSelect: paintSelect,
                      update: update, draw: draw, AR: AR, CARD: CARD, DW: DW, DH: DH, YOFF: YOFF,
                      liveStat: liveStat,
