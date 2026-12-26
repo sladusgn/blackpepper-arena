@@ -1454,7 +1454,7 @@
       slamW: 4.6 },
 
     // 🪐 SATURN — RING SHRED / SINGULARITY (18th fighter; 2026-12-25 added,
-    // 2026-12-26 SINGULARITY rework — see work/saturn-singularity/).
+    // 2026-12-26 SINGULARITY rework — v14: work/saturn-singularity-v14/).
     //
     // THE BODY is a warm sand-gold banded sphere (the page draws it and its
     // ring field); the engine's hitbox is the plain circle r. No weapon and no
@@ -1466,29 +1466,33 @@
     // ring's own clock: one tick every `ringTick` 0.07 s (the vampire's
     // PIERCING BLOOD cadence, ~14.3 bites/s; the clock carries its remainder
     // like `ultTickT`, so the 60 Hz grid averages out to 0.07 s).
-    // `ringTickDmg` 0.475 raw a tick = 6.79 raw/s x globalDmg 0.6341 = 4.3 HP/s,
-    // the FIXED RING DPS the card prints (`ringDps`). Each tick is booked
-    // through hurt()/hurtCell() (kind 'ringshred'), so the barrier, the
+    // `ringTickDmg` 0.475 raw a tick = 6.79 raw/s x globalDmg 0.6341 x pw 2.6300 =
+    // 11.3 HP/s, the FIXED RING DPS the card prints (`ringDps`). Each tick is
+    // booked through hurt()/hurtCell() (kind 'ringshred'), so the barrier, the
     // reflect, the weave ghost and both ultimate gauges behave exactly as
     // everywhere else. No rng is consumed.
     //
     // PASSIVE — ALWAYS-ON GRAVITY FIELD (satFieldOne, inside satTick). Every
     // enemy BODY whose centre stands inside `ringR` and farther than
-    // a.r + e.r + `gravGap` 2.0 u is gently nudged toward the caster at
-    // `satGrav` u/s (rim falloff `gravFall` 4.0 u: 0 at the ring edge, full
-    // inside). ghosted (weave dash), superArmor (spear thrust, awakened
-    // berserker, rook dash) and pinned bodies are not moved; projectiles
-    // (bullets, chips, packs) are never touched. Inside the minimum contact
-    // distance the pull is ZERO (no wall jam, no infinite lock).
-    // HIT GROW — `satGrav` starts at `gravBase` 3.0 u/s and every landed hit
-    // (growHit: a ring tick included) adds `gravGrow` 0.12 u/s, capped at
-    // `gravMax` 14.0 u/s — the opening is a hair of drift and the ceiling is
-    // deliberately low.
+    // a.r + e.r + `gravGap` 2.0 u is pulled toward the caster at `satGrav` u/s
+    // (rim falloff `gravFall` 4.0 u: 0 at the ring edge, full inside) AND its
+    // WALK is bent the same way: an inward acceleration `satGrav x gravBend`
+    // (12.0 u/s² at full falloff) is added to e.vx / e.vy and the velocity is
+    // rescaled back to its own magnitude (a heading change only — the walk
+    // speed never changes, like moonPull), so the foe visibly curves in.
+    // ghosted (weave dash), superArmor (spear thrust, awakened berserker, rook
+    // dash) and pinned bodies are not moved; projectiles (bullets, chips,
+    // packs) are never touched. Inside the minimum contact distance the pull
+    // and the bend are ZERO (no wall jam, no infinite lock). A ROOK rebuilds
+    // its cardinal axis every frame, so only the positional pull reaches it.
+    // HIT GROW — `satGrav` starts at `gravBase` 14.0 u/s and every landed hit
+    // (growHit: a ring tick included) adds `gravGrow` 0.40 u/s, capped at
+    // `gravMax` 34.0 u/s — felt from the opening frame and heavy late.
     //
-    // ULT SPD — the growth axis: every ring tick that lands raises `satUltSpd`
-    // by `ultSpdGain` 0.0149 from `ultSpdBase` x1.00, capped at `ultSpdMax`
-    // x2.80. `satUltSpd` multiplies EVERY charge the gauge takes (chargeUlt for
-    // damage dealt / taken and the passive drip in ultStep).
+    // ULT SPD — v14 (2026-12-26): REMOVED. `ultSpdBase` 1.00 / `ultSpdMax` 1.00
+    // / `ultSpdGain` 0 and no satUltSpd multiplier anywhere: the gauge charges
+    // at the ordinary x1.00 rate like every other fighter (chargeUlt and the
+    // passive drip in ultStep read no Saturn factor).
     //
     // THE ULTIMATE — SINGULARITY (`ultKind 'gravity'`, replacement for
     // GRAVITY PULL). At 100 % the cast runs a fixed 1.45 s clock while the
@@ -1505,13 +1509,13 @@
     //     the 0.07 s scrum;
     //   · LINGER `ultLinger` 0.35 s: satPull and satBurst fade 1 -> 0.
     //
-    // BALANCE — `pw` 2.6300. 2026-12-26 rework tuned in work/saturn-singularity/
-    // (REPORT.md). The card's RING DPS = ringDps 6.79 x globalDmg 0.6341 x pw.
+    // BALANCE — `pw` 2.6300. v14 tuned in work/saturn-singularity-v14/ (REPORT.md).
+    // The card's RING DPS = ringDps 6.79 x globalDmg 0.6341 x pw 2.6300 = 11.3.
     { id: 'saturn', en: 'SATURN', ko: '토성', icon: '🪐', r: 5.0, speed: 52, pw: 2.6300,
       growLen: 0, growDmg: 0,
       ringR: 16.5, ringTick: 0.07, ringTickDmg: 0.475, ringDps: 6.79,
-      gravBase: 3.0, gravGrow: 0.12, gravMax: 14.0, gravFall: 4.0, gravGap: 2.0,
-      ultSpdBase: 1.00, ultSpdMax: 2.80, ultSpdGain: 0.0149,
+      gravBase: 14.0, gravGrow: 0.40, gravMax: 34.0, gravBend: 12.0, gravFall: 4.0, gravGap: 2.0,
+      ultSpdBase: 1.00, ultSpdMax: 1.00, ultSpdGain: 0,
       ultName: 'SINGULARITY', ultKind: 'gravity',
       ultDur: 1.45, ultWind: 0.30, ultDmg: 5.2, ultKnock: 240, ultLinger: 0.35,
       pullSpd: 120, pullHold: 0.25, pullR: 30, burstR: 20, burstHold: 0.50 },
@@ -1712,12 +1716,13 @@
       rkLift: 0, rkSlam: false,
       // 🪐 SATURN — RING SHRED's tick clock (`satRingT`), the visual heat the
       // ring field reads (`satRingHot` 0..1), whether the ring is biting this
-      // frame (`satRingOn`), the tick count (`satRingN`), the growth axis
-      // `satUltSpd` (x1.00 -> x2.80), the SINGULARITY well's intensity
-      // (`satPull` 0..1) and its supernova flash (`satBurst` 1 -> 0), and the
-      // passive gravity field's current pull speed (`satGrav` u/s, raised by
-      // growHit; `satGravOn` = it moved a body this frame). All of them stay
-      // inert on every other fighter.
+      // frame (`satRingOn`), the tick count (`satRingN`), `satUltSpd` (v14:
+      // fixed x1.00 — the growth axis is gone, the field stays 1 for any
+      // reader), the SINGULARITY well's intensity (`satPull` 0..1) and its
+      // supernova flash (`satBurst` 1 -> 0), and the passive gravity field's
+      // current pull speed (`satGrav` u/s, raised by growHit; `satGravOn` = it
+      // moved or turned a body this frame). All of them stay inert on every
+      // other fighter.
       satRingT: 0, satRingHot: 0, satRingOn: false, satRingN: 0,
       satUltSpd: (ch && ch.ultSpdBase) || 1, satPull: 0,
       satGrav: (ch && ch.gravBase) || 0, satGravOn: false, satBurst: 0,
@@ -6651,7 +6656,7 @@
   //     a.r + e.r + gravGap, and never a ghosted / superArmor / pinned body);
   //   · every `ringTick` seconds every body in is hit once: hurt() for a
   //     fighter, hurtCell() for a clone cell, kind 'ringshred' (no knock, no
-  //     special beat) — then, if anything landed, satUltSpd grows a step;
+  //     special beat); v14: no gauge-charge growth (satUltSpd is fixed x1.00);
   //   · the page gets one `satring` event per bitten body (the tick cut mark).
   function satTick(st, a, o, dt) {
     var ch = a.ch;
@@ -6713,18 +6718,22 @@
       pushEv(st, { k: 'satring', x: v.x, y: v.y, s: a.side, v: v.side, c: 'saturn',
                    d: booked, a: Math.atan2(a.y - v.y, a.x - v.x) });
     }
-    if (did > 0) {
-      a.satRingN = (a.satRingN || 0) + did;
-      var sp = (a.satUltSpd === undefined ? (ch.ultSpdBase || 1) : a.satUltSpd) + (ch.ultSpdGain || 0) * did;
-      a.satUltSpd = Math.min(ch.ultSpdMax === undefined ? 2.8 : ch.ultSpdMax, sp);
-    }
+    // 🪐 v14 — no ULT SPD growth: the ring's landed hits no longer touch the
+    // gauge-charge rate (satUltSpd stays at ultSpdBase 1.00 for the whole match)
+    if (did > 0) a.satRingN = (a.satRingN || 0) + did;
   }
 
   // ONE enemy body inside the PASSIVE GRAVITY FIELD: nudged toward the ring's
   // centre by `speed` u/s (rim falloff `gravFall` u, so the pull is 0 at the
   // ring edge), never closer than a.r + e.r + gravGap (zero pull inside —
-  // no wall jam, no infinite lock). ghosted / superArmor / pinned bodies are
-  // not moved (the hook's own rule). Returns true when the body moved.
+  // no wall jam, no infinite lock). 🪐 v14: the field ALSO bends the body's
+  // WALK — an inward acceleration `speed x gravBend` (u/s²) is added to
+  // e.vx / e.vy and the velocity is rescaled to the magnitude it entered with
+  // (a heading change only, the same rule moonPull follows: the walk speed is
+  // never altered), so a foe inside the ring visibly curves in instead of
+  // leaving on a straight line. ghosted / superArmor / pinned bodies are not
+  // moved or turned (the hook's own rule). Returns true when the body moved
+  // or its heading changed.
   function satFieldOne(a, e, dt, speed) {
     var ch = a.ch;
     if (!e || e.dead || !(e.hp > 0) || e.pin) return false;
@@ -6740,7 +6749,19 @@
     var k = fall > 0 ? Math.min(1, (R - d) / fall) : 1;
     var step = Math.min(d - near, speed * k * dt);
     if (!(step > 0)) return false;
-    e.x += dx / d * step; e.y += dy / d * step;
+    var ux = dx / d, uy = dy / d;
+    e.x += ux * step; e.y += uy * step;
+    // 🪐 v14 — velocity-direction bend: inward acceleration on (e.vx, e.vy)
+    var bend = ch.gravBend === undefined ? 0 : ch.gravBend;
+    if (bend > 0) {
+      var sv = Math.sqrt(e.vx * e.vx + e.vy * e.vy);
+      if (sv > 1e-6) {
+        var ac = speed * bend * k * dt;
+        var bx = e.vx + ux * ac, by = e.vy + uy * ac;
+        var sv2 = Math.sqrt(bx * bx + by * by);
+        if (sv2 > 1e-9) { e.vx = bx / sv2 * sv; e.vy = by / sv2 * sv; }
+      }
+    }
     return true;
   }
 
@@ -6969,10 +6990,8 @@
     if (b.ch && b.ch.ultKind === 'dice') return;
     if (b.ultAct > 0) return;               // nothing banks during a cast
     if (b.ult >= 1) return;
-    // 🪐 SATURN — ULT SPD, the ring's growth axis: every charge the gauge
-    // takes (damage dealt, damage taken, and the passive drip in ultStep) is
-    // multiplied by satUltSpd (x1.00 -> x2.80)
-    if (b.ch && b.ch.id === 'saturn' && b.satUltSpd) amt *= b.satUltSpd;
+    // 🪐 SATURN v14 — the ULT SPD multiplier is gone: every fighter, SATURN
+    // included, banks the plain x1.00 amount
     b.ult = Math.min(1, b.ult + amt);
   }
 
@@ -7299,9 +7318,7 @@
     if (a.ultAct <= 0) {
       if (ch.ultKind === 'selfstab' && a.awake) return;
       if (a.ult >= 1) { ultBegin(st, a, o); return; }
-      // 🪐 SATURN — the passive drip rides ULT SPD as well
-      var satK = (a.ch && a.ch.id === 'saturn' && a.satUltSpd) ? a.satUltSpd : 1;
-      a.ult = Math.min(1, a.ult + STATS.ultRate * dt * satK);
+      a.ult = Math.min(1, a.ult + STATS.ultRate * dt);
       return;
     }
     a.ultT += dt;

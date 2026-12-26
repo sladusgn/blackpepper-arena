@@ -11014,7 +11014,8 @@
   //      burstR (20 u ≈ 191 design px — the radius the blow tested)
   //   ② a white-gold core flash at the blast centre + the arena's accent
   //   ③ ring-shard sparks thrown outward — the torn rim of the black hole
-  //   ④ the HEAVY zoom punch, a short buzz and a 0.045 s stop
+  //   ④ the HEAVY zoom punch, a short buzz and a 0.13 s stop (v14 — 8 frames
+  //      at 60 fps: the supernova lands with real weight; page-side only)
   // Everything below is additive gradient / stroke light, NO shadowBlur (the
   // page's iOS WebKit rule — the same as every other SATURN layer).
   // Presentation only: the engine's event is read, never written.
@@ -11050,7 +11051,7 @@
     // ③ camera: the HEAVY zoom punch at the blast and the short fine buzz
     zoomPunch(cx, cy, ZP_HEAVY);
     fineShake(3.3);
-    S.freeze = Math.max(S.freeze, 0.045);
+    S.freeze = Math.max(S.freeze, 0.13);   // 🪐 v14 hit-stop: 0.13 s (7-9 frames at 60 fps, was 0.045)
     // ④ the shared kit: white-gold core sparks + violet embers + two rings
     spark(cx, cy, 24, '#FFF8E6', 380);
     spark(cx, cy, 18, '#F8E0A6', 320);
@@ -14923,22 +14924,23 @@
                rule: 'Axis Dash · ULT: CROSS SLAM' };
     }
     if (ch.id === 'saturn') {
-      // 🪐 SATURN — two numbers, one FIXED and one GROWING:
+      // 🪐 SATURN v14 (2026-12-26) — two numbers, one FIXED and one GROWING:
       //   RING DPS = the ring's damage per second, fixed (ch.ringDps x globalDmg
       //   x pw, the same factors hurt() takes)
-      //   ULT SPD  = the gauge-charge speed multiplier the ring ticks have raised
-      //   (x1.00 base, +ultSpdGain a tick, cap ultSpdMax — the growth axis;
-      //   the engine's own b.satUltSpd, which chargeUlt / the passive drip read)
+      //   GRAV     = the passive gravity field's pull speed right now (the
+      //   engine's own b.satGrav, u/s: gravBase at the start, +gravGrow a landed
+      //   hit, cap gravMax — Hit Grow). ULT SPD is gone (v14: x1.00 for everyone).
       var satDps = ch.ringDps * mul;
-      var satSpd = (b.satUltSpd === undefined ? (ch.ultSpdBase || 1) : b.satUltSpd);
+      var satGravV = (b.satGrav === undefined ? (ch.gravBase || 0) : b.satGrav);
+      var satGravTxt = 'GRAV ' + satGravV.toFixed(1);
       if (b.ultAct > 0 && ch.ultKind === 'gravity') {
-        return { lab: 'RING DPS', val: fmtDmg(satDps), unit: 'ULT SPD ×' + satSpd.toFixed(2),
-                 key: 'GRAV' + fmtDmg(satDps) + '/' + satSpd.toFixed(2),
+        return { lab: 'RING DPS', val: fmtDmg(satDps), unit: satGravTxt,
+                 key: 'GRAV' + fmtDmg(satDps) + '/' + satGravV.toFixed(1),
                  rule: 'SINGULARITY · PULL → NOVA → KNOCK' };
       }
-      return { lab: 'RING DPS', val: fmtDmg(satDps), unit: 'ULT SPD ×' + satSpd.toFixed(2),
-               key: 'SAT' + fmtDmg(satDps) + '/' + satSpd.toFixed(2),
-               rule: 'Shred → +ULT SPD · ULT: SINGULARITY' };
+      return { lab: 'RING DPS', val: fmtDmg(satDps), unit: satGravTxt,
+               key: 'SAT' + fmtDmg(satDps) + '/' + satGravV.toFixed(1),
+               rule: 'Hit → +GRAV · ULT: SINGULARITY' };
     }
     // 1 / (interval / (1 + rateGain * shots)) — the fireTick rate. While MEGA
     // LASER is up the card speaks for the beam instead, exactly like the
@@ -15149,7 +15151,7 @@
      marks, the GRAVITY PULL vortex (spiral arms, suction darts, contracting
      rings) and the BLACK CUBE the body becomes while the cast runs.
      Everything reads the engine's own fields — b.satRingHot, b.satPull,
-     b.satUltSpd, b.ultAct, S.satTicks — nothing here writes an engine value. */
+     b.satGrav, b.ultAct, S.satTicks — nothing here writes an engine value. */
   var SAT = {
     sand:  '#F3D9A4',
     cream: '#FBEED3',
