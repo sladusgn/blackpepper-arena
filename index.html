@@ -57,184 +57,229 @@
     body.rec #stage{padding:calc(env(safe-area-inset-top, 0px) + 2px) 0 calc(env(safe-area-inset-bottom, 0px) + 2px);}
   }
 
-  /* ---------- v6 select screen (portrait one-screen, English only) ---------- */
+  /* ---------- v6 select screen (portrait one-screen, English only) ----------
+     Cartoon / arcade pass (2026-12-26): the glossy orb discs are GONE — the
+     character's own ch.icon emoji is the hero of every card and cell, drawn
+     large on a crisp two-tone tile. Everything wears the arena's cartoon
+     language: thick dark ink outlines (#070b14, 2.5-3px), flat two-tone
+     faces, hard solid drop shadows (0 4px 0 #070b14) and chunky arcade type. */
   body:not(.rec) #stage{display:none;}
   body.rec #sel{display:none;}
   #sel{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;
     padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 10px);
-    background:
-      radial-gradient(320px 220px at 14% 4%, rgba(56,189,248,.11), transparent 70%),
-      radial-gradient(320px 220px at 86% 4%, rgba(251,113,133,.09), transparent 70%),
-      radial-gradient(600px 420px at 50% 46%, rgba(255,255,255,.035), transparent 72%),
-      var(--bg);}
+    background:#0b0e14;}
   #sel::before{content:'';position:absolute;inset:0;pointer-events:none;
-    background-image:linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),
-                     linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+    background-image:linear-gradient(rgba(255,255,255,.032) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(255,255,255,.032) 1px, transparent 1px);
     background-size:26px 26px;background-position:5px 0;
-    -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 90px, #000 66%, transparent 100%);
-            mask-image:linear-gradient(180deg, transparent 0, #000 90px, #000 66%, transparent 100%);}
+    -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 70px, #000 72%, transparent 100%);
+            mask-image:linear-gradient(180deg, transparent 0, #000 70px, #000 72%, transparent 100%);}
   #sel > *{position:relative;z-index:1;}
 
   /* top bar: title + 10-WIN + MUTE */
-  .v6top{flex:none;height:36px;display:flex;align-items:center;gap:5px;}
-  .v6title{margin:0;font:800 18px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.015em;
-    text-transform:uppercase;white-space:nowrap;color:var(--ink);}
-  .v6title em{font-style:normal;color:#38bdf8;}
+  .v6top{flex:none;height:38px;display:flex;align-items:center;gap:4px;}
+  .v6title{margin:0;font:900 17px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.03em;
+    font-style:italic;text-transform:uppercase;white-space:nowrap;color:#ffffff;text-shadow:0 3px 0 #070b14;}
+  .v6title em{font-style:italic;color:#38bdf8;}
   .v6grow{flex:1 1 auto;}
-  .pill{height:34px;display:inline-flex;align-items:center;gap:3px;padding:0 8px;border-radius:11px;
-    border:1px solid var(--line);background:#141a29;color:#dbe4f5;appearance:none;-webkit-appearance:none;
-    font:800 11px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.05em;white-space:nowrap;
-    cursor:pointer;touch-action:manipulation;transition:transform .08s,background .15s,border-color .15s;}
-  .pill:active{transform:scale(.96);}
+  .pill{height:34px;display:inline-flex;align-items:center;gap:3px;padding:0 8px;border-radius:10px;
+    border:3px solid #070b14;background:linear-gradient(180deg,#3a4968 0%,#3a4968 50%,#232f49 50%,#232f49 100%);color:#eef3ff;
+    appearance:none;-webkit-appearance:none;
+    font:900 11px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.07em;white-space:nowrap;
+    cursor:pointer;touch-action:manipulation;
+    box-shadow:0 4px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.16);transition:transform .06s,box-shadow .06s;}
+  .pill:active{transform:translateY(3px);box-shadow:0 1px 0 #070b14, inset 0 1px 0 rgba(255,255,255,.10);}
   .pill .ic{font-size:12.5px;line-height:1;}
-  .pill.amber{background:rgba(255,183,3,.14);border-color:rgba(255,183,3,.48);color:#ffd777;}
-  .pill.amber .ic{color:#ffb703;}
-  .pill.muted{background:rgba(251,113,133,.16);border-color:rgba(251,113,133,.62);color:#fecdd3;}
+  .pill.amber{background:linear-gradient(180deg,#ffd74d 0%,#ffd74d 50%,#f2a900 50%,#f2a900 100%);color:#241700;}
+  .pill.amber .ic{color:#241700;}
+  .pill.muted{background:linear-gradient(180deg,#ff8b9c 0%,#ff8b9c 50%,#e2475f 50%,#e2475f 100%);color:#2a0510;}
 
   /* toolbar: SEED + dice */
   .toolbar{flex:none;height:42px;margin-top:8px;display:flex;gap:8px;}
   .seedbar{flex:1 1 auto;min-width:0;height:42px;display:flex;align-items:center;gap:2px;padding:0 12px 0 13px;
-    border:1px solid var(--line);border-radius:12px;background:#111726;}
-  .seedlab{font:800 10px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.16em;color:#5f6b88;}
-  .seedhash{margin-left:auto;font:700 17px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;color:#4d5a78;}
-  #seedIn{width:86px;min-width:0;background:transparent;border:none;outline:none;padding:0;margin:0;
-    color:#cfe0f7;font:700 17px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.05em;
+    border:3px solid #070b14;border-radius:12px;background-color:#172036;
+    background-image:linear-gradient(180deg,#243453 0%,#243453 52%,#172036 52%,#172036 100%);
+    box-shadow:0 4px 0 #070b14;}
+  .seedlab{font:900 11.5px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.18em;color:#ffb703;}
+  .seedhash{margin-left:auto;font:900 18px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;color:#4f5d80;}
+  #seedIn{width:96px;min-width:0;background:transparent;border:none;outline:none;padding:0;margin:0;
+    color:#ffffff;font:900 19px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.05em;
     font-variant-numeric:tabular-nums;text-align:left;}
-  #seedIn:focus{color:#fff;}
+  #seedIn:focus{color:#ffd74d;}
   #seedIn::-webkit-outer-spin-button,#seedIn::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
-  #btnDice{width:62px;height:42px;flex:none;border-radius:12px;background:#182033;border:1px solid rgba(255,255,255,.10);
+  #btnDice{width:62px;height:42px;flex:none;border-radius:12px;border:3px solid #070b14;
+    background-color:#1f2a41;background-image:linear-gradient(180deg,#374766 0%,#374766 52%,#1f2a41 52%,#1f2a41 100%);
+    box-shadow:0 4px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.16);
     display:flex;align-items:center;justify-content:center;appearance:none;-webkit-appearance:none;
     color:#b9c6e2;cursor:pointer;touch-action:manipulation;}
-  #btnDice .em{font-size:19px;line-height:1;}
-  #btnDice:active{transform:scale(.96);}
+  #btnDice .em{font-size:22px;line-height:1;}
+  #btnDice:active{transform:translateY(3px);box-shadow:0 1px 0 #070b14;}
 
-  /* L vs R matchup preview */
-  .match{position:relative;flex:none;height:226px;margin-top:10px;border-radius:20px;overflow:hidden;
-    display:flex;align-items:stretch;background:#0e131d;border:1px solid var(--line);
-    box-shadow:0 18px 40px -26px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.05);}
+  /* L vs R matchup preview — two cartoon fighter cards + a chunky VS badge */
+  .match{position:relative;flex:none;height:226px;margin-top:12px;display:flex;align-items:stretch;}
   .side{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;
-    padding:10px 6px 14px;overflow:hidden;appearance:none;-webkit-appearance:none;border:none;
-    background:none;color:inherit;cursor:pointer;touch-action:manipulation;font-family:inherit;}
-  .side.left{background:radial-gradient(150px 150px at 50% 46%, rgba(var(--rgb),.26), transparent 72%),
-      linear-gradient(180deg, rgba(56,189,248,.10), rgba(56,189,248,.015) 62%, transparent);}
-  .side.right{background:radial-gradient(150px 150px at 50% 46%, rgba(var(--rgb),.26), transparent 72%),
-      linear-gradient(180deg, rgba(251,113,133,.10), rgba(251,113,133,.015) 62%, transparent);}
-  .side .halo{position:absolute;left:50%;top:118px;width:150px;height:150px;margin:-75px 0 0 -75px;
-    border-radius:50%;border:1px solid rgba(var(--rgb),.36);opacity:.55;pointer-events:none;}
-  .side .halo.b{width:104px;height:104px;margin:-52px 0 0 -52px;border-color:rgba(var(--rgb),.26);opacity:.4;}
-  .side-top{width:100%;height:20px;display:flex;align-items:center;justify-content:space-between;padding:0 4px;}
-  .tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:7px;
-    font:800 10px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.14em;}
-  .tag.l{background:#38bdf8;color:#04131a;box-shadow:0 0 14px -3px #38bdf8;}
-  .tag.r{background:#fb7185;color:#2a0510;box-shadow:0 0 14px -3px #fb7185;}
-  .tag.ghost.l{background:rgba(56,189,248,.10);color:#38bdf8;box-shadow:inset 0 0 0 1px rgba(56,189,248,.5);}
-  .tag.ghost.r{background:rgba(251,113,133,.10);color:#fb7185;box-shadow:inset 0 0 0 1px rgba(251,113,133,.5);}
-  .pstate{display:inline-flex;align-items:center;gap:4px;font:800 8.5px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+    padding:8px 6px 16px;overflow:hidden;appearance:none;-webkit-appearance:none;
+    border:3px solid rgba(var(--rgb),.55);border-radius:16px;
+    background-color:#131b2d;
+    background-image:linear-gradient(180deg,rgba(var(--rgb),.20) 0%,rgba(var(--rgb),.20) 42%,rgba(var(--rgb),.06) 42%,rgba(var(--rgb),.06) 100%);
+    box-shadow:0 0 0 2.5px #070b14, 0 5px 0 2.5px #070b14, inset 0 2px 0 rgba(255,255,255,.12);
+    color:inherit;cursor:pointer;touch-action:manipulation;font-family:inherit;
+    transition:transform .06s;}
+  .side:active{transform:translateY(2px);}
+  .side.on{border-color:var(--main);background-color:#16203a;
+    background-image:linear-gradient(180deg,rgba(var(--rgb),.32) 0%,rgba(var(--rgb),.32) 42%,rgba(var(--rgb),.10) 42%,rgba(var(--rgb),.10) 100%);
+    box-shadow:0 0 0 2.5px #070b14, 0 5px 0 2.5px #070b14, inset 0 0 0 2px var(--bright), inset 0 2px 0 rgba(255,255,255,.20);}
+  .side-top{width:100%;height:22px;display:flex;align-items:center;justify-content:space-between;padding:0 2px;}
+  .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;
+    border:2px solid #070b14;box-shadow:0 2px 0 #070b14;
+    font:900 10.5px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.12em;}
+  .tag.l{background:#38bdf8;color:#04131a;}
+  .tag.r{background:#fb7185;color:#2a0510;}
+  .tag.ghost.l,.tag.ghost.r{background:#0f1728;box-shadow:inset 0 0 0 1.5px #38bdf8, 0 2px 0 #070b14;}
+  .tag.ghost.l{color:#38bdf8;}
+  .tag.ghost.r{color:#fb7185;box-shadow:inset 0 0 0 1.5px #fb7185, 0 2px 0 #070b14;}
+  .pstate{display:inline-flex;align-items:center;gap:4px;font:800 8.8px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
     letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;}
-  .pstate.on{color:var(--sc);}
-  .pstate .dot{width:5px;height:5px;border-radius:50%;background:var(--sc);box-shadow:0 0 7px var(--sc);}
-  .pstate.off{color:#5b6788;}
-  .orbCv{display:block;flex:none;}
-  .orbCv.big{width:92px;height:92px;margin-top:6px;}
-  .cname{margin-top:6px;font:800 22px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.01em;
-    color:var(--txt);text-shadow:0 0 18px rgba(var(--rgb),.55);white-space:nowrap;}
-  .cbar{width:34px;height:3px;border-radius:2px;background:var(--main);margin-top:9px;opacity:.95;}
-  .side::before{content:'';position:absolute;inset:6px;border-radius:14px;pointer-events:none;}
-  .side.on::before{border:1.5px solid rgba(var(--srgb),.85);background:rgba(var(--srgb),.07);
-    box-shadow:inset 0 0 22px rgba(var(--srgb),.14), 0 0 0 1px rgba(var(--srgb),.22);}
+  .pstate.on{color:#ffffff;text-shadow:0 1px 0 #070b14;}
+  .pstate .dot{width:6px;height:6px;border-radius:50%;background:var(--sc);box-shadow:0 0 0 1px #070b14, 0 0 6px var(--sc);}
+  .pstate.off{color:#7482a3;}
+
+  /* the icon — the character's OWN ch.icon emoji, as large as the slot allows.
+     No disc, no ring, no highlight: the emoji is the hero. A hard cartoon
+     drop shadow sits behind it like every other shape on the screen. */
+  .ico{display:flex;align-items:center;justify-content:center;flex:none;position:relative;line-height:1;font-style:normal;}
+  .ico .em{display:block;font-style:normal;line-height:1;
+    filter:drop-shadow(0 3px 0 #070b14) drop-shadow(0 0 2px rgba(0,0,0,.7));}
+  .ico.big{width:96px;height:90px;margin-top:auto;font-size:72px;}
+  .ico.big .em{filter:drop-shadow(0 4px 0 #070b14) drop-shadow(0 0 3px rgba(0,0,0,.7));}
+  .cell .ico{width:44px;height:44px;font-size:34px;}
+  /* ROOK ♜ is a plain chess glyph (not a colour emoji): on the dark page a
+     black rook vanishes, so it is drawn bright ivory with a light indigo rim,
+     an indigo glow and the same hard cartoon drop shadow. */
+  .ico.rook .em{color:#f6f7ff;-webkit-text-stroke:1.6px #c8cff5;
+    text-shadow:0 0 12px rgba(107,120,232,.95), 0 0 2px #ffffff, 0 3px 0 #070b14;
+    filter:drop-shadow(0 0 8px rgba(107,120,232,.85)) drop-shadow(0 3px 0 #070b14);}
+  .ico.big.rook .em{-webkit-text-stroke:2.4px #c8cff5;
+    text-shadow:0 0 20px rgba(107,120,232,.95), 0 0 3px #ffffff, 0 4px 0 #070b14;
+    filter:drop-shadow(0 0 14px rgba(107,120,232,.85)) drop-shadow(0 4px 0 #070b14);}
+  .cname{margin-top:8px;margin-bottom:auto;font:900 24px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.02em;
+    color:var(--txt);text-shadow:0 3px 0 #070b14;white-space:nowrap;text-transform:uppercase;}
+  .side .cbar2{position:absolute;left:0;right:0;bottom:0;height:8px;display:block;border-top:2.5px solid #070b14;background:var(--main);pointer-events:none;}
   .vs{flex:none;width:44px;display:flex;align-items:center;justify-content:center;position:relative;z-index:3;}
-  .vs::before,.vs::after{content:'';position:absolute;top:22px;bottom:22px;width:1px;
-    background:linear-gradient(180deg, transparent, rgba(255,255,255,.14) 30%, rgba(255,255,255,.14) 70%, transparent);}
-  .vs::before{left:0;} .vs::after{right:0;}
-  .vsbadge{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-    background:linear-gradient(180deg,#ffd777,#ffb703);color:#221500;font:900 15px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
-    letter-spacing:.02em;font-style:italic;box-shadow:0 0 22px -2px rgba(255,183,3,.55), inset 0 1px 0 rgba(255,255,255,.55);}
-  .cbar2{position:absolute;left:0;right:0;bottom:0;height:4px;display:flex;}
-  .cbar2 i{flex:1 1 0;}
-  .cbar2 .mid{flex:0 0 44px;background:#0b0e14;}
+  .vsbadge{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    border:3px solid #070b14;background:linear-gradient(180deg,#ffd84f 0%,#ffd84f 48%,#f2a900 48%,#f2a900 100%);
+    color:#241700;font:900 16px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+    letter-spacing:.02em;font-style:italic;transform:rotate(-6deg);
+    box-shadow:0 4px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.5);}
 
   /* grid header: LEFT | RIGHT toggle */
-  .gridhead{flex:none;height:40px;margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
-  .seg{display:flex;gap:3px;padding:4px;border-radius:12px;background:#0b1019;border:1px solid var(--line);}
-  .segbtn{height:30px;padding:0 16px;border-radius:8px;font:800 11px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+  .gridhead{flex:none;height:40px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .seg{display:flex;gap:3px;padding:2px;border-radius:12px;background:#070b14;border:3px solid #070b14;box-shadow:0 3px 0 #070b14;}
+  .segbtn{height:28px;padding:0 14px;border-radius:8px;font:900 11.5px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
     letter-spacing:.12em;color:#7d8aac;display:flex;align-items:center;gap:4px;appearance:none;-webkit-appearance:none;
-    border:none;background:none;cursor:pointer;touch-action:manipulation;}
-  .segbtn.on.l{background:#38bdf8;color:#04131a;box-shadow:0 0 14px -4px #38bdf8;}
-  .segbtn.on.r{background:#fb7185;color:#2a0510;box-shadow:0 0 14px -4px #fb7185;}
-  .micro{font:800 9.3px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.1em;color:#5f6b88;white-space:nowrap;}
-  .micro b{color:#9aa7c6;font-weight:800;}
+    border:2px solid transparent;background:none;cursor:pointer;touch-action:manipulation;}
+  .segbtn.on.l{background:#38bdf8;color:#04131a;border-color:#070b14;box-shadow:0 2px 0 #070b14;}
+  .segbtn.on.r{background:#fb7185;color:#2a0510;border-color:#070b14;box-shadow:0 2px 0 #070b14;}
+  .micro{font:800 9.6px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.08em;color:#8b98b8;white-space:nowrap;}
+  .micro b{color:#ffd24a;font-weight:900;}
 
-  /* shared 6 x 3 grid (18 fighters) */
+  /* shared 6 x 3 grid (18 fighters) — cartoon arcade tiles */
   .grid{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:8px 6px;margin-top:8px;}
-  .cell{position:relative;height:84px;border-radius:14px;border:1px solid rgba(255,255,255,.09);
-    background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:2px 2px 0;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);appearance:none;-webkit-appearance:none;color:inherit;
-    cursor:pointer;touch-action:manipulation;font-family:inherit;}
-  .cell:active{transform:scale(.95);}
-  .cell .orbCv{width:42px;height:42px;}
-  .cell .nm{font:800 9.6px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:-.005em;color:#aebbd6;white-space:nowrap;}
-  .cell .badges{position:absolute;top:4px;right:4px;display:flex;gap:2px;}
-  .badge{width:15px;height:15px;border-radius:50%;font:900 8.5px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
-    display:flex;align-items:center;justify-content:center;}
-  .badge.L{background:#38bdf8;color:#04131a;box-shadow:0 0 8px -1px #38bdf8;}
-  .badge.R{background:#fb7185;color:#2a0510;box-shadow:0 0 8px -1px #fb7185;}
-  .cell.onL{border-color:rgba(56,189,248,.85);background:linear-gradient(180deg, rgba(56,189,248,.20), rgba(56,189,248,.06));
-    box-shadow:inset 0 0 0 1px rgba(56,189,248,.28), 0 8px 18px -10px rgba(56,189,248,.9);}
-  .cell.onR{border-color:rgba(251,113,133,.85);background:linear-gradient(180deg, rgba(251,113,133,.20), rgba(251,113,133,.06));
-    box-shadow:inset 0 0 0 1px rgba(251,113,133,.28), 0 8px 18px -10px rgba(251,113,133,.9);}
-  .cell.onL .nm,.cell.onR .nm{color:#fff;}
+  .cell{position:relative;height:84px;border-radius:13px;border:3px solid #070b14;
+    background-color:#1b2540;background-image:linear-gradient(180deg,#2b3a5a 0%,#2b3a5a 46%,#1b2540 46%,#1b2540 100%);
+    box-shadow:0 3px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.10);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 2px 7px;
+    appearance:none;-webkit-appearance:none;color:inherit;cursor:pointer;touch-action:manipulation;font-family:inherit;
+    transition:transform .05s;}
+  .cell:active{transform:translateY(2px);}
+  /* every tile keeps its fighter's own colour as a bottom identity bar */
+  .cell::after{content:'';position:absolute;left:7px;right:7px;bottom:3px;height:4px;border-radius:2px;background:var(--main,#4b5876);}
+  .cell .nm{font:800 9.4px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:-.015em;color:var(--txt,#c4d0e8);white-space:nowrap;text-shadow:0 1px 0 #070b14;}
+  .cell .badges{position:absolute;top:3px;right:3px;display:flex;gap:2px;z-index:2;}
+  .badge{width:17px;height:17px;border-radius:5px;border:2px solid #070b14;font:900 9.5px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 1px 0 #070b14;}
+  .badge.L{background:#38bdf8;color:#04131a;}
+  .badge.R{background:#fb7185;color:#2a0510;}
+  .cell.onL,.cell.onR{border-width:3px;border-color:var(--main);background-color:#141d33;
+    background-image:linear-gradient(180deg,rgba(var(--rgb),.34) 0%,rgba(var(--rgb),.34) 46%,rgba(var(--rgb),.13) 46%,rgba(var(--rgb),.13) 100%);
+    box-shadow:0 0 0 2px #070b14, 0 4px 0 2px #070b14, inset 0 2px 0 rgba(255,255,255,.18);}
+  .cell.onL::after,.cell.onR::after{left:4px;right:4px;bottom:3px;height:5px;background:var(--bright);}
+  .cell.onL .nm,.cell.onR .nm{color:#ffffff;}
 
   /* footer: hint + actions */
   .v6spacer{flex:1 1 auto;min-height:6px;}
-  .hint{flex:none;margin:0 0 8px;text-align:center;font:700 9.6px/1.2 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
-    letter-spacing:.015em;color:#6d7999;white-space:nowrap;}
-  .hint b{color:#a9b6d3;font-weight:800;}
+  .hint{flex:none;margin:0 0 8px;text-align:center;font:800 9.8px/1.2 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
+    letter-spacing:.015em;color:#93a1bf;white-space:nowrap;}
+  .hint b{color:#ffd24a;font-weight:900;}
   .actions{flex:none;display:flex;gap:8px;height:58px;}
-  .act{height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:7px;
-    font:800 14.5px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;
-    appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:manipulation;}
-  .act:active{transform:scale(.97);}
-  .act .ic{font-size:16px;line-height:1;}
-  .act.random{flex:0 0 152px;border:1px solid rgba(255,255,255,.14);
-    background:linear-gradient(180deg,#1d2739,#131a29);color:#e9eef8;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 10px 22px -16px rgba(0,0,0,.9);}
-  .act.random .ic{color:#ffd777;}
-  .act.start{flex:1 1 auto;border:none;color:#04131a;font:900 19px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
-    letter-spacing:.045em;background:linear-gradient(180deg,#59d8ff,#1a9fc4);
-    box-shadow:0 12px 26px -10px rgba(56,189,248,.85), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.18);}
-  .recchip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:7px;
-    background:rgba(4,19,26,.84);color:#ffe1e6;font:800 8.5px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.08em;margin-left:2px;}
-  .recchip i{width:6px;height:6px;border-radius:50%;background:#ff5c72;box-shadow:0 0 6px #ff5c72;}
+  .act{height:58px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:7px;
+    font:900 15px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap;
+    border:3px solid #070b14;appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:manipulation;
+    transition:transform .06s,box-shadow .06s;}
+  .act:active{transform:translateY(3px);}
+  .act .ic{font-size:17px;line-height:1;}
+  .act.random{flex:0 0 152px;
+    background:linear-gradient(180deg,#3d4d72 0%,#3d4d72 50%,#26324e 50%,#26324e 100%);color:#f2f6ff;
+    box-shadow:0 5px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.18);}
+  .act.random:active{box-shadow:0 2px 0 #070b14, inset 0 1px 0 rgba(255,255,255,.12);}
+  .act.start{flex:1 1 auto;color:#04131a;font-size:20px;letter-spacing:.05em;
+    background:linear-gradient(180deg,#8be7ff 0%,#8be7ff 46%,#22b4e0 46%,#22b4e0 100%);
+    box-shadow:0 5px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.55);}
+  .act.start:active{box-shadow:0 2px 0 #070b14, inset 0 1px 0 rgba(255,255,255,.35);}
+  .recchip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 7px;border-radius:7px;
+    border:2px solid #070b14;background:#0c1424;color:#ffe1e6;font:900 9px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;letter-spacing:.08em;margin-left:2px;
+    box-shadow:0 2px 0 #070b14;}
+  .recchip i{width:6px;height:6px;border-radius:50%;background:#ff5c72;box-shadow:0 0 5px #ff5c72;}
 
   /* 10-WIN result popover (absolute inside the select screen) */
   #result{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);z-index:6;
-    display:flex;flex-direction:column;gap:6px;padding:10px 11px;border-radius:12px;
-    border:1px solid rgba(255,183,3,.38);background:#0d1320;box-shadow:0 18px 40px -18px #000;}
+    display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;
+    border:3px solid #070b14;background:#1a2540;box-shadow:0 5px 0 #070b14, inset 0 0 0 2px #ffb703;}
   #result.hide{display:none;}
-  #result .rt{font:700 11.5px/1.4 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;color:#ffe6a3;}
-  #result .rt b{color:#fff;font-weight:800;}
+  #result .rt{font:800 11.5px/1.45 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;color:#ffe6a3;}
+  #result .rt b{color:#ffffff;font-weight:900;}
   #result .rbtns{display:flex;gap:6px;}
-  .mini{flex:1 1 0;appearance:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);
-    color:#f1f5ff;font:700 11px/1 "Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;padding:8px 6px;border-radius:8px;cursor:pointer;}
-  .mini:active{transform:scale(.97);}
+  .mini{flex:1 1 0;appearance:none;border:3px solid #070b14;background:linear-gradient(180deg,#3d4d72 0%,#3d4d72 50%,#26324e 50%,#26324e 100%);
+    color:#f1f5ff;font:900 11px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;padding:9px 6px;border-radius:9px;cursor:pointer;box-shadow:0 3px 0 #070b14;}
+  .mini:active{transform:translateY(2px);box-shadow:0 1px 0 #070b14;}
 
-  /* narrow phones (<= 370 px): tighten the top bar so nothing is clipped */
-  @media (max-width: 370px){
-    .v6title{font-size:16px;}
-    .pill{font-size:10px;padding:0 6px;}
+  /* narrow phones (<= 380 px): tighten the top bar so nothing is clipped */
+  @media (max-width: 380px){
+    .v6title{font-size:15px;}
+    .pill{font-size:9.8px;padding:0 5px;}
+    .micro{font-size:8.8px;}
     .act.random{flex:0 0 132px;font-size:13px;}
+    .act.start{font-size:18px;}
   }
   /* short phones: step the blocks down so the screen still never scrolls */
   @media (max-height: 780px){
     .match{height:196px;}
-    .orbCv.big{width:74px;height:74px;margin-top:4px;}
-    .cname{font-size:19px;margin-top:6px;}
+    .ico.big{width:84px;height:72px;font-size:64px;}
+    .cname{font-size:20px;margin-top:6px;}
     .grid{gap:6px 5px;}
     .cell{height:70px;}
-    .cell .orbCv{width:34px;height:34px;}
+    .cell .ico{width:38px;height:38px;font-size:30px;}
+    .cell .nm{font-size:8.8px;}
     .actions{height:52px;}
     .act{height:52px;}
+    .act.start{font-size:18px;}
+    .recchip{height:21px;font-size:8.6px;}
+  }
+  /* extra-short phones (<= 700 px tall): one more step so the buttons stay on screen */
+  @media (max-height: 700px){
+    .match{height:172px;margin-top:8px;}
+    .ico.big{width:82px;height:64px;font-size:62px;}
+    .cname{font-size:17px;margin-top:4px;}
+    .gridhead{margin-top:8px;}
+    .grid{gap:5px 5px;margin-top:6px;}
+    .cell{height:60px;border-radius:11px;}
+    .cell .ico{width:36px;height:36px;font-size:30px;}
+    .cell .nm{font-size:8.2px;}
+    .hint{font-size:8.8px;margin-bottom:5px;}
+    .actions{height:46px;}
+    .act{height:46px;border-radius:12px;}
+    .act.start{font-size:16px;}
+    .recchip{height:19px;font-size:8px;}
   }
 </style>
 </head>
@@ -260,22 +305,19 @@
     </div>
 
     <section class="match" id="match">
-      <button class="side left" id="sideL" data-side="0" aria-label="Pick LEFT fighter">
-        <span class="halo"></span><span class="halo b"></span>
+      <button class="side on left" id="sideL" data-side="0" aria-label="Pick LEFT fighter">
         <div class="side-top"><span class="tag l" id="tagL">LEFT</span><span class="pstate on" id="stateL"><span class="dot"></span>PICKING</span></div>
-        <canvas class="orbCv big" id="orbL" width="184" height="184"></canvas>
+        <span class="ico big" id="icoL" aria-hidden="true"><span class="em">⚔️</span></span>
         <div class="cname" id="nameL">SWORD</div>
-        <div class="cbar" id="barL"></div>
+        <i class="cbar2" id="barL2"></i>
       </button>
       <div class="vs"><span class="vsbadge">VS</span></div>
       <button class="side right" id="sideR" data-side="1" aria-label="Pick RIGHT fighter">
-        <span class="halo"></span><span class="halo b"></span>
-        <div class="side-top"><span class="tag r" id="tagR">RIGHT</span><span class="pstate off" id="stateR">TAP TO PICK</span></div>
-        <canvas class="orbCv big" id="orbR" width="184" height="184"></canvas>
+        <div class="side-top"><span class="tag r ghost" id="tagR">RIGHT</span><span class="pstate off" id="stateR">TAP TO PICK</span></div>
+        <span class="ico big" id="icoR" aria-hidden="true"><span class="em">⚡</span></span>
         <div class="cname" id="nameR">SPEEDY</div>
-        <div class="cbar" id="barR"></div>
+        <i class="cbar2" id="barR2"></i>
       </button>
-      <div class="cbar2"><i id="barL2"></i><i class="mid"></i><i id="barR2"></i></div>
     </section>
 
     <div class="gridhead">
@@ -15927,13 +15969,27 @@
      UI v6 — SELECT FIGHTERS (Option A · shared 6×3 grid)  ·  100% English
      ----------------------------------------------------------------------
      The page boots onto this select screen and never starts a match by itself.
-     The 18 grid cells and the L vs R matchup card draw the REAL in-game balls
-     and weapons on <canvas> (see ICONS below) — no character emoji anywhere.
+     The 18 grid cells and the L vs R matchup cards wear the character's OWN
+     emoji (engine `ch.icon`, the same icon the original bottom picker chips
+     showed) as the hero of a cartoon arcade tile — no disc, no ring: the
+     emoji itself is drawn large (72px preview / 34px grid) over a crisp
+     two-tone face with a thick ink outline and a hard drop shadow (see .ico
+     and .cell in the stylesheet). The fighter's palette (palOf(ch.id)) lives
+     on the tile's colour border, bottom bar, tint and name instead.
      START / RANDOM START unlocks audio, hides every control and enters the
      9:16 REC battle view (body.rec). When the engine declares the match over
      (phase === 'over'), exactly 2 s later the page returns to this screen.
      ====================================================================== */
   var SEL = { side: 0, cells: {}, built: false };
+  // ROOK ♜ is a plain chess glyph (not a colour emoji), so its icon carries
+  // the `rook` class that gives it a bright ivory fill + indigo rim + glow
+  var ICON_KIND = { rook: 1 };
+
+  // paint an icon element: the character's own emoji in a plain span
+  function paintIcon(el, ch, big) {
+    el.className = 'ico' + (big ? ' big' : '') + (ICON_KIND[ch.id] ? ' ' + ch.id : '');
+    el.innerHTML = '<span class="em">' + ch.icon + '</span>';
+  }
 
   function buildSelect() {
     var grid = document.getElementById('grid');
@@ -15945,10 +16001,16 @@
         b.className = 'cell';
         b.setAttribute('data-id', ch.id);
         b.setAttribute('aria-label', ch.en);
-        var cvs = document.createElement('canvas');
-        cvs.className = 'orbCv';
-        cvs.width = 126; cvs.height = 126;
-        b.appendChild(cvs);
+        var pal = palOf(ch.id);
+        b.style.setProperty('--main', pal.main);
+        b.style.setProperty('--bright', pal.bright);
+        b.style.setProperty('--dark', pal.dark);
+        b.style.setProperty('--rgb', pal.rgb);
+        b.style.setProperty('--txt', uiPalOf(ch.id).bright);
+        var ico = document.createElement('span');
+        ico.setAttribute('aria-hidden', 'true');
+        paintIcon(ico, ch, false);
+        b.appendChild(ico);
         var nm = document.createElement('span');
         nm.className = 'nm';
         nm.textContent = ch.en;
@@ -15958,7 +16020,7 @@
         b.appendChild(bd);
         b.addEventListener('click', function () { pick(SEL.side, ch.id); }, false);
         grid.appendChild(b);
-        SEL.cells[ch.id] = { el: b, cv: cvs, bd: bd };
+        SEL.cells[ch.id] = { el: b, ico: ico, bd: bd };
       })(CHARS[i]);
     }
     SEL.built = true;
@@ -15968,24 +16030,27 @@
     var id = isL ? S.L : S.R;
     var ch = charOf(id);
     var p = palOf(id);
-    var up = (S.L === S.R && !isL) ? MIRROR : uiPalOf(id);   // mirror match: right twin is silver
+    var mirror = (S.L === S.R && !isL);                      // mirror match: right twin is silver
+    var mp = mirror ? MIRROR : p;                            // the card's own colours (silver twin on mirror)
+    var up = mirror ? MIRROR : uiPalOf(id);
     var sideEl = document.getElementById(isL ? 'sideL' : 'sideR');
     var active = (SEL.side === (isL ? 0 : 1));
-    sideEl.style.setProperty('--rgb', p.rgb);
-    sideEl.style.setProperty('--main', p.main);
+    sideEl.style.setProperty('--rgb', mp.rgb);
+    sideEl.style.setProperty('--main', mp.main);
+    sideEl.style.setProperty('--bright', mp.bright);
+    sideEl.style.setProperty('--dark', mp.dark);
     sideEl.style.setProperty('--txt', up.bright);
     sideEl.style.setProperty('--sc', isL ? '#38bdf8' : '#fb7185');
     sideEl.style.setProperty('--srgb', isL ? '56,189,248' : '251,113,133');
     sideEl.classList.toggle('on', active);
     document.getElementById(isL ? 'nameL' : 'nameR').textContent = ch.en;
-    document.getElementById(isL ? 'barL' : 'barR').style.background = p.main;
-    document.getElementById(isL ? 'barL2' : 'barR2').style.background = p.main;
+    document.getElementById(isL ? 'barL2' : 'barR2').style.background = mp.main;
     var tag = document.getElementById(isL ? 'tagL' : 'tagR');
     tag.className = 'tag ' + (isL ? 'l' : 'r') + (active ? '' : ' ghost');
     var st = document.getElementById(isL ? 'stateL' : 'stateR');
     st.className = 'pstate ' + (active ? 'on' : 'off');
     st.innerHTML = active ? '<span class="dot"></span>PICKING' : 'TAP TO PICK';
-    ICONS.render(document.getElementById(isL ? 'orbL' : 'orbR'), id, 92, !isL && S.L === S.R);
+    paintIcon(document.getElementById(isL ? 'icoL' : 'icoR'), ch, true);
   }
 
   function paintSelect() {
@@ -16005,7 +16070,6 @@
       c.el.className = 'cell' + (isL ? ' onL' : (isR ? ' onR' : ''));
       c.bd.innerHTML = (isL ? '<span class="badge L">L</span>' : '') +
                        (isR ? '<span class="badge R">R</span>' : '');
-      ICONS.render(c.cv, ch.id, 42, false);
     }
     var si = document.getElementById('seedIn');
     if (si && document.activeElement !== si) si.value = S.seed;
@@ -16125,173 +16189,6 @@
     }, 40);
   }
 
-  /* ------------------------------------------------------------ v6 select icons
-     Every orb on the select screen is painted by the page's OWN arena
-     renderers — drawBodies (matteBody · thorn spikes · gambler gold ring ·
-     blackRim · face), drawRookTower, drawSaturnSphere and the real weapon
-     painters (paintExcaliburSword, paintGaeBolgSpear, paintMjolnirBase,
-     paintRogueDaggers, paintScythe, paintGreatsword, paintDnfRevolver,
-     paintChainScythe, drawMatadorFront, drawBoxerArms, drawClawArms,
-     drawBomberRemotes) — with the REAL palette (PAL), the REAL engine body
-     (E.create → E.wepParts → E.wepLen) and the REAL weapon geometry.
-     No character emoji anywhere.
-     ----
-     A portrait is drawn by temporarily re-binding the module's `ctx`, `AR`,
-     `unitPx`, `P` and `S.st` to the icon's own canvas / a cached mirror-match
-     engine state, then restoring them — the live arena state is untouched. */
-  var ICONS = (function () {
-    var cache = {};                 // id → cached engine state (mirror match)
-    var FIG = 0.295;                // ball radius as a share of the icon side
-    // per-fighter portrait pose: ws = the weapon pass scale relative to the
-    // ball (unitPx is multiplied by it so every painter draws the real weapon,
-    // only smaller), sr = how far the weapon is pulled back onto the ball
-    // centre along `ang` (× ball r), ang = the angle the weapon is held at.
-    // ws = 0 → the ball alone carries the fighter (SPEEDY · CLONE · THORN ·
-    // GAMBLER · ROOK · SATURN).
-    var POSE = {
-      sword:     { ws: 0.62, sr: 1.45, ang: -2.25 },
-      dagger:    { ws: 0.42, sr: 0.00, ang: -0.72 },
-      hammer:    { ws: 0.72, sr: 1.48, ang: -2.20 },
-      spear:     { ws: 0.27, sr: 0.00, ang: -2.05 },
-      speedy:    { ws: 0,    sr: 0,    ang: -0.72 },
-      clone:     { ws: 0,    sr: 0,    ang: 0 },
-      thorn:     { ws: 0,    sr: 0,    ang: 0 },
-      shooter:   { ws: 0.80, sr: 0.90, ang: -0.44 },
-      claw:      { ws: 0.85, sr: 0.55, ang: -0.55 },
-      vampire:   { ws: 0.55, sr: 1.20, ang: -2.20 },
-      berserker: { ws: 0.40, sr: 0.98, ang: -2.20 },
-      bomber:    { ws: 0.62, sr: 0.75, ang: -0.66 },
-      boxer:     { ws: 0.72, sr: 0.46, ang: -0.66 },
-      hook:      { ws: 0.55, sr: 1.15, ang: -0.72 },
-      gambler:   { ws: 0,    sr: 0,    ang: 0 },
-      matador:   { ws: 0.55, sr: 1.00, ang: -0.55 },
-      rook:      { ws: 0,    sr: 0,    ang: 0 },
-      saturn:    { ws: 0,    sr: 0,    ang: 0 }
-    };
-
-    function stateOf(id) {
-      var c = cache[id];
-      if (c) return c;
-      var st = E.create({ L: id, R: id, seed: 7 });
-      if (id === 'matador') {               // the muleta's Verlet nodes need a few steps
-        for (var i = 0; i < 26; i++) E.step(st, DT);
-      }
-      st.b[1].hp = 0;                       // side 1 is the invisible sparring dummy
-      c = cache[id] = { st: st };
-      return c;
-    }
-
-    function render(cvEl, id, cssSize, mirror) {
-      if (!cvEl || !cvEl.getContext) return;
-      var dpr = Math.min(3, window.devicePixelRatio || 1);
-      var px = Math.max(16, Math.round(cssSize * dpr));
-      if (cvEl.width !== px || cvEl.height !== px) { cvEl.width = px; cvEl.height = px; }
-      var g = cvEl.getContext('2d');
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.clearRect(0, 0, px, px);
-      g.save();
-
-      var ch = charOf(id);
-      var pal = mirror ? MIRROR : palOf(id);
-      var st = stateOf(id).st;
-      var b = st.b[0], o = st.b[1];
-      var pose = POSE[id] || POSE.sword;
-
-      // portrait body copy — the cached engine body is never mutated here
-      var pb = {};
-      for (var k in b) pb[k] = b[k];
-      pb.ch = {};
-      for (var k2 in ch) pb.ch[k2] = ch[k2];
-      pb.hits = 0;
-      pb.ultAct = 0;
-      pb.flash = 0;
-      pb.wep = { ang: pose.ang };
-      pb.ang = pose.ang;
-
-      // temporal bindings of the live arena
-      var sCtx = ctx, sARx = AR.x, sARy = AR.y, sARs = AR.s, sU = unitPx;
-      var sP0 = P[0], sP1 = P[1], sU0 = U[0], sU1 = U[1];
-      var sSt = S.st, sHit = S.hitrec;
-      var sBoxArm = S.boxArm, sBoxPunch = S.boxPunch, sClawArm = S.clawArm;
-      try {
-        ctx = g;
-        unitPx = (FIG * px) / pb.r;
-        AR.x = px / 2 - b.x * unitPx;
-        AR.y = px / 2 - b.y * unitPx;
-        AR.s = px * 4;
-        P[0] = pal; P[1] = pal; U[0] = pal; U[1] = pal;
-        S.st = st;
-        S.hitrec = [{ t: -9, nx: 1, ny: 0, mag: 0 }, { t: -9, nx: 1, ny: 0, mag: 0 }];
-
-        var x = wx(b.x), y = wy(b.y), r = pb.r * unitPx;
-
-        // 1 · the ball — the arena's own drawBodies pass (side 0 only)
-        if (id === 'saturn') {
-          // the real RING SHRED dust ring (drawSaturnRingUnder), pulled in from
-          // its 16.5u arena reach so it reads as the planet's ring at icon size
-          var oldRing = st.b[0].satRingR;
-          st.b[0].satRingR = pb.r * 1.62;
-          drawSaturnRingUnder();
-          st.b[0].satRingR = oldRing;
-        }
-        drawBodies();
-
-        // 2 · the weapon — the arena's own painters at the weapon's own scale
-        //     (unitPx × ws), pulled back so its middle sits on the ball centre
-        if (pose.ws > 0) {
-          pb.ch.growLen = 0;
-          var ang = pose.ang;
-          if (id === 'matador' && b.cape && b.cape.pts && b.cape.pts.length > 2) {
-            // the Verlet muleta already has its own direction — pull it back
-            // along that direction, not a guessed angle
-            var cp0 = b.cape.pts[0], cp1 = b.cape.pts[b.cape.pts.length - 1];
-            ang = Math.atan2(cp1.y - cp0.y, cp1.x - cp0.x);
-          }
-          var u2 = unitPx * pose.ws;
-          AR.x = px / 2 - b.x * u2 - Math.cos(ang) * pose.sr * r;
-          AR.y = px / 2 - b.y * u2 - Math.sin(ang) * pose.sr * r;
-          unitPx = u2;
-          if (id === 'sword') paintExcaliburSword(pb, mirror);
-          else if (id === 'spear') paintGaeBolgSpear(pb, mirror);
-          else if (id === 'hammer') paintMjolnirBase(pb, mirror);
-          else if (id === 'dagger') paintRogueDaggers(pb, mirror, false);
-          else if (id === 'vampire') paintScythe(pb, mirror, false);
-          else if (id === 'berserker') paintGreatsword(pb, mirror, false);
-          else if (id === 'shooter') paintDnfRevolver(pb, ang, mirror);
-          else if (id === 'hook') paintChainScythe(pb, mirror, false);
-          else if (id === 'boxer') {
-            // a resting guard: both gloves at the ready, no punch running
-            S.boxArm = [{ ang: ang, init: true }, { ang: ang, init: true }];
-            S.boxPunch = [{ t: -9, st: 0, a: 0, dur: 0.2, hand: 0, ev: 1 },
-                          { t: -9, st: 0, a: 0, dur: 0.2, hand: 0, ev: 1 }];
-            drawBoxerArms();
-          } else if (id === 'claw') {
-            S.clawArm = [{ ang: ang, aim: 0, t: 9, th: [9, 9], show: 1, swing: 0, hand: 0, pend: 0, pendT: 0 },
-                         { ang: ang, aim: 0, t: 9, th: [9, 9], show: 0, swing: 0, hand: 0, pend: 0, pendT: 0 }];
-            drawClawArms();
-          } else if (id === 'bomber') {
-            // aim the detonator hand: the dummy sits along the pose angle
-            o.x = b.x + Math.cos(ang) * 9; o.y = b.y + Math.sin(ang) * 9;
-            drawBomberRemotes();
-          } else if (id === 'matador') {
-            drawMatadorFront();
-          }
-        }
-      } catch (e) {
-        // a portrait must never break the screen — fall back to the bare ball
-        try { matteBody(wx(b.x), wy(b.y), pb.r * unitPx, pal); } catch (e2) {}
-      } finally {
-        ctx = sCtx; AR.x = sARx; AR.y = sARy; AR.s = sARs; unitPx = sU;
-        P[0] = sP0; P[1] = sP1; U[0] = sU0; U[1] = sU1;
-        S.st = sSt; S.hitrec = sHit;
-        S.boxArm = sBoxArm; S.boxPunch = sBoxPunch; S.clawArm = sClawArm;
-        g.restore();
-      }
-    }
-
-    return { render: render };
-  })();
-
   /* ------------------------------------------------------------------ boot */
   function boot() {
     var l = storeGet(KEY.L), r = storeGet(KEY.R);
@@ -16407,7 +16304,7 @@
 
   window.__arena = { S: S, E: E, startMatch: startMatch, layout: layout, pick: pick,
                      startBattle: startBattle, returnToSelect: returnToSelect,
-                     ICONS: ICONS, SEL: SEL, paintSelect: paintSelect,
+                     SEL: SEL, paintSelect: paintSelect,
                      update: update, draw: draw, AR: AR, CARD: CARD, DW: DW, DH: DH, YOFF: YOFF,
                      liveStat: liveStat,
                      banks: BANKS, hitSoundFor: hitSoundFor, sfxImpact: sfxImpact,
