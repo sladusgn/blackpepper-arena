@@ -1791,6 +1791,13 @@
     // fighter (`ringshred`) or on a CLONE cell (`chip` with w/c saturn)
     if (k === 'ringshred') return null;
     if (k === 'chip' && (e.w === 'saturn' || e.c === 'ringshred')) return null;
+    // 🪐 SATURN v15 (2026-12-26) — SINGULARITY's supernova blow (and a CLONE
+    // cell's `ult` landing) already rings `boom` in satNovaFx on the same frame.
+    // Without these two lines it fell through to WEAPON_SFX.saturn — the 10 s
+    // RING SHRED hum loop (saturn_ring) — which then rang orphaned as a one-shot
+    // for ten seconds after the cast. No one-shot clip for them.
+    if (k === 'ult' && c === 'saturn') return null;
+    if (k === 'chip' && c === 'ult' && e.w === 'saturn') return null;
     // 💣 the blast has its own voice on the detonate frame (`boom_bomber`, played
     // by that event). The aggregate blow the packs deal must not ring again on
     // top of it, so its hit has no clip of its own.
