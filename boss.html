@@ -1021,6 +1021,11 @@
     // supernova's shock rings, core flash and rim shards, see satNovaFx /
     // drawSatNovas). Page-side only.
     satTicks: [], satNovas: [], satRingSnd: [null, null], satPullSnd: [null, null],
+    // 🕷️ v21.1 — the spider's venom pool gurgle bed (boss_pool, 8.7 s): one
+    // HELD handle per `pool` event (sfxHold), so BACK / K.O. / a new match
+    // can fade it out at once (stopHeldSfx, startMatch) instead of letting
+    // the clip ring on for its whole 8.7 s after the fight is left
+    poolSnds: [],
     // ♜ ROOK — the dash WALL-IMPACT records (`rkWalls`: the contact shock
     // rings, flash bar and quake clock `rkQ`) and the CROSS SLAM records (all
     // page-side): the active four-arm ground waves (`rkSlams`), the dust
@@ -2038,6 +2043,39 @@
       // elementFadeOut clears el.loop on its first line, so a looping slot
       // stops repeating on this very call and is paused at the fade's end
       for (var i = 0; i < h.els.length; i++) elementFadeOut(h.els[i], h.vol, fade);
+    }
+  }
+
+  // 🕷️ v21.1 — the venom pool gurgle bed (boss_pool, 8.7 s) is the one HELD
+  // single-shot voice: every `pool` event stores its handle in S.poolSnds so
+  // the BACK button, the K.O. and a new match can fade it out the moment the
+  // fight ends (v21 played it fire-and-forget, so it rang on after leaving).
+  // Drop the handles that already ended on their own clock (their voice is
+  // swept by voiceExpire — never voiceFree it a second time here).
+  function poolSndsPrune() {
+    var arr = S.poolSnds;
+    if (!arr || !arr.length) return;
+    for (var i = arr.length - 1; i >= 0; i--) {
+      var h = arr[i], ended = !h || !!h.dead;
+      if (!ended && h.voice) {
+        // a Web Audio voice ends on its own clock (end: clip length); the
+        // slot is given back by voiceExpire on the next sweep, so only the
+        // handle is closed here
+        if (!AUD.ctx || !(h.voice.end > AUD.ctx.currentTime)) ended = true;
+      } else if (!ended && h.els) {
+        var live = false;
+        for (var k = 0; k < h.els.length; k++) {
+          var el = h.els[k];
+          if (el && !el.paused && !el.ended) { live = true; break; }
+        }
+        if (!live) ended = true;
+      } else if (!ended) {
+        ended = true;                    // an engine-less handle (AUD.on false): no audio to stop
+      }
+      if (ended) {
+        if (h) h.dead = true;
+        arr.splice(i, 1);
+      }
     }
   }
 
@@ -4664,7 +4702,18 @@
         playSfx('boss_brood', { x: e.x, y: e.y });      // 🕷️ egg-hatch crackle
         ring(e.x, e.y, '#B9A6E8', 3);
       } else if (e.k === 'pool') {
-        playSfx('boss_pool', { x: e.x, y: e.y });       // 🕷️ venom gurgle bed
+        // 🕷️ venom gurgle bed (boss_pool, 8.7 s) — HELD (v21.1): the handle is
+        // kept in S.poolSnds so stopHeldSfx fades it out on BACK / K.O. / reset
+        poolSndsPrune();
+        var poolH = sfxHold('boss_pool', 0, false);
+        if (poolH) {
+          S.poolSnds.push(poolH);
+          // keep the pool's world position in the sound log for the MP4 mixer
+          var poolRec = S.sounds[S.sounds.length - 1];
+          if (poolRec && poolRec.n === 'boss_pool' && e.x !== undefined && e.y !== undefined) {
+            poolRec.x = +e.x.toFixed(2); poolRec.y = +e.y.toFixed(2);
+          }
+        }
       } else if (e.k === 'televanish') {
         playSfx('boss_tele_up', { x: e.x, y: e.y });    // 🕷️ vanish poof (Fire Poof)
       } else if (e.k === 'teleland') {
@@ -4780,6 +4829,9 @@
       if (S.satRingSnd[ts0]) { sfxStop(S.satRingSnd[ts0], 0.02); S.satRingSnd[ts0] = null; }
       if (S.satPullSnd[ts0]) { sfxStop(S.satPullSnd[ts0], 0.02); S.satPullSnd[ts0] = null; }
     }
+    poolSndsPrune();                                          // 🕷️ v21.1 — no old venom pool bed survives a new match
+    for (var ps1 = 0; ps1 < S.poolSnds.length; ps1++) sfxStop(S.poolSnds[ps1], 0.02);
+    S.poolSnds.length = 0;
     S.boxPunch[0].t = S.boxPunch[1].t = -9;
     S.boxArm[0].init = S.boxArm[1].init = false; S.boxArm[0].ang = S.boxArm[1].ang = null;
     vampSndStop(0, 0.02); vampSndStop(1, 0.02);        // 🧛 no held clip survives a new match
@@ -4841,6 +4893,7 @@
       if (S.st.over) {
         S.phase = 'over';
         S.overAt = S.now;
+        stopHeldSfx(0.05);             // 🕷️ v21.1 — the venom pool bed (and any held clip) fades out on the KO frame
         if (!S.muted) { playSfx('win'); }
         S.flash = 1;
       }
@@ -17179,7 +17232,7 @@
     layoutT2 = setTimeout(layout, 260);
   }
 
-  // close every held/looping clip (bull, saturn hum, vampire charge/jet, rook slam)
+  // close every held/looping clip (bull, saturn hum, vampire charge/jet, rook slam, venom pool)
   // without touching the audio context itself (v5 iOS unlock stays intact)
   function stopHeldSfx(fade) {
     for (var i = 0; i < nSide(); i++) {
@@ -17189,6 +17242,11 @@
       if (S.satPullSnd[i]) { sfxStop(S.satPullSnd[i], fade); S.satPullSnd[i] = null; }
     }
     vampSndStop(0, fade); vampSndStop(1, fade);
+    // 🕷️ v21.1 — the venom pool gurgle bed (S.poolSnds, one handle per `pool`
+    // event) fades out on the same clock and the list is emptied
+    poolSndsPrune();
+    for (var pi = 0; pi < S.poolSnds.length; pi++) sfxStop(S.poolSnds[pi], fade);
+    S.poolSnds.length = 0;
   }
 
   // K.O. + 2 s (or the v10 back button) — back to the select screen
