@@ -4220,6 +4220,7 @@
         if (e.c === 'blood') bloodHitFx(e);
         else if (e.c === 'ringshred' || e.w === 'saturn') { /* 🪐 SATURN's ring tick: its cut mark comes from the `satring` event */ }
         else if (e.d > 0) chipFeel(e);
+        if (e.w === 'spider' && e.d > 0) bossBiteFx(e);   // 🕷️ bite on a cell
       } else if (e.k === 'reflect') {
         reflectStrike(e);
       } else if (e.k === 'drain') {
@@ -4746,6 +4747,7 @@
         if (e.k === 'rook') { if (e.d > 0) rookHitFeel(e); }
         else if (e.d > 0) hitFeel(e, false);
         if (e.k === 'clone') surgeBoost(e);
+        if (e.k === 'contact' && e.c === 'spider' && e.d > 0) bossBiteFx(e);   // 🕷️ fangs on the victim
       }
     }
     ev.length = 0;
@@ -7745,6 +7747,7 @@
     else if (st === 'ult') faceUlt(x, y, Rs);
     else if (vamp) faceVampire(x, y, Rs);
     else faceDef(x, y, Rs);
+    if (o && (o.boss || o.brood)) spiderFangs(x, y, Rs);   // 🕷️ venom fangs
     ctx.restore();
   }
 
@@ -17792,6 +17795,134 @@
     }
     ctx.restore();
   }
+  /* 🕷️ VENOM FANGS on the face (2026-12-27, user: 「거미 얼굴에 독니 추가.
+     심플하게」) — the face itself stays the shared simple one (two chill
+     eyes + `-` mouth); only two small white fangs hang under the mouth,
+     same ink pen as every face (white fill, black outline, no glow).
+     Drawn for the boss body and its brood alike, scaled by face radius. */
+  function spiderFangs(x, y, R) {
+    ctx.save();
+    ctx.lineJoin = 'round';
+    for (var sgn = -1; sgn <= 1; sgn += 2) {
+      var fx = x + sgn * 0.17 * R, fy = y + 0.30 * R;
+      ctx.beginPath();
+      ctx.moveTo(fx - 0.075 * R, fy);
+      ctx.quadraticCurveTo(fx - 0.055 * R, fy + 0.20 * R, fx + sgn * 0.02 * R, fy + 0.30 * R);
+      ctx.quadraticCurveTo(fx + 0.065 * R, fy + 0.18 * R, fx + 0.075 * R, fy);
+      ctx.closePath();
+      ctx.fillStyle = '#F4F6FF'; ctx.fill();
+      ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = Math.max(1.4, 0.035 * R); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  /* 🕷️ BITE FX (2026-12-27, user: 「물리는 애한테 이빨에 물리는 이펙트」,
+     v11: 「이빨이 위아래로 상대를 무는 모션」, v12: 「이빨이 위아래에서
+     닫혀야지 앙 무는 모션」) — v11 closed in 0.1 s from just outside
+     the body, so the open jaw never registered. Now the jaws start
+     WIDE open (tips ~2.4 body-radii above/below the victim), open a
+     touch wider in anticipation, then the upper teeth travel DOWN and
+     the lower teeth travel UP over ~0.16 s and interlock past the
+     centre — a clear 앙 chomp — hold shut, then fade by 0.75 s.
+     Screen-vertical regardless of where the boss is. The mark rides
+     the victim's live position, so the shove carries it.
+     Page-side only: reads the event, touches no engine value. */
+  var bossBites = [];
+  function bossBiteFx(e) {
+    var st = S.st;
+    if (!st || !st.boss) return;
+    bossBites.push({ v: e.v, x: e.x, y: e.y, t0: S.now,
+                     cell: e.k === 'chip' });
+    if (bossBites.length > 12) bossBites.shift();
+  }
+  function drawBossBites() {
+    var st = S.st;
+    for (var i = bossBites.length - 1; i >= 0; i--) {
+      var bt = bossBites[i], age = S.now - bt.t0;
+      if (age > 0.75) { bossBites.splice(i, 1); continue; }
+      var vic = (!bt.cell && st) ? st.b[bt.v] : null;
+      var cx = vic ? wx(vic.x) : wx(bt.x), cy = vic ? wy(vic.y) : wy(bt.y);
+      var vr = (vic ? vic.r : 4.6) * unitPx;
+      /* 앙 timeline — gap = tip-line distance from the victim centre:
+         0.00–0.07  jaws wide open, opening a touch wider (anticipation)
+         0.07–0.23  upper teeth dive DOWN, lower teeth rise UP, ease-in
+                    so the snap accelerates into the chomp
+         0.23–0.32  shut past centre (tips interlock), tiny settle back
+         0.32–0.55  hold shut on the victim
+         0.55–0.75  fade out, jaws easing back open a little          */
+      var gap, close = 0;
+      if (age < 0.07) {
+        gap = vr * (2.35 + 0.25 * (age / 0.07));
+      } else if (age < 0.23) {
+        var p = (age - 0.07) / 0.16;
+        close = p * p;                                // ease-in chomp
+        gap = vr * (2.60 - 2.52 * close);             // 2.60 → 0.08 vr
+      } else if (age < 0.32) {
+        close = 1;
+        gap = vr * (0.08 + 0.14 * ((age - 0.23) / 0.09));
+      } else if (age < 0.55) {
+        close = 1; gap = vr * 0.22;
+      } else {
+        close = 1;
+        gap = vr * (0.22 + 0.55 * ((age - 0.55) / 0.20));
+      }
+      var alpha = age < 0.55 ? 1 : 1 - (age - 0.55) / 0.20;
+      ctx.save();
+      ctx.globalAlpha *= Math.max(0, alpha);
+      ctx.translate(cx, cy);
+      ctx.lineJoin = 'round';
+      for (var sgn = -1; sgn <= 1; sgn += 2) {        // -1 upper, +1 lower
+        var tipY = sgn * gap;
+        var baseY = sgn * (gap + vr * 1.18);
+        // solid gum band behind the teeth, so each side reads as a jaw
+        ctx.beginPath();
+        ctx.moveTo(-vr * 1.28, baseY + sgn * vr * 0.42);
+        ctx.quadraticCurveTo(0, baseY + sgn * vr * 0.78, vr * 1.28, baseY + sgn * vr * 0.42);
+        ctx.quadraticCurveTo(0, baseY - sgn * vr * 0.30, -vr * 1.28, baseY + sgn * vr * 0.42);
+        ctx.closePath();
+        ctx.fillStyle = '#241B33'; ctx.fill();
+        ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = Math.max(2.6, vr * 0.07); ctx.stroke();
+        for (var ti = -1; ti <= 1; ti++) {
+          // lower teeth offset half a step so upper/lower interlock
+          var tx = ti * vr * 0.62 + (sgn > 0 ? vr * 0.31 : 0);
+          if (tx > vr * 1.05) tx = vr * 1.05;
+          var len = vr * (ti === 0 ? 1.18 : 0.98);    // centre fang longest
+          var ty = tipY + sgn * (vr * 1.18 - len);    // side tips sit higher
+          var hw = vr * 0.27;                          // fang half-width
+          ctx.beginPath();
+          ctx.moveTo(tx - hw, baseY + sgn * vr * 0.18);
+          ctx.quadraticCurveTo(tx - hw * 0.70, ty + sgn * len * 0.40,
+                               tx - ti * vr * 0.04, ty);
+          ctx.quadraticCurveTo(tx + hw * 0.70, ty + sgn * len * 0.40,
+                               tx + hw, baseY + sgn * vr * 0.18);
+          ctx.closePath();
+          ctx.fillStyle = '#F4F6FF'; ctx.fill();
+          ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = Math.max(2.6, vr * 0.065); ctx.stroke();
+          // puncture dot where the tip lands, once the jaw has shut
+          if (close > 0.9) {
+            ctx.beginPath();
+            ctx.arc(tx - ti * vr * 0.04, ty, vr * 0.11, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(225,29,72,.9)'; ctx.fill();
+          }
+        }
+      }
+      // impact ticks either side at the moment the jaws slam shut
+      if (age >= 0.23 && age < 0.40) {
+        var ip = 1 - (age - 0.23) / 0.17;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * ip).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(2.6, vr * 0.08); ctx.lineCap = 'round';
+        for (var sd = -1; sd <= 1; sd += 2) {
+          for (var li = -1; li <= 1; li++) {
+            var ly = li * vr * 0.55;
+            ctx.beginPath();
+            ctx.moveTo(sd * vr * 1.45, ly);
+            ctx.lineTo(sd * vr * (1.45 + 0.45 * ip), ly + li * vr * 0.22);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+  }
   function drawBossFloor() {           // pools + telegraphs, under the bodies
     var st = S.st;
     if (!st || !st.boss) return;
@@ -17909,6 +18040,7 @@
         ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
       }
     }
+    drawBossBites();   // 🕷️ fangs snapping shut on the bitten victim
     ctx.restore();
   }
   /* ---- 🕷️ RAID top HUD: full-width boss bar + party mini bars ------------ */
