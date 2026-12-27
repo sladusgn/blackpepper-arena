@@ -1312,12 +1312,34 @@
   // event, a bounce is just the room answering it, so a fighter pinned to a
   // wall at full speed can never bury a weapon blow (0.50 → 0.34 with the new
   // 2026-12-12 hit set, whose bodies are heavier on a phone speaker).
-  var VOL = { wall_bounce: 0.34, whoosh_berserker: 0.55, crack: 1.0, boom: 1.0, shot: 0.65,
+  var VOL = { wall_bounce: 0.34, whoosh_berserker: 0.65, crack: 1.0, boom: 1.0, shot: 0.65,
+              // ⚖️ 2026-12-28 v22.5 — BASIC-ATTACK VOL FLATTENING (18 fighters; files
+              // untouched, VOL only). 김연후 님: 「복서랑 버서커가 평타 데시벨이 좀
+              // 낮나」 · 「창이랑 가시는 왤케 크지?」 · 「음역대가 높아서 더 크게
+              // 들리나 해머는 그렇게 안큰느낌인데」. Each basic-attack clip was
+              // measured with BS.1770 K-weighting (48 kHz): effective loudness
+              // S = mean of (K-weighted RMS whole clip, K-weighted RMS first
+              // 0.12 s) + 20log10(VOL). Every one-shot hit lands at S = -16.0 dB
+              // and every swing air-cut (whoosh_*) at S = -19.0 dB (an air-cut
+              // stays 3 dB under a blow). Peak ceiling: one play never passes
+              // -0.5 dBFS (raw peak + 20log10(VOL)). The boxer jab/uppercut and
+              // berserker (raw peak -1.2 dBFS) sit on that ceiling, so the loud
+              // cluster (thorn, spear, shooter, claw, matador, gambler chip)
+              // came down to meet them; hammer/vampire/speedy/clone/rook rose.
+              // Full before/after table: work/v22.5-sfx-flatten/REPORT.md.
+              // one-shot basic-hit voices (v22.5 flatten, target S = -16.0)
+              hit_sword: 0.92, hit_dagger: 1.00, hit_hammer: 1.15, hit_spear: 0.86,
+              hit_speedy: 1.18, hit_clone: 1.14, hit_thorn: 0.75, hit_shooter: 0.80,
+              hit_claw: 0.85, hit_vampire: 1.24, hit_berserker: 1.05,
+              hit_boxer_jab: 1.08, hit_boxer_upper: 1.08,
+              // swing air-cuts (v22.5 flatten, target S = -19.0)
+              whoosh_hammer: 1.32,
               // ⛓️ the three HOOK takes are peak-matched by gain only (the brief:
               // no processing, just level): their own peaks are -4.1 / -2.0 /
               // -1.9 dBFS, so 1.35 / 1.1 / 1.1 puts them at a hit's level without
               // pushing a transient over full scale
-              hit_hook: 1.35, ult_hook_throw: 1.10, ult_hook_slam: 1.10,
+              // 2026-12-28 v22.5: hit_hook 1.35 → 1.43 (S -16.5 → -16.0)
+              hit_hook: 1.43, ult_hook_throw: 1.10, ult_hook_slam: 1.10,
               // ⛓️ v4 — the swing is the chain take at a SWING's level: the take's
               // own peak is -1.4 dBFS / -19.6 dB RMS (a dense, heavy rattle cut
               // for a throw), so 0.65 puts it right where the old air-cut sat
@@ -1325,7 +1347,9 @@
               // like a hit. The ult's chain take (chain_cand_1, peak -5.5 dBFS /
               // -26.1 dB RMS) is lifted by the same rule every hit follows: gain
               // only, so its peak lands at -1.2 dBFS — 1.65x.
-              ult_hook_chain: 1.65, whoosh_hook: 0.65,
+              // 2026-12-28 v22.5: whoosh_hook 0.65 → 1.59 (chain swing was buried
+              // at S -26.8; swing tier S -19.0, peak -0.8 dBFS)
+              ult_hook_chain: 1.65, whoosh_hook: 1.59,
               // 💣 the stick sits under a weapon blow (it is an attachment, not a
               // strike); the blast is the loudest thing the bomber has and needs
               // nothing on top of its -13 dB RMS; the CLICK is the quiet one —
@@ -1334,7 +1358,9 @@
               // blast. The iPhone's <audio> path clamps volume at 1.0, so there
               // the click plays at its own level and is still the only thing
               // between the pack and the boom.
-              stick_bomber: 0.78, click_bomber: 2.0, boom_bomber: 1.0,
+              // 2026-12-28 v22.5: stick_bomber 0.78 → 1.05 (S -19.3 → -16.7, at
+              // the -0.5 dBFS peak ceiling: raw peak -1.0 dBFS)
+              stick_bomber: 1.05, click_bomber: 2.0, boom_bomber: 1.0,
               // 🥊 the three boxer takes are peak-normalised like every other
               // hit (≈ -19 dB RMS), so they play at their own level (1.0);
               // the 2 s weave whoosh is kept just under the punches
@@ -1359,7 +1385,9 @@
               // effective RMS was -28.5 dB, under dice_mid and jackpot. VOL 0.70
               // → 1.50 puts effective RMS at -21.9 dB (matches jackpot -22.0 dB).
               // iPhone element path clamps volume at 1.0 (there: 0.70 → 1.0, +3.1 dB).
-              gambler_chip: 0.35, gambler_chip_hit: 0.75, gambler_roll: 1.50,
+              // 2026-12-28 v22.5: gambler_chip_hit 0.75 → 0.49 (the densest hit,
+              // S -12.2 → -15.9); gambler_chip tick (throw/bounce) stays 0.35
+              gambler_chip: 0.35, gambler_chip_hit: 0.49, gambler_roll: 1.50,
               gambler_dice1: 1.0, gambler_dice_mid: 1.15, gambler_jackpot: 1.5,
               // 🐂 the muleta's whip crack is peak-matched like a hit (its raw
               // take came in at -2.7 dBFS and the mono encode rides up to full
@@ -1372,7 +1400,9 @@
               // Audio gain is unity 1.0: the looping take never clips on the
               // webaudio path, and the element path (clamped at 1.0) plays the
               // same level
-              matador_cape: 0.90, matador_bull: 1.0,
+              // 2026-12-28 v22.5: matador_cape 0.90 → 0.74 (S -14.4 → -16.1, peak
+              // also off the edge: -0.6 → -2.3 dBFS)
+              matador_cape: 0.74, matador_bull: 1.0,
               // ♜ the three rook takes, peak-matched by gain only (no
               // processing): the wall smash's raw preview peaks at +2.5 dBFS
               // (0.75 puts it at full scale), the hit sits at -4.2 dBFS (1.15
@@ -1381,7 +1411,11 @@
               // ♜ rook_crossslam is raw and hot (max 0.0 dBFS / mean -3.0 dB):
               // 0.75 is a playback gain only (the file is untouched), putting
               // its peak at -2.5 dBFS beside rook_wall
-              rook_wall: 0.75, rook_hit: 1.15, rook_crossslam: 0.75,
+              // 2026-12-28 v22.5: rook_hit 1.15 → 1.60 (the low-freq body hit was
+              // the quietest at S -21.4 → -18.5, peak -0.7 dBFS) and rook_wall
+              // 0.75 → 0.70 (its +2.5 dBFS raw peak sat at 0.0 dBFS at 0.75 — now
+              // -0.6 dBFS; S -16.8 → -17.4)
+              rook_wall: 0.70, rook_hit: 1.60, rook_crossslam: 0.75,
               // 🪐 the two saturn takes are quiet raw previews — gain only, the
               // files are untouched: the hum loop's mean is -25.3 dB / peak -8.4
               // dBFS, so 1.5 lands its peak at -4.9 dBFS (a soft bed under the

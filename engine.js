@@ -285,7 +285,7 @@
     // ULT — SPINNING SLASH: the body becomes a twin-blade vortex (spin x3.4)
     // and dashes at the opponent, biting on its own fast ultimate cooldown for
     // the whole cast instead of one decisive blow.
-    { id: 'dagger', en: 'DAGGERS', ko: '쌍단검', icon: '🗡️', r: 4.5, speed: 58, pw: 1.5151,
+    { id: 'dagger', en: 'DAGGERS', ko: '쌍단검', icon: '🗡️', r: 4.5, speed: 58, pw: 1.5030,
       blades: 2, omega: 10.5, len: 6.2, dmg: 2.20, cd: 0.11, knock: 3.2,
       // 2026-12-13 SPIN-GROWTH pass (the user's ask, "때릴수록 ... 칼 회전 속도
       // 자체도 같이 빨라지게"), kept in the 2026-12-14 moon build: growSpin /
@@ -415,7 +415,7 @@
     // 2026122601 (see work/balance-17-patch/REPORT.md).
     { id: 'speedy', en: 'SPEEDY', ko: '가속', icon: '⚡', r: 4.0, speed: 66, pw: 0.4928,
       bounceGain: 1.0222, boostMax: 2.6, boostK: 3.2,
-      contactDmg: 3.0, contactCd: 0.34,
+      contactDmg: 2.9, contactCd: 0.34,
       ultName: 'OVERDRIVE', ultKind: 'contact', ultSpeed: 1.85, ultN: 7,
       ultDur: 1.30, ultDmg: 2.90, ultCd: 0.11 },
 
@@ -652,7 +652,7 @@
     // 49.8 %, pooled 50.0 %, every character 46.8-53.0 %. Timeouts 0 % in
     // every pairing but the thorn mirror (57.5 % of those, which is the shipped
     // build's own long mirror — 54-59 % before this patch — and unchanged).
-    { id: 'vampire', en: 'VAMPIRE', ko: '흡혈', icon: '🧛', r: 4.6, speed: 59, pw: 1.0000,
+    { id: 'vampire', en: 'VAMPIRE', ko: '흡혈', icon: '🧛', r: 4.6, speed: 59, pw: 0.9900,
       omega: 0, len: 12.0, dmg: 6.20, cd: 2.15, knock: 7,
       swingWind: 0.13, swingDur: 0.20, swingArc: 3.80, swingReach: 1.20,
       swingRest: 1.25,
@@ -1036,7 +1036,7 @@
     // (26 pairs x 6 seeds x 3 bases) 0.67 reads 53.4 % and 0.66 reads 49.8 %
     // (bases 49.4-51.3 %); the full 1,248-game walk at 0.66 (12 seeds x 4
     // bases) reads 49.0 % (bases 47.4-50.6 %). 0.66 is the shipped value.
-    { id: 'hook', en: 'HOOK', ko: '사슬낫', icon: '⛓️', r: 4.6, speed: 58, pw: 0.4520,
+    { id: 'hook', en: 'HOOK', ko: '사슬낫', icon: '⛓️', r: 4.6, speed: 58, pw: 0.4580,
       len: 14.6, dmg: 4.60, cd: 0.40, knock: 9,
       // --- 2026-12-18 v3 (the FULL TURN and the GROWING CHAIN). The user:
       // 「그리고 평타 휘두르는 각도도 360도로 해줘」 — `swingArc` 2.70 -> a whole
@@ -1446,7 +1446,7 @@
     // patches) and 46.64 % on the fresh block 2026122601 (see
     // work/balance-17-patch/REPORT.md).
     { id: 'rook', en: 'ROOK', ko: '체스 룩', icon: '♜', r: 4.6, speed: 56, pw: 0.9500,
-      dashCd: 1.60, dashDmg: 14.25, dashKnock: 16, dashAlign: 0.5,
+      dashCd: 1.60, dashDmg: 14.35, dashKnock: 16, dashAlign: 0.5,
       dashV0: 1.20, dashVmax: 4.5, dashPow: 2.0, dashWind: 0, dashRecover: 0.18,
       growLen: 0, growDmg: 0.015,
       ultName: 'CROSS SLAM', ultKind: 'crossslam',
