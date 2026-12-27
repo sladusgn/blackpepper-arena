@@ -7545,27 +7545,32 @@
 
   // 피격 — `x x` and a black open oval mouth with the tongue lolling out of its
   // right corner and down past the lip: the sheet's top fourth cell.
-  function faceHit(x, y, R) {
+  function faceHit(x, y, R, noTongue) {
     var d = 0.140 * R;
     xEye(R, x - 0.290 * R, y - 0.155 * R, d, 0.088 * R);
     xEye(R, x + 0.290 * R, y - 0.155 * R, d, 0.088 * R);
     var my = y + 0.230 * R;
     bF(R, function () { ctx.ellipse(x - 0.030 * R, my, 0.290 * R, 0.128 * R, 0, 0, Math.PI * 2); });
-    // the tongue: white, ringed by the same pen, one crease down its middle
-    var tX = x + 0.075 * R, tY = my + 0.070 * R;
-    var tong = function () {
-      ctx.moveTo(tX - 0.078 * R, tY - 0.010 * R);
-      ctx.quadraticCurveTo(tX - 0.090 * R, tY + 0.180 * R, tX - 0.030 * R, tY + 0.228 * R);
-      ctx.quadraticCurveTo(tX + 0.032 * R, tY + 0.278 * R, tX + 0.102 * R, tY + 0.238 * R);
-      ctx.quadraticCurveTo(tX + 0.158 * R, tY + 0.198 * R, tX + 0.152 * R, tY + 0.085 * R);
-      ctx.lineTo(tX + 0.146 * R, tY - 0.010 * R);
-      ctx.closePath();
-    };
-    wF(R, tong, 0.030 * R);
-    bS(R, function () {
-      ctx.moveTo(tX + 0.058 * R, tY + 0.010 * R);
-      ctx.quadraticCurveTo(tX + 0.045 * R, tY + 0.120 * R, tX + 0.022 * R, tY + 0.200 * R);
-    }, 0.026 * R);
+    // 🕷️ v21.3 — the spider boss and its brood drop the tongue on the hit face:
+    // beside the two white fangs (spiderFangs) the white tongue read as a
+    // THIRD tooth, so they alone skip it and show exactly two teeth.
+    if (!noTongue) {
+      // the tongue: white, ringed by the same pen, one crease down its middle
+      var tX = x + 0.075 * R, tY = my + 0.070 * R;
+      var tong = function () {
+        ctx.moveTo(tX - 0.078 * R, tY - 0.010 * R);
+        ctx.quadraticCurveTo(tX - 0.090 * R, tY + 0.180 * R, tX - 0.030 * R, tY + 0.228 * R);
+        ctx.quadraticCurveTo(tX + 0.032 * R, tY + 0.278 * R, tX + 0.102 * R, tY + 0.238 * R);
+        ctx.quadraticCurveTo(tX + 0.158 * R, tY + 0.198 * R, tX + 0.152 * R, tY + 0.085 * R);
+        ctx.lineTo(tX + 0.146 * R, tY - 0.010 * R);
+        ctx.closePath();
+      };
+      wF(R, tong, 0.030 * R);
+      bS(R, function () {
+        ctx.moveTo(tX + 0.058 * R, tY + 0.010 * R);
+        ctx.quadraticCurveTo(tX + 0.045 * R, tY + 0.120 * R, tX + 0.022 * R, tY + 0.200 * R);
+      }, 0.026 * R);
+    }
   }
 
   // 어지러움 — `@ @` and `﹏`: hit so hard the eyes are spinning coils and the
@@ -7743,7 +7748,7 @@
     if (st === 'ko') faceKO(x, y, Rs);
     else if (bserkAwake) faceBerserkAwake(x, y, Rs);
     else if (st === 'dizzy') faceDizzy(x, y, Rs);
-    else if (st === 'hit') faceHit(x, y, Rs);
+    else if (st === 'hit') faceHit(x, y, Rs, o && (o.boss || o.brood));
     else if (st === 'ult') faceUlt(x, y, Rs);
     else if (vamp) faceVampire(x, y, Rs);
     else faceDef(x, y, Rs);
