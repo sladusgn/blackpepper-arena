@@ -1,18 +1,18 @@
-# 📦 Blackpepper Arena — 오프라인 PWA 패키지 (v22.2 · 2026-12-27)
+# 📦 Blackpepper Arena — 오프라인 PWA 패키지 (v22.3 · 2026-12-27)
 
-네모 아레나 공 배틀 최신 빌드(v22.2)를 **인터넷 없이 아이폰 홈 화면 앱처럼** 실행할 수 있게 묶은 패키지입니다.
+네모 아레나 공 배틀 최신 빌드(v22.3)를 **인터넷 없이 아이폰 홈 화면 앱처럼** 실행할 수 있게 묶은 패키지입니다.
 `index.html`·`boss.html`·`battle-royale.html`은 같은 앱의 진입 모드만 다른 페이지이고, 게임 로직은 전부 `engine.js`에 있습니다.
 
-## 포함 내역 (v22.2)
+## 포함 내역 (v22.3)
 
 | 항목 | 내용 |
 |---|---|
 | 게임 본체 | `index.html` = `boss.html` (모드 선택에서 RAID 활성, 기본 선택 RAID) · `battle-royale.html` (기본 선택 FREE-FOR-ALL) · `engine.js` (SPIDER·PYRAMID BOSS RAID + PYRAMID v11 정삼각형 히트박스·ROOK 돌진 수정, md5 `cfb7929d…`) |
 | 모드 | 1v1(18캐릭터) · 2v2 TEAM · FREE-FOR-ALL 4P/6P · **RAID (3 fighters vs SPIDER BOSS / PYRAMID BOSS — BOSS 슬롯 탭으로 전환)** |
 | 튜닝 | `sim.json` (FFA HP 150 / RAID party HP 100 / bossCfg / pyramidCfg — 없으면 페이지 내장값 사용) |
-| 사운드 | mp3 73개 (기존 58 + 거미 보스 7: `boss_intro` `boss_bite` `boss_web_shot` `boss_web_bind` `boss_brood` `boss_pool` `boss_tele_up` + 피라미드 보스 8: `pyr_intro` `pyr_sweep` `pyr_gaze` `pyr_barrage` `pyr_pillar` `pyr_ring` `pyr_seal` `pyr_death`) |
+| 사운드 | mp3 73개 — v22.3: KO 승리음 `win.mp3`를 3연타 복싱벨(CC0, 0.28초 간격, 1.11초)로 교체 (기존 58 + 거미 보스 7: `boss_intro` `boss_bite` `boss_web_shot` `boss_web_bind` `boss_brood` `boss_pool` `boss_tele_up` + 피라미드 보스 8: `pyr_intro` `pyr_sweep` `pyr_gaze` `pyr_barrage` `pyr_pillar` `pyr_ring` `pyr_seal` `pyr_death`) |
 | 앱 아이콘 | `icons/apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` |
-| PWA | `manifest.json`, `sw.js` — 첫 실행 때 **83개 항목**(`./` + 파일 82개: html 3·js·sim.json·manifest·아이콘 3개·mp3 73개) 전부 캐시 (캐시 `arena-pwa-v22.2-20261227`) |
+| PWA | `manifest.json`, `sw.js` — 첫 실행 때 **83개 항목**(`./` + 파일 82개: html 3·js·sim.json·manifest·아이콘 3개·mp3 73개) 전부 캐시 (캐시 `arena-pwa-v22.3-20261227`) |
 
 ## 배포 — 무료 HTTPS, 1분 (Cloudflare Pages 드래그 앤 드롭)
 
@@ -48,13 +48,13 @@ Service Worker는 **HTTPS에서만** 동작합니다. 아래 둘 다 무료 + �
 
 ```
 arena-battle-pwa/
-├── index.html          ← 게임 (v22.2 RAID 활성, boss.html과 동일)
+├── index.html          ← 게임 (v22.3, boss.html과 동일)
 ├── boss.html           ← RAID 기본 진입 페이지 (녹화/직접 링크용)
 ├── battle-royale.html  ← FREE-FOR-ALL 기본 진입 페이지 (녹화/직접 링크용)
 ├── engine.js           ← 게임 엔진 (v22.2)
 ├── sim.json            ← 모드 튜닝 (FFA / RAID bossCfg · pyramidCfg)
 ├── manifest.json
-├── sw.js               ← 오프라인 캐시 (83개 항목, arena-pwa-v22.2-20261227)
+├── sw.js               ← 오프라인 캐시 (83개 항목, arena-pwa-v22.3-20261227)
 ├── README.md
 ├── icons/
 │   ├── apple-touch-icon.png  (180×180)
