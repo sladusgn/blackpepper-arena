@@ -8989,7 +8989,7 @@
     sweepTick: 0.07,   // v4 (호두 #94): multi-hit — re-bills every 0.07 s in the beam; phase 2 stays ONE beam
     // 2 GAZE — aimed laser at the healthiest party member (the basic attack)
     gazeFirst: 1.0, gazeCd: 4.2, gazeCd2: 3.6, gazeTele: 0.55,
-    gazeDur: 0.35, gazeDmg: 11.04, gazeKnock: 45, gazeHalfW: 0.55,    // 실차감 7
+    gazeDur: 0.35, gazeDmg: 11.04, gazeKnock: 0, gazeHalfW: 0.55,    // 실차감 7
     // 3 PRISM BARRAGE — light orbs, wall-reflecting twice
     barFirst: 6, barCd: 7, barCd2: 6, barTele: 0.45,
     barN: 5, barN2: 7, barSpeed: 42, barR: 1.6, barLife: 3.5,

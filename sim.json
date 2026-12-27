@@ -90,7 +90,7 @@
       "gazeTele": 0.55,
       "gazeDur": 0.35,
       "gazeDmg": 11.04,
-      "gazeKnock": 45,
+      "gazeKnock": 0,
       "gazeHalfW": 0.55,
       "barFirst": 6,
       "barCd": 7,
