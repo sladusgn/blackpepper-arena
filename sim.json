@@ -1,0 +1,68 @@
+{
+  "comment": "Blackpepper Arena mode tuning. FFA: 4/6 players, HP 150, dmgMul 1.0. RAID: party HP 100, dmgMul 1.0, SPIDER bossCfg overrides engine BOSS_CFG defaults (boss.html fetches this file; baked fallback in page). Tune here, not in the engine.",
+  "freeForAll": {
+    "players": [
+      4,
+      6
+    ],
+    "hp": 150,
+    "watermark": "blackpepper",
+    "dmgMulByPlayers": {
+      "4": 1.0,
+      "6": 1.0
+    },
+    "excludedFighters": [],
+    "cloneNote": "clone stays selectable in FREE-FOR-ALL with no FFA-only compensation (호두 셋톡 #25, user decision 2026-12-26)."
+  },
+  "boss": {
+    "dmgMul": 1.0,
+    "partyHp": 100,
+    "bossCfg": {
+      "hp": 320,
+      "biteDmg": 6.8,
+      "broodBite": 3.1,
+      "webFirst": 0.8,
+      "webCd": 5.5,
+      "webCd2": 4.5,
+      "webTele": 0.45,
+      "webDur": 1.8,
+      "webVuln": 1.25,
+      "webSpeed": 88,
+      "webProjR": 2.3,
+      "webLife": 1.5,
+      "broodFirst": 2.5,
+      "broodCd": 10.5,
+      "broodCd2": 8.5,
+      "broodN": 3,
+      "broodN2": 4,
+      "broodCap": 6,
+      "broodHp": 25,
+      "broodTele": 0.5,
+      "poolFirst": 4.5,
+      "poolCd": 8.5,
+      "poolCd2": 7,
+      "poolTele": 0.6,
+      "poolR": 21,
+      "poolDur": 5,
+      "poolDps": 4.0,
+      "poolDps2": 5.5,
+      "poolMax": 3,
+      "teleFirst": 6.5,
+      "teleCd": 11.5,
+      "teleCd2": 9,
+      "teleVanish": 0.4,
+      "teleLand": 0.7,
+      "teleR": 13.6,
+      "teleDmg": 12.5,
+      "teleKnock": 120,
+      "teleStun": 0.5,
+      "phaseAt": 0.5,
+      "phaseR": 15.7,
+      "phaseDmg": 12,
+      "phaseKnock": 80,
+      "speed2": 38,
+      "biteMul2": 1.25,
+      "hitCap": 7
+    }
+  }
+}

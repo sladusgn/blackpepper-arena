@@ -404,6 +404,10 @@
   #seg2 .segbtn.on.b{background:#14171F;color:#F1F5FF;border-color:#C9D3E6;box-shadow:0 2px 0 #070b14;}
   #seg2 .segbtn.on.s{background:#D7DEEB;color:#111827;border-color:#070b14;box-shadow:0 2px 0 #070b14;}
   /* ================= FREE-FOR-ALL (v18) — v16 grammar, N slots ================= */
+  #matchM .slot.boss{border-color:#7159A8;background-color:#1c1430;
+    background-image:linear-gradient(180deg,rgba(113,89,168,.30) 0%,rgba(113,89,168,.30) 46%,rgba(113,89,168,.10) 46%,rgba(113,89,168,.10) 100%);}
+  #matchM .slot.boss .cname{color:#B9A6E8;}
+  #matchM .slot.boss .cbar2{background:#7159A8;}
   #matchM{display:none;position:relative;flex:none;height:212px;margin-top:8px;align-items:stretch;gap:5px;}
   body.vm #matchM{display:flex;}
   body.vm #match{display:none;}
@@ -505,8 +509,8 @@
           <span class="mstname"><b class="mstcode long">FREE-FOR-ALL</b></span>
           <span class="mstdesc">4 or 6 fighters, last standing</span>
         </button>
-        <button class="mstile soon" data-mode="raid" type="button" disabled aria-disabled="true" style="--accent:#ff5a3c;--rgb:255,90,60">
-          <i class="msstate soonr">COMING SOON</i>
+        <button class="mstile" data-mode="raid" type="button" style="--accent:#7159A8;--rgb:113,89,168">
+          <i class="msstate phase" id="stRaid">NEW · BOSS</i>
           <span class="msart msart-raid" style="--art-a:#3a1e18;--art-b:#1a0f0c" aria-hidden="true"><svg class="msa" viewBox="0 0 124 124" aria-hidden="true" focusable="false"><defs><radialGradient id="mg-r-1" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#7AB2F8"/><stop offset=".52" stop-color="#5695E1"/><stop offset="1" stop-color="#2E4F78"/></radialGradient><radialGradient id="mg-r-2" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#F8C84A"/><stop offset=".52" stop-color="#E2AC20"/><stop offset="1" stop-color="#785C11"/></radialGradient><radialGradient id="mg-r-3" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#B471F5"/><stop offset=".52" stop-color="#974DDE"/><stop offset="1" stop-color="#512977"/></radialGradient><radialGradient id="mg-r-b" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#FF7A3D"/><stop offset=".52" stop-color="#F04414"/><stop offset="1" stop-color="#6E1A05"/></radialGradient></defs><g transform="translate(20 22) scale(12.5)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-r-1)" stroke="#070b14" stroke-width="0.150"/><circle r=".845" fill="none" stroke="rgba(255,255,255,.30)" stroke-width=".05"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(40 62) scale(13.5)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-r-2)" stroke="#070b14" stroke-width="0.150"/><circle r=".845" fill="none" stroke="rgba(255,255,255,.30)" stroke-width=".05"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(20 100) scale(12.5)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-r-3)" stroke="#070b14" stroke-width="0.150"/><circle r=".845" fill="none" stroke="rgba(255,255,255,.30)" stroke-width=".05"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><g transform="translate(-0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><g transform="translate(0.3390 -0.1785) scale(0.2925 0.2281)"><path d="M -1 .02 Q -.98 .74 -.38 .94 Q 0 1.06 .38 .94 Q .98 .74 1 .02 Q 0 -.06 -1 .02 Z" fill="#0a0c10" stroke="#0a0c10" stroke-width=".10"/><path d="M -.84 .20 Q 0 .44 .84 .20 Q .52 .82 0 .80 Q -.52 .82 -.84 .20 Z" fill="#ffffff"/><path d="M -.38 .02 L .38 .02 Q .30 .34 .13 .44 Q .02 .50 -.13 .44 Q -.30 .34 -.38 .02 Z" fill="#0a0c10"/></g><path d="M -0.0496 0.2925 L 0.0496 0.2925" stroke="#0a0c10" stroke-width="0.0602" stroke-linecap="round"/></g><g transform="translate(88 62) scale(27)"><ellipse cx="0" cy="1.06" rx=".74" ry=".15" fill="#04060a" opacity=".55"/><circle r="0.925" fill="url(#mg-r-b)" stroke="#070b14" stroke-width="0.150"/><circle r=".845" fill="none" stroke="rgba(255,255,255,.30)" stroke-width=".05"/><path d="M -.600 -.270 A .660 .660 0 0 1 -.135 -.646" fill="none" stroke="#ffffff" stroke-width=".105" stroke-linecap="round" opacity=".42"/><path d="M 0.470 -0.780 Q 0.470 -0.580 0.670 -0.580 Q 0.470 -0.580 0.470 -0.380 Q 0.470 -0.580 0.270 -0.580 Q 0.470 -0.580 0.470 -0.780 Z" fill="#ffffff" opacity="0.95"/><path d="M 0.700 -0.380 Q 0.700 -0.280 0.800 -0.280 Q 0.700 -0.280 0.700 -0.180 Q 0.700 -0.280 0.600 -0.280 Q 0.700 -0.280 0.700 -0.380 Z" fill="#ffffff" opacity="0.80"/><path d="M -0.4382 -0.3643 L -0.1668 -0.0929" stroke="#0a0c10" stroke-width="0.0845" stroke-linecap="round"/><path d="M 0.4382 -0.3643 L 0.1668 -0.0929" stroke="#0a0c10" stroke-width="0.0845" stroke-linecap="round"/><path d="M -0.2165 0.4013 Q 0 -0.1056 0.2165 0.4013" fill="none" stroke="#0a0c10" stroke-width="0.0739" stroke-linecap="round"/></g></svg></span>
           <span class="mstname"><b class="mstcode">RAID</b><i class="mstag crimson">BOSS</i></span>
           <span class="mstdesc">3 fighters vs 1 giant boss</span>
@@ -711,7 +715,9 @@
     rook:    { main:'#383E94', bright:'#6B78E8', dark:'#1A1D52', rgb:'56,62,148' },     // 로열 인디고 (매트) · 17번째
     // 🪐 SATURN — 웜 샌드 베이지 (2026-12-25): SPEAR의 채도 높은 로열 골드
     // (#E2AC20)·GAMBLER의 딥 앰버(#D97706)와 겹치지 않는, 탈색된 따뜻한 모래빛
-    saturn:  { main:'#D9B074', bright:'#F6DCA8', dark:'#7A5220', rgb:'217,176,116' }     // 웜 샌드 베이지 (매트) · 18번째
+    saturn:  { main:'#D9B074', bright:'#F6DCA8', dark:'#7A5220', rgb:'217,176,116' },    // 웜 샌드 베이지 (매트) · 18번째
+    // 🕷️ SPIDER BOSS (RAID 전용, 로스터 아님) — 검보라: main #3A2B57 / bright #7159A8 / dark #150E28
+    spider:  { main:'#3A2B57', bright:'#7159A8', dark:'#150E28', rgb:'58,43,87' }
   };
   var MIRROR = { main:'#E4EBF7', bright:'#FFFFFF', dark:'#48536C', rgb:'228,235,247',
                  hair:'rgba(56,66,88,.62)' };
@@ -763,7 +769,8 @@
     rook:    { a:'#C8CFF5', b:'#6B78E8', c:'#1A1D52', hot:'#FFFFFF', rgb:'200,207,245' },
     // 🪐 GRAVITY PULL — the ring's own sand-gold light: pale sand a, deep gold b,
     // the umber c and a white-warm hot
-    saturn:  { a:'#F8E0A6', b:'#D9A441', c:'#7A5220', hot:'#FFF8E6', rgb:'248,224,166' }
+    saturn:  { a:'#F8E0A6', b:'#D9A441', c:'#7A5220', hot:'#FFF8E6', rgb:'248,224,166' },
+    spider: { a:'#B9A6E8', b:'#7159A8', c:'#150E28', hot:'#F3EFFF', rgb:'185,166,232' }
   };
   var P = [PAL.sword, PAL.speedy, PAL.sword, PAL.speedy];  // palettes of the current match (2v2: [0..3] = team palettes)
   // Phase 1 — 2v2 TEAM palette: BLACK (idx 0,1) and SILVER (idx 2,3). BLACK's
@@ -785,7 +792,8 @@
     rook: { main:'#6B78E8', bright:'#C8CFF5', dark:'#1A1D52', rgb:'107,120,232' },
     // 🪐 SATURN — the sand body (#D9B074) is a hair dim for 34px names on the dark
     // page, so the HUD wears a brighter sand (#F2D59B) and the cream point light
-    saturn: { main:'#F2D59B', bright:'#FCEBC8', dark:'#7A5220', rgb:'242,213,155' }
+    saturn: { main:'#F2D59B', bright:'#FCEBC8', dark:'#7A5220', rgb:'242,213,155' },
+    spider: { main:'#8B74C9', bright:'#B9A6E8', dark:'#150E28', rgb:'139,116,201' }
   };
   var U = [P[0], P[1]];                 // the HUD accents of the current match
 
@@ -905,7 +913,7 @@
     S._sideN = n;
   }
 
-  var KEY = { L: 'ab.L', R: 'ab.R', seed: 'ab.seed', muted: 'ab.muted', mode: 'ab.mode', team: 'ab.team', ffa: 'ab.ffa', ffaN: 'ab.ffaN' };
+  var KEY = { L: 'ab.L', R: 'ab.R', seed: 'ab.seed', muted: 'ab.muted', mode: 'ab.mode', team: 'ab.team', ffa: 'ab.ffa', ffaN: 'ab.ffaN', raid: 'ab.raid' };
   function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
@@ -914,6 +922,7 @@
     L: 'sword', R: 'speedy', seed: 4821, muted: false,
     mode: '1v1', team: [['sword', 'dagger'], ['speedy', 'hammer']], _sideN: 2,
     n: 4, fighters: ['sword', 'clone', 'hammer', 'speedy', 'dagger', 'spear'],
+    raid: ['sword', 'dagger', 'speedy'],   // 🕷️ RAID party (boss seat is fixed)
     st: null, phase: 'idle', count: 3, countT: 0,
     rec: false, overAt: 0, now: 0,
     // 🧛 the two clips that must END with the move (see sfxHold/vampSndStep):
@@ -1088,7 +1097,7 @@
     hookAnchors: [], hookDust: [], hookDebris: []
   };
 
-  function charOf(id) { return E.BYID[id] || CHARS[0]; }
+  function charOf(id) { return id === 'spider' ? E.SPIDER_CH : (E.BYID[id] || CHARS[0]); }
   function isLeft(side) { return side === 0; }
 
   /* ----------------------------------------------------------------- audio */
@@ -1193,7 +1202,21 @@
     // GRAVITY PULL's vortex swirl (#880777, 3.278 s, md5 744d5221…) — the
     // Freesound HQ preview mp3 files copied byte for byte (no re-encode)
     saturn_ring: 'saturn_ring.mp3',
-    saturn_pull: 'saturn_pull.mp3'
+    saturn_pull: 'saturn_pull.mp3',
+    // 🕷️ SPIDER BOSS — the confirmed raw Public-domain takes (2026-12-27,
+    // 셋톡 #70): intro bark/growl, fang-bite crunch, sticky web bind,
+    // brood egg-crackle, venom-pool gurgle. Files are the audition takes
+    // byte for byte (boss_intro_2 / boss_bite_1 / boss_web_bind_2 /
+    // boss_brood_1 / boss_pool_2), renamed to the pattern key. v8
+    // (셋톡 #74) completes the set: the web spit (boss_web_shot_4,
+    // Spit on Concrete) and the vanish poof (boss_tele_up_3, Fire Poof).
+    boss_intro: 'boss_intro.mp3',
+    boss_bite: 'boss_bite.mp3',
+    boss_web_shot: 'boss_web_shot.mp3',
+    boss_web_bind: 'boss_web_bind.mp3',
+    boss_brood: 'boss_brood.mp3',
+    boss_pool: 'boss_pool.mp3',
+    boss_tele_up: 'boss_tele_up.mp3'
   };
   // 60 slots (55 + the claw's hit 3 / ultimate 2). The fast weapons get the deepest pools: a dagger flurry or a
   // clone swarm can land three blows inside one clip, and a pool that is full
@@ -1239,7 +1262,12 @@
                  rook_wall: 3, rook_hit: 3, rook_crossslam: 2,
                  // 🪐 the ring hum is a held LOOP per side (two in a mirror),
                  // the vortex swirl is one held voice per cast (two a mirror)
-                 saturn_ring: 2, saturn_pull: 2 };
+                 saturn_ring: 2, saturn_pull: 2,
+                 // 🕷️ boss patterns are one cast at a time; the bite is
+                 // a contact blow and can land on several bodies at once
+                 boss_intro: 1, boss_bite: 3, boss_web_shot: 2,
+                 boss_web_bind: 2, boss_brood: 1, boss_pool: 2,
+                 boss_tele_up: 1 };
   // Each sound's own loudness. A wall bounce sits BELOW every hit: a hit is the
   // event, a bounce is just the room answering it, so a fighter pinned to a
   // wall at full speed can never bury a weapon blow (0.50 → 0.34 with the new
@@ -1319,7 +1347,24 @@
               // dBFS, so 1.5 lands its peak at -4.9 dBFS (a soft bed under the
               // blows); the swirl is -31.2 dB mean / -6.1 dBFS peak, so 2.0
               // lifts it to a cast's own level (peak -0.1 dBFS, mean -25.2 dB)
-              saturn_ring: 1.5, saturn_pull: 2.0 };
+              saturn_ring: 1.5, saturn_pull: 2.0,
+              // 🕷️ boss takes, gain only (files untouched): the intro
+              // (mean -17.9 / peak -3.5 dB) is already a sting at unity;
+              // the bite crunch (peak -6.6) lifts to a hit's level; the
+              // web-bind crackle and brood crackle are dense but quiet
+              // (mean -34.9 / -36.1, peaks -3.0 / -2.2) so they lift by
+              // peak; the pool gurgle (8.7 s, mean -22.7) sits under the
+              // blows as a bed. Element path clamps the >1 gains to 1.0.
+              // v8: the spit (mean -24.1 / peak -2.4 dB) lifts to a
+              // cast's level. v9 (settok #77): the vanish poof at
+              // unity (mean -21.8 dB, first 70 ms near-silent, peak
+              // at 150 ms) was buried under combat — gain 1.7 lifts
+              // its mean to about -17.2 dB, beside the intro sting;
+              // the element path clamps >1 gains to 1.0 as with the
+              // other boss gains, the recording mix mirrors 1.7.
+              boss_intro: 1.0, boss_bite: 1.4, boss_web_shot: 1.2,
+              boss_web_bind: 1.4, boss_brood: 1.3, boss_pool: 0.7,
+              boss_tele_up: 1.7 };
   /* ======================================================= THE TWO ENGINES ══
      2026-12-12 — the user's brief: "소리 켜면 렉 걸려서 못 듣겠다". The page
      used to feed 51 <audio> elements, and on a phone every single play meant
@@ -2199,14 +2244,19 @@
     if (k === 'bullet') return 'hit_shooter';          // blaster bolt landing
     if (k === 'clone') return 'hit_clone';             // swarm body contact
     if (k === 'reflect') return 'hit_thorn';           // spikes sent it back
+    if (k === 'chip' && e.w === 'spider') return 'boss_bite'; // 🕷️ bite on a cell
     if (k === 'chip' && e.w) return WEAPON_SFX[e.w] || ('hit_' + e.w);   // whose blow bit the cell
     if (k === 'chip' && WEAPON_SFX[c]) return WEAPON_SFX[c];   // weapon chip on a clone
     if (k === 'chip' && (c === 'speedy' || c === 'thorn')) return 'hit_' + c;  // an ability bit the clone
     if (k === 'contact') {
       if (c === 'thorn') return 'hit_thorn';           // spike prick
       if (c === 'speedy') return 'hit_speedy';         // ram at speed
+      if (c === 'spider') return 'boss_bite';          // 🕷️ fang bite crunch
       return 'hit_clone';
     }
+    if (k === 'clone' && c === 'brood') return 'hit_clone';   // 🕷️ brood bite
+    if (k === 'teleland') return null;   // 🕷️ rook_wall already rang in the event
+    if (k === 'phase2hit') return 'boom'; // 🕷️ phase-2 shockwave
     if (WEAPON_SFX[k]) return WEAPON_SFX[k];
     return WEAPON_SFX[c] || 'hit_sword';               // chip / unknown → its weapon
   }
@@ -4601,6 +4651,41 @@
         // ♜ CROSS SLAM — the landing: the four-arm shockwave, its dust, chips
         // and cracks, the hit-stop and the temporary slam voice (rook_wall)
         rookSlamFx(e);
+      } else if (e.k === 'webtele') {
+        playSfx('whoosh_hook', { x: e.x, y: e.y }, 0.7);
+      } else if (e.k === 'webshot') {
+        playSfx('boss_web_shot', { x: e.x, y: e.y });   // 🕷️ spit (Spit on Concrete)
+      } else if (e.k === 'webbind') {
+        playSfx('boss_web_bind', { x: e.x, y: e.y });   // 🕷️ sticky slime crackle
+        spark(wx(e.x), wy(e.y), 8, '#ffffff', 60);
+      } else if (e.k === 'webfree') {
+        spark(wx(e.x), wy(e.y), 6, '#ffffff', 70);
+      } else if (e.k === 'brood') {
+        playSfx('boss_brood', { x: e.x, y: e.y });      // 🕷️ egg-hatch crackle
+        ring(e.x, e.y, '#B9A6E8', 3);
+      } else if (e.k === 'pool') {
+        playSfx('boss_pool', { x: e.x, y: e.y });       // 🕷️ venom gurgle bed
+      } else if (e.k === 'televanish') {
+        playSfx('boss_tele_up', { x: e.x, y: e.y });    // 🕷️ vanish poof (Fire Poof)
+      } else if (e.k === 'teleland') {
+        // 🕷️ landing = wall smash (확정), EXACTLY ONCE (v9, settok #76):
+        // bossShock books one teleland event per victim (e.v set, e.d =
+        // damage) and bossCastResolve adds the aggregate (no e.v, e.d =
+        // hits) on the same frame — ringing in this branch for every one
+        // stacked rook_wall 1+hits times. Only the aggregate rings/rings
+        // the shockwave; victim events keep their hit-feel.
+        if (e.v === undefined) {
+          playSfx('rook_wall', { x: e.x, y: e.y });
+          ring(e.x, e.y, '#E11D48', 6);
+        }
+        if (e.d > 0) hitFeel(e, false);
+      } else if (e.k === 'phase2') {
+        // 🕷️ phase 2 has no sound (생략, 셋톡 #70) — visuals only
+        ring(e.x, e.y, '#E11D48', 8);
+        spark(wx(e.x), wy(e.y), 22, '#E11D48', 170);
+        S.flash = Math.min(0.6, S.flash + 0.14);
+      } else if (e.k === 'phase2hit') {
+        if (e.d > 0) hitFeel(e, false);
       } else if (e.k === 'ram' || e.k === 'contact' || e.k === 'clone' ||
                  e.k === 'sword' || e.k === 'dagger' || e.k === 'hammer' ||
                  e.k === 'spear' || e.k === 'bullet' || e.k === 'reflect' ||
@@ -4726,7 +4811,7 @@
       if (tickIndex !== S.count && tickIndex > 0) { S.count = tickIndex; playSfx('tick'); }
       if (S.countT >= 1.95) {
         S.phase = 'fight';
-        playSfx('go');
+        playSfx(S.mode === 'raid' ? 'boss_intro' : 'go');   // 🕷️ boss entrance
       }
     } else if (S.phase === 'fight') {
       // hit-stop: the clock for the fighters stands still for a few frames so
@@ -5240,8 +5325,10 @@
       drawMatadorFront();    // 🐂 the muleta cloth, under the bodies (clipped to the mat, like a blade)
       ctx.restore();
       drawGSImpale();        // ⚔️ the impaling blade, under the body but never cut by the mat
+      drawBossFloor();  // 🕷️ venom pools + pattern telegraphs
       drawClones();
       drawBodies();
+      drawBossFx();     // 🕷️ web binds over the bodies
       drawGSFront();         // ⚔️ the swinging blade, over the bodies
       drawHookFront();       // ⛓️ the chain scythe, over the bodies (it lands on them)
       drawToroBull();        // 🦬 EL TORO!'s bull, mid-charge (read off b.toroX/Y)
@@ -8466,6 +8553,21 @@
         continue;
       }
 
+      if (b.ch.id === 'spider') {
+        var spCast = S.st.boss && S.st.boss.cast;
+        if (S.st.boss && S.st.boss.hidden && spCast && spCast.kind === 'tele') {
+          var spProg = 1 - Math.max(0, spCast.t) / (spCast.dur || 1);
+          if (spCast.stage === 1) {
+            var spTop = AR.y + r * 0.55;
+            y = spTop + (wy(spCast.y) - spTop) * spProg * spProg;
+            ctx.globalAlpha = 0.55 + 0.45 * spProg;
+          } else {
+            ctx.globalAlpha = 0.35 * (1 - spProg) + 0.05;
+          }
+        } else if (S.st.boss && S.st.boss.hidden) ctx.globalAlpha = 0.35;
+        spiderLegs(x, y, r, pal, S.st.boss ? S.st.boss.phase : 1,
+                   Math.sqrt(b.vx * b.vx + b.vy * b.vy));
+      }
       // the fighter's own hue as a MATTE surface — one velvet tone, a soft top
       // light and a soft bottom shade, nothing lit to a specular point and
       // nothing bleeding outside the circle
@@ -10841,6 +10943,8 @@
       // the same 피격 리액션 (press + white flash) it took from the last chip
       var cxx = wx(c.x), cyy = wy(c.y), crr = c.r * unitPx;
       var sqc = squashBegin(c._rc, cxx, cyy);
+      if (c.brood) spiderLegs(cxx, cyy, crr, P[c.side], 1,
+                              Math.sqrt(c.vx * c.vx + c.vy * c.vy));
       paintCell(cxx, cyy, crr, P[c.side], c.hp, c.flash, c);
       recoilFlash(c._rc, cxx, cyy, Math.max(1, crr - EDGE * 0.5));
       if (sqc) ctx.restore();
@@ -15008,6 +15112,19 @@
     // during a cast the card speaks for the ultimate, because that IS the next
     // blow the engine will land (one rule: the number says what happens next)
     var castUlt = b.ultAct > 0 && ch.ultDmg;
+    if (ch.id === 'spider') {
+      var bcfg = (S.st.boss && S.st.boss.cfg) || {};
+      var bite = (bcfg.biteDmg || 6) * ((S.st.boss && S.st.boss.phase >= 2) ? (bcfg.biteMul2 || 1.25) : 1);
+      var broodN = 0;
+      for (var bi = 0; bi < S.st.clones.length; bi++) {
+        var bc = S.st.clones[bi];
+        if (bc.brood && !bc.dead && bc.hp > 0) broodN++;
+      }
+      return { lab: 'BITE DMG', val: fmtDmg(bite * mul),
+               unit: 'BROOD ×' + broodN,
+               rule: (S.st.boss && S.st.boss.phase >= 2)
+                 ? 'PHASE 2 · patterns tighten' : 'Web · Brood · Venom · Drop' };
+    }
     if (ch.id === 'sword') {
       var swd = castUlt ? ch.ultDmg : ch.dmg * (1 + ch.growDmg * b.hits);
       return { lab: 'DMG', val: fmtDmg(swd * mul),
@@ -16622,7 +16739,9 @@
           // a simultaneous wipe (every fighter hp <= 0 on the same step) leaves
           // the engine with winner -1: show DRAW instead of a '? WINS' banner
           var wm2 = S.st.winner >= 0 ? S.st.b[S.st.winner] : null;
-          var wtxt = wm2 ? wm2.ch.en + ' WINS' : 'DRAW';
+          var wtxt = S.st.boss
+            ? (S.st.winnerTeam === 1 ? 'SPIDER WINS' : 'RAID CLEAR')
+            : (wm2 ? wm2.ch.en + ' WINS' : 'DRAW');
           ctx.save(); ctx.globalAlpha = k * 0.96; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.88)';
           ctx.font = '900 46px -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", FreeSans, sans-serif';
@@ -16894,6 +17013,14 @@
   }
 
   function pick(side, id) {
+    if (S.mode === 'raid') {
+      if (side < 0 || side > 2) side = 0;
+      S.raid[side] = id;
+      storeSet(KEY.raid, JSON.stringify(S.raid));
+      SEL.slot = (side + 1) % 3;
+      refreshPal(); paintSelect(); unlockAudio();
+      return;
+    }
     if (isMulti()) {
       var roster = multiRoster();
       if (side < 0 || side >= roster.length) side = 0;
@@ -16934,14 +17061,14 @@
     paintModeSel();
   }
   function enterMode(mode) {
-    if (mode !== '1v1' && mode !== '2v2' && mode !== 'ffa') return;
+    if (mode !== '1v1' && mode !== '2v2' && mode !== 'ffa' && mode !== 'raid') return;
     S.mode = mode;
     storeSet(KEY.mode, mode);
     document.body.classList.remove('mode');
     document.body.classList.toggle('v2', mode === '2v2');
-    document.body.classList.toggle('vm', mode === 'ffa');
+    document.body.classList.toggle('vm', mode === 'ffa' || mode === 'raid');
     SEL.side = 0; SEL.slot = 0;
-    if (mode === 'ffa') buildMultiSelect();
+    if (mode === 'ffa' || mode === 'raid') buildMultiSelect();
     refreshPal();
     paintSelect();
     if (!S.rec) { layout(); }
@@ -16954,6 +17081,11 @@
     }
     var s1 = document.getElementById('st1v1'), s2 = document.getElementById('st2v2');
     var sF = document.getElementById('stFfa');
+    var sR = document.getElementById('stRaid');
+    if (sR) {
+      if (S.mode === 'raid') { sR.className = 'msstate sel'; sR.textContent = 'SELECTED'; }
+      else { sR.className = 'msstate phase'; sR.textContent = 'NEW · BOSS'; }
+    }
     if (sF) {
       if (S.mode === 'ffa') { sF.className = 'msstate sel'; sF.textContent = 'SELECTED'; }
       else { sF.className = 'msstate phase'; sF.textContent = 'NEW · PHASE 2'; }
@@ -16970,7 +17102,12 @@
     var lab = document.getElementById('sumLab'), tt = document.getElementById('sumTitle'), dd = document.getElementById('sumDesc');
     var pips = document.getElementById('sumPips');
     if (sum && lab && tt && dd) {
-      if (S.mode === 'ffa') {
+      if (S.mode === 'raid') {
+        sum.style.setProperty('--accent', '#7159A8');
+        lab.textContent = 'SELECTED MODE · 4 OF 4';
+        tt.innerHTML = 'RAID <em>BOSS</em>';
+        dd.textContent = '3 fighters vs SPIDER · HP ' + (SIMCFG.bossCfg.hp || 850);
+      } else if (S.mode === 'ffa') {
         sum.style.setProperty('--accent', '#b471f5');
         lab.textContent = 'SELECTED MODE · 3 OF 4';
         tt.innerHTML = 'FREE-FOR-ALL';
@@ -16989,11 +17126,11 @@
     }
     if (pips) {
       var kids = pips.querySelectorAll('i');
-      var pipIx = S.mode === '2v2' ? 1 : S.mode === 'ffa' ? 2 : 0;
+      var pipIx = S.mode === '2v2' ? 1 : S.mode === 'ffa' ? 2 : S.mode === 'raid' ? 3 : 0;
       for (var p = 0; p < kids.length; p++) kids[p].className = (pipIx === p) ? 'on' : '';
     }
     var chip = document.getElementById('modeChip');
-    if (chip) chip.textContent = S.mode === 'ffa' ? 'FFA' : S.mode;
+    if (chip) chip.textContent = S.mode === 'ffa' ? 'FFA' : S.mode === 'raid' ? 'RAID' : S.mode;
   }
 
   function setSeed(v) {
@@ -17146,7 +17283,11 @@
     if (isFinite(sd)) S.seed = Math.abs(sd) % 100000000;
     S.muted = storeGet(KEY.muted) === '1';
     var sm = storeGet(KEY.mode);
-    if (sm === '1v1' || sm === '2v2' || sm === 'ffa') S.mode = sm;
+    if (sm === '1v1' || sm === '2v2' || sm === 'ffa' || sm === 'raid') S.mode = sm;
+    try {
+      var rd0 = JSON.parse(storeGet(KEY.raid) || 'null');
+      if (rd0 && rd0.length === 3 && rd0.every(function (id) { return E.BYID[id]; })) S.raid = rd0;
+    } catch (e) {}
     try {
       var tm0 = JSON.parse(storeGet(KEY.team) || 'null');
       if (tm0 && tm0.length === 2 && tm0[0].length === 2 && tm0[1].length === 2 &&
@@ -17299,6 +17440,8 @@
     document.body.classList.add('mode');
     paintModeSel();
     paintSelect();
+    loadSimCfg();
+    applyQuery();
     requestAnimationFrame(frame);
   }
 
@@ -17312,21 +17455,43 @@
      Picker: N slots on the match strip + P1..Pn seg tabs + 4P/6P toggle.
      Battle: bottom cards 2x2 (4P) / 3x2 (6P), top HUD in the same columns.
      ====================================================================== */
+  var PAGE_MODE = 'raid';
   var SIMCFG = {
     ffaHp: 150,
     dmgMul: { 4: 1.0, 6: 1.0 },
+    // 🕷️ RAID tuning (sim.json boss.bossCfg; baked fallback, fetched live)
+    bossCfg: {"hp": 320, "biteDmg": 6.8, "broodBite": 3.1, "webFirst": 0.8, "webCd": 5.5, "webCd2": 4.5, "webTele": 0.45, "webDur": 1.8, "webVuln": 1.25, "webSpeed": 88, "webProjR": 2.3, "webLife": 1.5, "broodFirst": 2.5, "broodCd": 10.5, "broodCd2": 8.5, "broodN": 3, "broodN2": 4, "broodCap": 6, "broodHp": 25, "broodTele": 0.5, "poolFirst": 4.5, "poolCd": 8.5, "poolCd2": 7, "poolTele": 0.6, "poolR": 21, "poolDur": 5, "poolDps": 4.0, "poolDps2": 5.5, "poolMax": 3, "teleFirst": 6.5, "teleCd": 11.5, "teleCd2": 9, "teleVanish": 0.4, "teleLand": 0.7, "teleR": 13.6, "teleDmg": 12.5, "teleKnock": 120, "teleStun": 0.5, "phaseAt": 0.5, "phaseR": 15.7, "phaseDmg": 12, "phaseKnock": 80, "speed2": 38, "biteMul2": 1.25, "hitCap": 7},
+    bossDmgMul: 1.0,
     watermark: 'blackpepper'
   };
-  function isMulti() { return S.mode === 'ffa'; }
-  // how many seats the mode fields
-  function multiN() { return S.n; }
-  // the roster the picker edits
-  function multiRoster() { return S.fighters; }
-  // createMulti config for the current selection (HP 150 / dmgMul 1.0)
+  function isMulti() { return S.mode === 'ffa' || S.mode === 'raid'; }
+  // how many seats the mode fields (RAID: party 3 + boss)
+  function multiN() { return S.mode === 'raid' ? 4 : S.n; }
+  // the roster the picker edits (RAID appends the fixed boss seat)
+  function multiRoster() { return S.mode === 'raid' ? S.raid.concat(['spider']) : S.fighters; }
+  // createMulti config for the current selection
   function multiCfg(seed) {
     var i, fs = [];
+    if (S.mode === 'raid') {
+      for (i = 0; i < 3; i++) fs.push({ id: S.raid[i], team: 0, hp: 100 });
+      fs.push({ id: 'spider', team: 1, boss: true });
+      return { fighters: fs, seed: seed, dmgMul: SIMCFG.bossDmgMul, bossCfg: SIMCFG.bossCfg };
+    }
     for (i = 0; i < S.n; i++) fs.push({ id: S.fighters[i], team: i, hp: SIMCFG.ffaHp });
     return { fighters: fs, seed: seed, dmgMul: SIMCFG.dmgMul[S.n] || 1 };
+  }
+  // sim.json carries the shipped tuning; the baked values above are the
+  // file:// fallback. Fetched once at boot, before any match can start.
+  function loadSimCfg() {
+    try {
+      fetch('sim.json').then(function (r) { return r.json(); }).then(function (j) {
+        if (!j) return;
+        if (j.freeForAll && j.freeForAll.hp > 0) SIMCFG.ffaHp = j.freeForAll.hp;
+        if (j.boss && j.boss.bossCfg) SIMCFG.bossCfg = j.boss.bossCfg;
+        if (j.boss && j.boss.dmgMul > 0) SIMCFG.bossDmgMul = j.boss.dmgMul;
+        paintModeSel(); paintSelect();
+      }).catch(function () {});
+    } catch (e) {}
   }
 
   /* ---- multi picker: N slots on the match strip + P1..Pn seg tabs ------- */
@@ -17345,7 +17510,7 @@
         b.type = 'button';
         var no = document.createElement('span');
         no.className = 'slotno';
-        no.textContent = 'P' + (ix + 1);
+        no.textContent = (S.mode === 'raid' && ix === 3) ? 'BOSS' : ('P' + (ix + 1));
         var ico = document.createElement('span');
         ico.className = 'ico';
         ico.setAttribute('aria-hidden', 'true');
@@ -17356,18 +17521,22 @@
         bar.className = 'cbar2';
         b.appendChild(no); b.appendChild(ico); b.appendChild(nm); b.appendChild(bar);
         b.addEventListener('click', function () {
+          if (S.mode === 'raid' && ix === 3) return;   // boss seat is fixed
           SEL.slot = ix; paintSelect();
         }, false);
         wrap.appendChild(b);
         var tb = document.createElement('button');
         tb.className = 'segbtn';
         tb.type = 'button';
-        tb.textContent = 'P' + (ix + 1);
-        tb.addEventListener('click', function () { SEL.slot = ix; paintSelect(); }, false);
+        tb.textContent = (S.mode === 'raid' && ix === 3) ? 'BOSS' : ('P' + (ix + 1));
+        tb.addEventListener('click', function () {
+          if (S.mode === 'raid' && ix === 3) return;
+          SEL.slot = ix; paintSelect();
+        }, false);
         seg.appendChild(tb);
       })(i);
     }
-    [4, 6].forEach(function (cnt) {
+    (S.mode === 'raid' ? [] : [4, 6]).forEach(function (cnt) {
       var tb = document.createElement('button');
       tb.className = 'segbtn' + (S.n === cnt ? ' on' : '');
       tb.type = 'button';
@@ -17404,7 +17573,7 @@
         nfs -= 0.5; nmEl.style.fontSize = nfs.toFixed(1) + 'px';
       }
       nmEl.style.maxWidth = '';
-      el.className = 'slot' + (SEL.slot === i ? ' on' : '');
+      el.className = 'slot' + (id === 'spider' ? ' boss' : (SEL.slot === i ? ' on' : ''));
       el.style.setProperty('--main', palOf(id).main);
       el.style.setProperty('--txt', uiPalOf(id).bright);
     }
@@ -17416,7 +17585,9 @@
         : (SEL.slot === t ? ' on' : ''));
     }
     var mm = document.getElementById('micro');
-    if (mm) mm.innerHTML = '<b>TAP</b> P' + (SEL.slot + 1) + ' · HP ' + SIMCFG.ffaHp;
+    if (mm) mm.innerHTML = S.mode === 'raid'
+      ? '<b>TAP</b> P' + (SEL.slot + 1) + ' · PARTY HP 100 · SPIDER HP ' + (SIMCFG.bossCfg.hp || 850)
+      : '<b>TAP</b> P' + (SEL.slot + 1) + ' · HP ' + SIMCFG.ffaHp;
     for (var k = 0; k < CHARS.length; k++) {
       var c2 = CHARS[k], cell = SEL.cells[c2.id];
       if (!cell) continue;
@@ -17450,8 +17621,10 @@
     var w = (AR.s - gap * (cols - 1)) / cols;      // 298 (4P) / 198.67 (6P)
     for (var i = 0; i < n; i++) {
       var b = S.st.b[i], ch = b.ch;
+      if (ch.id === 'spider') continue;   // no bottom boss card (top HP bar only)
       var col = i % cols, row = Math.floor(i / cols);
       var x = AR.x + col * (w + gap);
+      if (S.st.boss && i === 2) x = AR.x + (AR.s - w) / 2;   // centre 3rd party card
       var ry = CARD.y + 22 + row * 72;             // 764 / 836, as 2v2
       var pal = U[i];
       ctx.fillStyle = '#10131b';
@@ -17526,7 +17699,211 @@
     ctx.textAlign = 'right';               // hpBar2's left-team number spot
     ctx.fillText(String(Math.max(0, Math.ceil(hp))), x - 4, y + h - 1);
   }
+
+  /* ---- 🕷️ RAID (SPIDER BOSS) drawing — same matte/ink grammar -------------
+     Legs are decoration (hitbox = body circle): 4 pairs of two-segment
+     ink-pen strokes fanning to ~1.86r, gait phase from S.now and speed,
+     faster in phase 2. Telegraphs reuse the dashed-line grammar; the
+     venom pool is a flat acid-green disc with bubbles, no glow. */
+  function spiderLegs(x, y, r, pal, phase, spd) {
+    var gait = S.now * (phase >= 2 ? 13 : 8.5) * Math.min(1.4, 0.35 + spd / 42);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var sgn = -1; sgn <= 1; sgn += 2) {
+      for (var i = 0; i < 4; i++) {
+        var spread = -0.98 + i * 0.65;               // fan, front pair first
+        var step = Math.sin(gait + i * 1.7 + (sgn > 0 ? Math.PI : 0)) * 0.10;
+        var a0 = (sgn > 0 ? 0 : Math.PI) + spread * sgn + step;
+        var hipX = x + Math.cos(a0) * r * 0.72, hipY = y + Math.sin(a0) * r * 0.72;
+        var kneeA = a0 + sgn * 0.42;
+        var kneeX = x + Math.cos(kneeA) * r * 1.42, kneeY = y + Math.sin(kneeA) * r * 1.42 - r * 0.16;
+        var footA = a0 + sgn * 0.18 + step * 1.6;
+        var footX = x + Math.cos(footA) * r * 1.86, footY = y + Math.sin(footA) * r * 1.86;
+        var passes = [['#0a0c10', 0.30], [pal.main, 0.20], [pal.bright, 0.075]];
+        for (var p = 0; p < 3; p++) {
+          ctx.beginPath();
+          ctx.moveTo(hipX, hipY);
+          ctx.lineTo(kneeX, kneeY - (p === 2 ? r * 0.05 : 0));
+          ctx.lineTo(footX, footY);
+          ctx.strokeStyle = passes[p][0];
+          ctx.lineWidth = Math.max(1.6, r * passes[p][1]);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+  function drawBossFloor() {           // pools + telegraphs, under the bodies
+    var st = S.st;
+    if (!st || !st.boss) return;
+    var B = st.boss, i;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    for (i = 0; i < B.pools.length; i++) {
+      var pool = B.pools[i], px = wx(pool.x), py = wy(pool.y), pr = pool.r * unitPx;
+      var fade = Math.min(1, pool.t / 1.2);
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(163,230,53,' + (0.20 * fade).toFixed(3) + ')'; ctx.fill();
+      ctx.setLineDash([9, 9]);
+      ctx.strokeStyle = 'rgba(163,230,53,' + (0.75 * fade).toFixed(3) + ')';
+      ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+      for (var bI = 0; bI < 9; bI++) {
+        var ba = awHash(i * 31 + bI * 7) * Math.PI * 2;
+        var bd = Math.sqrt(awHash(i * 17 + bI * 13)) * pr * 0.8;
+        var br = 3 + awHash(bI * 3 + i) * 7 + Math.sin(S.now * 5 + bI * 2.1) * 1.6;
+        ctx.beginPath();
+        ctx.arc(px + Math.cos(ba) * bd, py + Math.sin(ba) * bd, Math.max(1.5, br), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(217,249,157,' + (0.35 * fade).toFixed(3) + ')'; ctx.fill();
+      }
+    }
+    var cast = B.cast;
+    if (cast) {
+      var prog = 1 - Math.max(0, cast.t) / (cast.dur || 1);
+      if (cast.kind === 'web') {
+        var tx = wx(cast.x), ty = wy(cast.y);
+        var tgt = st.b[cast.side];
+        ctx.setLineDash([7, 7]);
+        ctx.beginPath(); ctx.arc(tx, ty, (tgt ? tgt.r : 4.6) * unitPx + 10, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.45 + 0.45 * Math.sin(S.now * 22)).toFixed(3) + ')';
+        ctx.lineWidth = 2.2; ctx.stroke();
+        var boss = st.b[B.side];
+        ctx.beginPath(); ctx.moveTo(wx(boss.x), wy(boss.y)); ctx.lineTo(tx, ty);
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (cast.kind === 'pool') {
+        var qx = wx(cast.x), qy = wy(cast.y), qr = B.cfg.poolR * unitPx;
+        ctx.beginPath(); ctx.arc(qx, qy, qr * prog, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(163,230,53,.22)'; ctx.fill();
+        ctx.setLineDash([9, 9]);
+        ctx.beginPath(); ctx.arc(qx, qy, qr, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(163,230,53,.85)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (cast.kind === 'tele' && cast.stage === 1) {
+        var lx = wx(cast.x), ly = wy(cast.y), lr = B.cfg.teleR * unitPx;
+        ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(225,29,72,.16)'; ctx.fill();
+        ctx.setLineDash([14, 10]);
+        ctx.strokeStyle = 'rgba(225,29,72,.9)'; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(lx, ly, lr * prog, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(225,29,72,.55)'; ctx.lineWidth = 3; ctx.stroke();
+        // the thread it drops on + its shadow
+        ctx.beginPath(); ctx.moveTo(lx, AR.y); ctx.lineTo(lx, ly);
+        ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(lx, ly, st.b[B.side].r * unitPx * (0.4 + 0.6 * prog),
+                    st.b[B.side].r * unitPx * 0.34 * (0.4 + 0.6 * prog), 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(4,7,14,.5)'; ctx.fill();
+      } else if (cast.kind === 'brood') {
+        var ex = wx(cast.x), ey = wy(cast.y);
+        var er = st.b[B.side].r * unitPx * (0.35 + 0.3 * prog);
+        ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(241,245,255,.9)'; ctx.fill();
+        ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 2.4; ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function drawBossFx() {              // web balls in flight + traps, over bodies
+    var st = S.st;
+    if (!st || !st.boss) return;
+    var B = st.boss, boss = st.b[B.side], i;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    if (B.hidden && B.cast && B.cast.kind === 'tele' && B.cast.stage === 0) {
+      ctx.beginPath(); ctx.moveTo(wx(boss.x), AR.y); ctx.lineTo(wx(boss.x), wy(boss.y));
+      ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.6; ctx.stroke();
+    }
+    // fired web balls: a white silk ball with a short fading trail — it
+    // flies on its own, nothing connects it back to the spider
+    for (i = 0; i < (B.webs || []).length; i++) {
+      var wb = B.webs[i], bx2 = wx(wb.x), by2 = wy(wb.y), br2 = wb.r * unitPx;
+      var bsp = Math.sqrt(wb.vx * wb.vx + wb.vy * wb.vy) || 1;
+      ctx.beginPath();
+      ctx.moveTo(bx2 - wb.vx / bsp * br2 * 2.6, by2 - wb.vy / bsp * br2 * 2.6);
+      ctx.lineTo(bx2, by2);
+      ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = br2 * 0.9;
+      ctx.lineCap = 'round'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(bx2, by2, br2, 0, Math.PI * 2);
+      ctx.fillStyle = '#F4F6FF'; ctx.fill();
+      ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx2, by2, br2 * 0.55, 0.4, Math.PI * 1.5);
+      ctx.strokeStyle = 'rgba(113,89,168,.8)'; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+    for (i = 0; i < st.b.length; i++) {
+      var v = st.b[i];
+      if (!(v.webT > 0) || !(v.hp > 0)) continue;
+      var vx = wx(v.x), vy = wy(v.y), vr = v.r * unitPx;
+      // trap cocoon only — the spider does NOT hold a thread to the victim
+      for (var ringI = 0; ringI < 3; ringI++) {
+        ctx.beginPath();
+        ctx.ellipse(vx, vy + (ringI - 1) * vr * 0.42, vr * 1.04, vr * 0.4, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,.92)';
+        ctx.lineWidth = 3.2; ctx.stroke();
+      }
+      for (var spoke = 0; spoke < 6; spoke++) {
+        var sa = spoke * Math.PI / 3 + 0.4;
+        ctx.beginPath();
+        ctx.moveTo(vx + Math.cos(sa) * vr * 0.3, vy + Math.sin(sa) * vr * 0.3);
+        ctx.lineTo(vx + Math.cos(sa) * vr * 1.25, vy + Math.sin(sa) * vr * 1.25);
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  /* ---- 🕷️ RAID top HUD: full-width boss bar + party mini bars ------------ */
+  function drawHudRaid() {
+    var st = S.st, B = st.boss, boss = st.b[B.side];
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.font = '900 10px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.fillStyle = '#C9D3E6';
+    ctx.fillText('RAID · 3 VS BOSS', AR.x, 10);
+    ctx.font = '800 16px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    ctx.textAlign = 'right'; ctx.fillText(st.t.toFixed(1) + 's', AR.x + AR.s, 16);
+    ctx.textAlign = 'left';
+    ctx.font = '800 34px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.fillStyle = B.phase >= 2 ? '#E11D48' : U[B.side].bright;
+    awLabel('🕷️', 'SPIDER', AR.x, 44, 'left', false);
+    ctx.font = '700 16px "JetBrains Mono",monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'right';
+    ctx.fillText(String(Math.max(0, Math.ceil(boss.hp))) + ' / ' + Math.round(boss.maxHp),
+                 AR.x + AR.s, 44);
+    ctx.textAlign = 'left';
+    var bx = AR.x, by = 50, bw = AR.s, bh = 16;
+    var frac = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+    var ghost = Math.max(0, Math.min(1, (S.hpGhost[B.side] === undefined ? boss.maxHp : S.hpGhost[B.side]) / boss.maxHp));
+    ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillRect(bx, by, bw * ghost, bh);
+    ctx.fillStyle = B.phase >= 2 ? '#E11D48' : '#7159A8';
+    ctx.fillRect(bx, by, bw * frac, bh);
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx, by, bw * frac, 3);
+    ctx.strokeStyle = 'rgba(7,11,20,.92)'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+    // phase-2 threshold tick + segment ticks (hpBar grammar)
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.fillRect(bx + bw * (1 - B.cfg.phaseAt) - 1, by - 3, 2, bh + 6);
+    ctx.fillStyle = 'rgba(7,11,20,.35)';
+    for (var ti = 1; ti < 10; ti++) ctx.fillRect(bx + bw * ti / 10, by, 1, bh);
+    // party mini bars (the 2v2 h9 grammar, 3 columns)
+    var colW = (AR.s - 24) / 3;
+    for (var i = 0; i < 3; i++) {
+      var cx = AR.x + i * (colW + 12), ny = 84;
+      var hp = sideHpUI(i);
+      ctx.globalAlpha = hp > 0 ? 1 : 0.45;
+      ctx.font = '800 15px "Barlow Condensed","Pretendard",sans-serif';
+      ctx.fillStyle = U[i].main;
+      awLabel(st.b[i].ch.icon, st.b[i].ch.en, cx, ny, 'left', false);
+      hpBarM(i, cx + 22, ny + 3, colW - 22, 9, hp, st.b[i].maxHp || 100);
+      ctx.globalAlpha = 1;
+    }
+  }
+
   function drawHudM() {
+    if (S.st && S.st.boss) { drawHudRaid(); return; }
     var st = S.st;
     if (!st) return;
     var n = st.b.length;
@@ -17560,11 +17937,38 @@
     }
   }
 
+  /* ?mode=raid|ffa|1v1|2v2&chars=a,b,c&seed=123&autostart=1 (recordings);
+     without a query the page boots into its own mode's select screen. */
+  function applyQuery() {
+    var qs;
+    try { qs = new URLSearchParams(location.search || ''); } catch (e) { qs = null; }
+    var mode = (qs && qs.get('mode')) || PAGE_MODE;
+    if (mode && mode !== S.mode) { S.mode = mode; }
+    if (S.mode === 'ffa' || S.mode === 'raid') {
+      document.body.classList.toggle('vm', true);
+      buildMultiSelect();
+    }
+    var chars = qs && qs.get('chars');
+    if (chars) {
+      var ids = chars.split(',').filter(function (id) { return E.BYID[id]; });
+      if (S.mode === 'raid' && ids.length >= 3) S.raid = ids.slice(0, 3);
+      else if (S.mode === 'ffa' && ids.length >= 4) {
+        S.n = ids.length >= 6 ? 6 : 4;
+        for (var qi = 0; qi < S.n; qi++) S.fighters[qi] = ids[qi];
+        buildMultiSelect();
+      } else if (ids.length >= 2) { S.L = ids[0]; S.R = ids[1]; }
+    }
+    var seed = qs && parseInt(qs.get('seed'), 10);
+    if (isFinite(seed)) S.seed = Math.abs(seed) % 100000000;
+    refreshPal(); paintModeSel(); paintSelect();
+    if (qs && qs.get('autostart') === '1') setTimeout(startBattle, 60);
+  }
+
   if (document.readyState === 'complete' || document.readyState === 'interactive') boot();
   else document.addEventListener('DOMContentLoaded', boot, false);
 
   window.__arena = { S: S, E: E, startMatch: startMatch, layout: layout, pick: pick,
-                     SIMCFG: SIMCFG, isMulti: isMulti, multiCfg: multiCfg,
+                     SIMCFG: SIMCFG, isMulti: isMulti, multiCfg: multiCfg, MODE: PAGE_MODE,
                      drawCardsM: drawCardsM, drawHudM: drawHudM, setFfaN: setFfaN,
                      startBattle: startBattle, rerollSeed: rerollSeed, returnToSelect: returnToSelect,
                      SEL: SEL, paintSelect: paintSelect,

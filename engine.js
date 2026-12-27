@@ -2341,6 +2341,9 @@
     if (st.multi) {
       if (!vic || vic.hp <= 0) return;
       if (atk && atk !== vic && atk.team === vic.team) return;
+      // 🕷️ RAID: the spider is untouchable while it drops on its thread
+      // (teleport telegraphs); st.boss exists only in a boss match
+      if (vic.boss && st.boss && st.boss.invuln > 0) return;
     }
     // 🥊 WEAVE DASH — for the length of the weave the boxer is a GHOST: every
     // blow that reaches it passes straight through (no damage, no gauge, no
@@ -2369,6 +2372,11 @@
     // the table has the field, so every other fighter runs this line and moves
     // on.
     if (vic.ch && vic.ch.frail) d *= vic.ch.frail;
+    // 🕷️ RAID: a web-bound fighter takes +20% (focus-fire window)
+    if (vic.webT > 0 && st.boss) d *= st.boss.cfg.webVuln;
+    // 🕷️ RAID shell: burst kits (hammer/dagger ults into a giant body) are
+    // capped per blow so party composition does not decide the raid alone
+    if (vic.boss && st.boss && st.boss.cfg.hitCap > 0 && d > st.boss.cfg.hitCap) d = st.boss.cfg.hitCap;
     if (!(d > 0) || !isFinite(d)) return;
     // SPIKE BARRIER — the thorn's ultimate shield eats the FIRST blow whole
     // (any blow: a blade, a bump, a swarm bite, a bolt, an enemy ultimate) and
@@ -2659,7 +2667,7 @@
     if (!ch || a.id !== 'hook') return;
     if (!(ch.swingArc > 0)) return;
     if (a.hp <= 0) return;
-    if (a.pin) return;                         // held by another hook's grab
+    if (a.pin && !(a.webT > 0)) return;                         // held by another hook's grab
     if (a.stunT > 0) return;                   // 🥊 stunned by the boxer's uppercut
     if (a.ultAct > 0) return;                  // the grab owns the body
     if (!a.restInit) { a.restA = a.ang; a.restInit = true; }
@@ -2940,7 +2948,7 @@
     var i, any = false, NH = st.fighters.length;
     for (i = 0; i < NH; i++) {
       var v = st.b[i];
-      if (!v || !v.pin) continue;
+      if (!v || !v.pin || v.webT > 0) continue;   // 🕷️ RAID web is the boss's hold
       var h = st.b[v.pinBy === undefined || v.pinBy < 0 ? (1 - i) : v.pinBy];
       if (!(h && h.hp > 0 && h.ultAct > 0 && h.ch && h.ch.ultKind === 'grab' && h.hkVic === v)) {
         v.pin = false; v.pinBy = -1;
@@ -3545,6 +3553,13 @@
     else if (a.id === 'thorn') { amt = ch.dmg; cd = ch.contactCd; }
     else if (ch.contactDmg) { amt = ch.contactDmg; cd = ch.contactCd; }
     else return;                     // no ability → a body touch deals nothing
+    // 🕷️ RAID: the spider's fang bite — phase 2 bites 25% harder, and the
+    // landing stun (teleport recovery) really does stop the bite
+    if (a.boss && st.boss) {
+      if (st.boss.invuln > 0 || a.stunT > 0) return;
+      amt = st.boss.cfg.biteDmg;
+      if (st.boss.phase >= 2) amt *= st.boss.cfg.biteMul2;
+    }
     // OVERDRIVE — while the ultimate is up the ram bites harder and far more
     // often, and the burst is spent after ultN contacts
     var ultRam = a.ultAct > 0 && ch.ultKind === 'contact';
@@ -3571,6 +3586,9 @@
       hurtCell(st, o, amt * a.pw * STATS.globalDmg, px, py, a.side, a.id === 'clone' ? 'clone' : 'contact');
     } else {
       hurt(st, a, o, amt, px, py, a.id === 'clone' ? 'clone' : 'contact', false);
+      // 🕷️ RAID: the bite shoves its victim toward the webs / venom
+      if (a.boss && st.boss) shove(o, (o.x - a.x) / d * (ch.knock || 40),
+                                     (o.y - a.y) / d * (ch.knock || 40));
     }
   }
 
@@ -3629,7 +3647,7 @@
     var ch = a.ch;
     if (!ch.clawReach) return;                 // not the claw
     if (a.hp <= 0) return;
-    if (a.pin) return;                         // ⛓️ held by the hook's grab
+    if (a.pin && !(a.webT > 0)) return;                         // ⛓️ held by the hook's grab
     if (a.stunT > 0) return;                   // 🥊 stunned by the boxer's uppercut
     // the ultimate IS the strike while it runs: no free swipe on top of a
     // pounce, and none during its planted charge
@@ -3870,6 +3888,8 @@
   // ONE BITE on the body that carries the stack — nobody else takes it
   function biteBody(st, v, ent, bite) {
     if (!(ent.hp > 0)) return 0;
+    if (ent.boss && st.boss && st.boss.invuln > 0) return 0;   // 🕷️ RAID thread-drop
+    if (ent.webT > 0 && st.boss) bite *= st.boss.cfg.webVuln;  // 🕷️ RAID web-bound
     // 🧛 BLOOD THIN covers the venom too: a body that takes `frail` times every
     // blow takes it from a bite as well (a status is still damage, and without
     // this line the claw's whole DoT walked straight past the one weakness the
@@ -3956,7 +3976,7 @@
     if (a.id !== 'vampire') return;            // ⚔️ the berserker has its own swing
     if (!(ch.swingArc > 0)) return;            // not the vampire
     if (a.hp <= 0) return;
-    if (a.pin) return;                         // ⛓️ held by the hook's grab
+    if (a.pin && !(a.webT > 0)) return;                         // ⛓️ held by the hook's grab
     if (a.stunT > 0) return;                   // 🥊 stunned by the boxer's uppercut
     if (a.ultAct > 0) return;                  // the bat owns the body
     if (!a.restInit) { a.restA = a.wep.ang; a.restInit = true; }
@@ -4104,7 +4124,7 @@
     if (!ch || ch.id !== 'berserker') return;
     if (!(ch.swingArc > 0)) return;
     if (a.hp <= 0) return;
-    if (a.pin) return;                         // ⛓️ held by the hook's grab
+    if (a.pin && !(a.webT > 0)) return;                         // ⛓️ held by the hook's grab
     if (a.stunT > 0) return;                   // 🥊 stunned by the boxer's uppercut
     if (a.ultAct > 0) return;                  // the self-impale owns the body
     if (!a.restInit) { a.restA = a.wep.ang; a.restInit = true; }
@@ -4747,7 +4767,12 @@
           if (ghosted(ent)) continue;
           var h = partDist(parts[k], ent.x, ent.y);
           if (h.d > ent.r) continue;
-          if (ent.ch && ent.ch.id === 'clone') {
+          // 🕷️ RAID: brood spiders ride st.clones like clone cells, so the
+          // sweep books them through hurtCell too (pop event + dead flag on
+          // death) — ent.brood is only ever set in a boss match, so 1v1/2v2/
+          // FFA behaviour is unchanged. This is what lets one EXCALIBUR π
+          // sweep cut brood + spider body together (셋톡 #61).
+          if ((ent.ch && ent.ch.id === 'clone') || ent.brood) {
             var amt = base * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw);
             hurtCell(st, ent, amt, h.x, h.y, a.side, 'ult', a.id, true);
             if (ch.lifesteal) vampHeal(st, a, amt, h.x, h.y);
@@ -4950,7 +4975,7 @@
     if (st.fighters.length > 2 && !(a.hp > 0)) return;
     if (!ch.omega) return;
     if (a.stunT > 0) return;                 // 🥊 stunned by the boxer's uppercut
-    if (a.pin) return;                     // ⛓️ held by the hook's grab
+    if (a.pin && !(a.webT > 0)) return;                     // ⛓️ held by the hook's grab
       if (ch.spinRamp) {
       // wind up to spinMax (3x) the rested spin — linearly, over spinRamp
       // seconds, at half the old acceleration rate — and fall straight back to
@@ -5205,7 +5230,7 @@
     // dropped) here before anything else may be thrown
     if (a.bxWind > 0) { boxerWindStep(st, a, o, dt); return; }
     if (a.hp <= 0) return;
-    if (a.pin) return;                         // ⛓️ held by the hook's grab
+    if (a.pin && !(a.webT > 0)) return;                         // ⛓️ held by the hook's grab
     // the chain's own clock: 2.0 s after the last landed punch with no
     // follow-up and the count is back at 0 (the next punch is a JAB)
     if (a.bxC > 0 && st.t - a.bxLast > (ch.comboKeep || 2.0)) a.bxC = 0;
@@ -5267,6 +5292,9 @@
   // clone (so the HUD bar and the timeout tie-break read the real pool)
   function hpTotal(st, side) {
     var b = st.b[side];
+    // 🕷️ RAID: brood cells ride st.clones for targeting, but they are not
+    // the boss's HP pool — the raid ends when the spider itself falls
+    if (st.boss && b && b.boss) return Math.max(0, b.hp);
     var t = b ? Math.max(0, b.hp) : 0;
     for (var i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
@@ -5302,6 +5330,7 @@
       if (atkB && atkB.team === cl.team) return false;
     }
     if (!(amt > 0) || !isFinite(amt)) return false;
+    if (st.boss && st.b[cl.side] && st.b[cl.side].webT > 0) amt *= st.boss.cfg.webVuln;
     amt *= dmgScale(st);
     cl.hp -= amt;
     cl.flash = 1;
@@ -5489,6 +5518,7 @@
       var srg = surge[cl.side];
       cl.surge = srg;
       cl.dmg = cellDmg(cl.ch, Math.max(1, count[cl.side])) * (srg ? cl.ch.ultDmg : 1);
+      if (cl.brood && cl.broodDmg) cl.dmg = cl.broodDmg;   // 🕷️ RAID brood bite (cfg)
       // the swell RAMPS in over the first fifth of a second: a cell that is
       // already touching its neighbour must not grow through it in one frame
       if (!cl.r0) cl.r0 = cl.r;
@@ -5678,7 +5708,7 @@
   function bombTick(st, a, o, dt) {
     var ch = a.ch;
     if (!ch.bombCd || !(a.hp > 0)) return;
-    if (a.pin) return;                         // ⛓️ held by the hook's grab
+    if (a.pin && !(a.webT > 0)) return;                         // ⛓️ held by the hook's grab
     if (a.stunT > 0) return;                   // 🥊 stunned by the boxer's uppercut
     a.bombT += dt;
     if (a.bombT < ch.bombCd) return;
@@ -5953,7 +5983,7 @@
 
   function chipTick(st, a, o, dt) {
     if (a.id !== 'gambler' || !(a.hp > 0)) return;
-    if (a.pin) return;                         // ⛓️ held by the hook's grab
+    if (a.pin && !(a.webT > 0)) return;                         // ⛓️ held by the hook's grab
     if (a.stunT > 0) return;                   // 🥊 stunned by the boxer
     // 🎲 v3 steering (커리쉴 님): the dice are in the hand for the whole cast
     // (`ultAct > 0`, 2.00 s) — the average attack is OFF and the throw clock
@@ -6243,7 +6273,7 @@
     if (!ch || a.id !== 'matador') return;
     if (!(ch.swingArc > 0)) return;
     if (a.hp <= 0) return;
-    if (a.pin) return;                         // ⛓️ held by the hook's grab
+    if (a.pin && !(a.webT > 0)) return;                         // ⛓️ held by the hook's grab
     if (a.stunT > 0) return;                   // 🥊 stunned by the boxer's uppercut
     if (a.ultAct > 0) return;                  // EL TORO! owns the body
     if (!a.restInit) { a.restA = a.wep.ang; a.restInit = true; }
@@ -6662,7 +6692,7 @@
     var ch = a.ch;
     if (!ch || ch.id !== 'rook') return;
     if (!(a.hp > 0)) { a.rkWindT = 0; return; }
-    if (a.pin) { a.rkWindT = 0; return; }     // ⛓️ held by the hook's grab
+    if (a.pin && !(a.webT > 0)) { a.rkWindT = 0; return; }     // ⛓️ held by the hook's grab
     if (a.ultAct > 0) { a.rkWindT = 0; return; } // CROSS SLAM owns the body
     if (a.stunT > 0) { a.rkWindT = 0; return; }  // 🥊 stunned by the boxer's uppercut
     if (a.rkDashOn) {
@@ -7223,7 +7253,7 @@
     // 🧹 v17 — 2v2: a downed shooter fires nothing
     if (st.fighters.length > 2 && !(a.hp > 0)) return;
     if (a.stunT > 0) return;                   // 🥊 stunned by the boxer's uppercut
-    if (a.pin) return;                         // ⛓️ held by the hook's grab
+    if (a.pin && !(a.webT > 0)) return;                         // ⛓️ held by the hook's grab
     a.fireT += dt;
     // fire interval shrinks with every shot and never reaches zero
     var iv = ch.interval / (1 + (ch.rateGain || 0) * a.shots);
@@ -7566,7 +7596,7 @@
     if (!ch.ultDur) return;
     // ⛓️ a body in the hook's hold runs nothing of its own while it is being
     // thrown: its feet, its weapon and its cast all belong to the throw
-    if (a.pin) { if (a.ultHeld) releaseUlt(a); return; }
+    if (a.pin && !(a.webT > 0)) { if (a.ultHeld) releaseUlt(a); return; }
     if (a.hp <= 0) {
       if (a.ultHeld) releaseUlt(a);
       if (ch.ultKind === 'grab') hookGrabEnd(st, a);
@@ -8384,7 +8414,7 @@
       st.elim.push(b.side);
       if (b.ultOn) endUlt(st, b);
       if (b.ch && b.ch.ultKind === 'grab') hookGrabEnd(st, b);
-      b.barrier = false; b.pin = false; b.pinBy = -1;
+      b.barrier = false; b.pin = false; b.pinBy = -1; b.webT = 0;
       b.vx = 0; b.vy = 0; b.kvx = 0; b.kvy = 0; b.ultHeld = false;
       b.surge = false; b.rkDashOn = false; b.swT = -1;
       pushEv(st, { k: 'elim', x: b.x, y: b.y, s: b.side, c: b.id, d: 0 });
@@ -8489,6 +8519,389 @@
     }
   }
 
+  /* ========================================================================
+     RAID — SPIDER BOSS (3 vs boss)
+     ------------------------------------------------------------------------
+     The spider is NOT in the 18-fighter roster: it exists only when
+     createMulti seats a fighter with { id:'spider', boss:true }, which
+     builds st.boss and runs bossTick() from stepMulti(). 1v1 / 2v2 / FFA
+     states never carry st.boss, so every boss branch below is inert there.
+     The boss has no ultimate gauge — a pattern scheduler drives it, and
+     patterns never overlap (one telegraph/cast at a time; the fang bite
+     is a plain contact ability and keeps running between patterns).
+     Pattern damage books through hurt()/biteBody() so friendly-fire and
+     downed-body guards are the roster's own. Brood spiders ride st.clones
+     (side/team = the boss's) so weapons and abilities target them exactly
+     like clone cells, while hpTotal() keeps them out of the boss HP pool.
+     Tuning: BOSS_CFG defaults, overridable per match via
+     createMulti({ bossCfg: {...} }) — sim.json carries the shipped values.
+     ====================================================================== */
+  var SPIDER_CH = {
+    id: 'spider', en: 'SPIDER', ko: '거미', icon: '🕷️',
+    r: 10.0, speed: 30, pw: 1.0,
+    contactDmg: 6.0, contactCd: 1.2, knock: 40,   // fang bite ≈ 3.8 HP a touch
+    ultName: 'WEB PATTERNS', ultKind: 'boss'      // no ultDur: ultStep no-ops
+  };
+  var BROOD_CH = {
+    id: 'brood', en: 'BROOD', ko: '새끼 거미', icon: '🕷️',
+    r: 2.6, speed: 55, pw: 1.0, cspeed: 55,
+    cdmg: 2.37, growDmg: 0, ccd: 0.6,            // bite ≈ 1.5 HP / 0.6 s
+    ultSize: 1, ultSpeed: 1, ultDmg: 1, ultBite: 1
+  };
+  var BOSS_CFG = {
+    // v3 (2026-12-27, user feedback): WEB DROP is an attack (lands on the
+    // party), first casts come early so the opening is not free damage
+    hp: 320, biteDmg: 6.8, broodBite: 3.1,   // raw, x globalDmg = HP taken
+    hitCap: 7,   // shell: one blow never takes more than this (burst flattening)
+    // 1 WEB SHOT — a fired web ball: whoever it touches is trapped where
+    // they stand (pin state, attack still allowed, +25% taken) while the
+    // spider stays free to move and bite. No thread is held.
+    webFirst: 0.8, webCd: 5.5, webCd2: 4.5, webTele: 0.45, webDur: 1.8,
+    webVuln: 1.25, webSpeed: 88, webProjR: 2.3, webLife: 1.5,
+    // 2 SPAWN BROOD
+    broodFirst: 2.5, broodCd: 10.5, broodCd2: 8.5, broodN: 3, broodN2: 4,
+    broodCap: 6, broodHp: 25, broodTele: 0.5,
+    // 3 VENOM POOL (radius/durations in world units; 65 u = 620 px arena)
+    poolFirst: 4.5, poolCd: 8.5, poolCd2: 7, poolTele: 0.6,
+    poolR: 21, poolDur: 5, poolDps: 4.0, poolDps2: 5.5, poolMax: 3,
+    // 4 WEB DROP — vanish + landing telegraph (invulnerable), shockwave
+    // hits EVERY party member in radius; raw dmg x globalDmg = HP taken
+    teleFirst: 6.5, teleCd: 11.5, teleCd2: 9, teleVanish: 0.4, teleLand: 0.7,
+    teleR: 13.6, teleDmg: 12.5, teleKnock: 120, teleStun: 0.5,   // landing ≈ 10.1 HP
+    // 5 PHASE 2 at <= 50% HP: face unchanged, HP bar turns red (page),
+    // patterns tighten, bite +25%, one entry shockwave
+    phaseAt: 0.5, phaseR: 15.7, phaseDmg: 12, phaseKnock: 80,   // entry ≈ 7.6 HP
+    speed2: 38, biteMul2: 1.25
+  };
+
+  function bossParty(st) {           // living non-boss-team fighters
+    var out = [], i;
+    for (i = 0; i < st.b.length; i++) {
+      var b = st.b[i];
+      if (b.team !== st.boss.team && fighterAlive(st, b)) out.push(b);
+    }
+    return out;
+  }
+  function broodAlive(st) {
+    var n = 0, i;
+    for (i = 0; i < st.clones.length; i++) {
+      var c = st.clones[i];
+      if (c.brood && !c.dead && c.hp > 0) n++;
+    }
+    return n;
+  }
+  // radial shockwave: every party fighter (and clone cell) inside r takes
+  // the blow — the confirmed RAID semantics, not nearest-only
+  function bossShock(st, x, y, r, rawDmg, knock, kind) {
+    var boss = st.b[st.boss.side], party = bossParty(st), i, hits = 0;
+    for (i = 0; i < party.length; i++) {
+      var v = party[i], dx = v.x - x, dy = v.y - y, d = len2(dx, dy);
+      if (d > r + v.r * 0.5) continue;
+      var hp0 = v.hp;
+      hurt(st, boss, v, rawDmg, v.x, v.y, kind, false);
+      if (v.hp < hp0) hits++;
+      if (d > 0.01 && !v.pin) {
+        v.kvx += dx / d * knock; v.kvy += dy / d * knock;
+        v.kHold = Math.max(v.kHold || 0, STATS.launchHold);
+      }
+    }
+    for (i = 0; i < st.clones.length; i++) {
+      var c = st.clones[i];
+      if (c.brood || c.dead || !(c.hp > 0) || c.team === st.boss.team) continue;
+      var cx = c.x - x, cy = c.y - y, cd = len2(cx, cy);
+      if (cd > r + c.r * 0.5) continue;
+      hurtCell(st, c, rawDmg * STATS.globalDmg * boss.pw, c.x, c.y,
+               boss.side, kind, 'spider');
+      if (cd > 0.01 && !c.pin) { c.kvx += cx / cd * knock; c.kvy += cy / cd * knock; }
+    }
+    return hits;
+  }
+  function bossCd(st, kind) {        // phase-aware cooldown for a pattern
+    var c = st.boss.cfg, p2 = st.boss.phase >= 2;
+    if (kind === 'web') return p2 ? c.webCd2 : c.webCd;
+    if (kind === 'brood') return p2 ? c.broodCd2 : c.broodCd;
+    if (kind === 'pool') return p2 ? c.poolCd2 : c.poolCd;
+    return p2 ? c.teleCd2 : c.teleCd;
+  }
+  function bossCastStart(st, kind) {
+    var B = st.boss, c = B.cfg, boss = st.b[B.side], party = bossParty(st), i;
+    if (!party.length) return false;
+    if (kind === 'web') {
+      // bind whoever is healthiest — break the party's damage rhythm
+      var tgt = null, best = -1;
+      for (i = 0; i < party.length; i++) {
+        var frac = hpTotal(st, party[i].side) / (party[i].maxHp || 100);
+        if (frac > best) { best = frac; tgt = party[i]; }
+      }
+      // the shot leads the target's line by telegraph + flight time (a
+      // wall bounce off that line is the dodge the telegraph promises)
+      var flight = len2(tgt.x - boss.x, tgt.y - boss.y) / (c.webSpeed || 88);
+      var lead = (c.webTele + flight) * 0.82;
+      B.cast = { kind: kind, t: c.webTele, dur: c.webTele, side: tgt.side,
+                 x: tgt.x + tgt.vx * lead,
+                 y: tgt.y + tgt.vy * lead };
+      pushEv(st, { k: 'webtele', x: tgt.x, y: tgt.y, s: B.side, v: tgt.side, c: 'spider', d: 0 });
+    } else if (kind === 'brood') {
+      B.cast = { kind: kind, t: c.broodTele, dur: c.broodTele, x: boss.x, y: boss.y };
+      pushEv(st, { k: 'broodtele', x: boss.x, y: boss.y, s: B.side, c: 'spider', d: 0 });
+    } else if (kind === 'pool') {
+      // under the bound fighter if there is one, else the party centroid
+      var px = 0, py = 0, bound = null;
+      for (i = 0; i < party.length; i++) {
+        px += party[i].x; py += party[i].y;
+        if (party[i].webT > 0) bound = party[i];
+      }
+      px /= party.length; py /= party.length;
+      if (bound) { px = bound.x; py = bound.y; }
+      px = clamp(px, c.poolR * 0.55, W - c.poolR * 0.55);
+      py = clamp(py, c.poolR * 0.55, H - c.poolR * 0.55);
+      B.cast = { kind: kind, t: c.poolTele, dur: c.poolTele, x: px, y: py };
+      pushEv(st, { k: 'pooltele', x: px, y: py, s: B.side, c: 'spider', d: 0 });
+    } else {                          // tele: WEB DROP (attack)
+      // crash onto ONE party fighter — the healthiest (same target rule as
+      // the web shot), leading their drift through vanish + telegraph
+      var tgt2 = null, best2 = -1;
+      for (i = 0; i < party.length; i++) {
+        var frac2 = hpTotal(st, party[i].side) / (party[i].maxHp || 100);
+        if (frac2 > best2) { best2 = frac2; tgt2 = party[i]; }
+      }
+      var leadT = (c.teleVanish + c.teleLand) * 0.55;
+      var inset = boss.r + 1.5;
+      B.cast = { kind: kind, stage: 0, t: c.teleVanish, dur: c.teleVanish,
+                 side: tgt2.side,
+                 x: clamp(tgt2.x + tgt2.vx * leadT, inset, W - inset),
+                 y: clamp(tgt2.y + tgt2.vy * leadT, inset, H - inset) };
+      B.invuln = c.teleVanish + c.teleLand;
+      B.hidden = true;
+      boss.pin = true; boss.pinBy = B.side;    // held by its own thread
+      pushEv(st, { k: 'televanish', x: boss.x, y: boss.y, s: B.side, c: 'spider', d: 0 });
+    }
+    B.stats.cast[kind]++;
+    return true;
+  }
+  function bossCastResolve(st) {
+    var B = st.boss, c = B.cfg, boss = st.b[B.side], cast = B.cast;
+    B.cast = null;
+    B.cds[cast.kind] = bossCd(st, cast.kind);
+    if (cast.kind === 'web') {
+      // fire the web ball and let go: it flies on its own, traps the first
+      // party fighter it touches where they stand, and the spider is free
+      // the instant it leaves (no held thread, scheduler unblocked)
+      var dx = cast.x - boss.x, dy = cast.y - boss.y, dd = len2(dx, dy) || 1;
+      var spd = c.webSpeed || 88;
+      B.webs.push({ x: boss.x + dx / dd * (boss.r * 0.7),
+                    y: boss.y + dy / dd * (boss.r * 0.7),
+                    vx: dx / dd * spd, vy: dy / dd * spd,
+                    r: c.webProjR || 2.3, t: c.webLife || 1.5, side: cast.side });
+      pushEv(st, { k: 'webshot', x: boss.x, y: boss.y, s: B.side, v: cast.side, c: 'spider', d: 0 });
+    } else if (cast.kind === 'brood') {
+      var party = bossParty(st), cx = 0, cy = 0, i;
+      for (i = 0; i < party.length; i++) { cx += party[i].x; cy += party[i].y; }
+      if (party.length) { cx /= party.length; cy /= party.length; }
+      var away = Math.atan2(boss.y - cy, boss.x - cx);
+      var want = Math.min(B.phase >= 2 ? c.broodN2 : c.broodN, c.broodCap - broodAlive(st));
+      for (i = 0; i < want; i++) {
+        var ang = away + (i - (want - 1) / 2) * 0.85 + (st.rng() - 0.5) * 0.3;
+        var cell = {
+          side: B.side, team: B.team, brood: true, id: 'brood', ch: BROOD_CH,
+          x: boss.x + Math.cos(ang) * (boss.r + BROOD_CH.r + 0.6),
+          y: boss.y + Math.sin(ang) * (boss.r + BROOD_CH.r + 0.6),
+          vx: Math.cos(ang) * BROOD_CH.cspeed, vy: Math.sin(ang) * BROOD_CH.cspeed,
+          kvx: 0, kvy: 0, kHold: 0, r: BROOD_CH.r, r0: BROOD_CH.r,
+          hp: c.broodHp, maxHp: c.broodHp, base: BROOD_CH.cspeed,
+          lastContact: -9, lastContactCl: -9, flash: 0, hitGlow: 0,
+          born: st.t, pw: 1, dmg: c.broodBite, broodDmg: c.broodBite,
+          venom: { stacks: [], n: 0 }, dead: false, pin: false, pinBy: -1
+        };
+        clampInside(cell);
+        st.clones.push(cell);
+      }
+      B.stats.broodSpawned += Math.max(0, want);
+      pushEv(st, { k: 'brood', x: boss.x, y: boss.y, s: B.side, c: 'spider', d: want });
+    } else if (cast.kind === 'pool') {
+      if (B.pools.length < c.poolMax) {
+        B.pools.push({ x: cast.x, y: cast.y, r: c.poolR, t: c.poolDur, dur: c.poolDur });
+      }
+      pushEv(st, { k: 'pool', x: cast.x, y: cast.y, s: B.side, c: 'spider', d: 0 });
+    } else {                          // tele landing
+      boss.pin = false; boss.pinBy = -1;
+      B.hidden = false; B.invuln = 0;
+      var hits = bossShock(st, boss.x, boss.y, c.teleR, c.teleDmg, c.teleKnock, 'teleland');
+      B.stats.teleHits += hits;
+      boss.stunT = Math.max(boss.stunT || 0, c.teleStun);   // recovery window
+      var ca = Math.atan2(H / 2 - boss.y, W / 2 - boss.x);
+      boss.vx = Math.cos(ca) * boss.base; boss.vy = Math.sin(ca) * boss.base;
+      pushEv(st, { k: 'teleland', x: boss.x, y: boss.y, s: B.side, c: 'spider', d: hits });
+    }
+  }
+  function bossTick(st, dt) {
+    var B = st.boss, c = B.cfg, boss = st.b[B.side], i;
+    if (B.invuln > 0) B.invuln = Math.max(0, B.invuln - dt);
+    // web balls in flight: straight line, wall bounce, first party fighter
+    // touched is trapped on the spot (the spider holds nothing)
+    for (i = B.webs.length - 1; i >= 0; i--) {
+      var wb2 = B.webs[i];
+      wb2.t -= dt;
+      wb2.x += wb2.vx * dt; wb2.y += wb2.vy * dt;
+      if (wb2.x < wb2.r) { wb2.x = wb2.r; wb2.vx = Math.abs(wb2.vx); }
+      if (wb2.x > W - wb2.r) { wb2.x = W - wb2.r; wb2.vx = -Math.abs(wb2.vx); }
+      if (wb2.y < wb2.r) { wb2.y = wb2.r; wb2.vy = Math.abs(wb2.vy); }
+      if (wb2.y > H - wb2.r) { wb2.y = H - wb2.r; wb2.vy = -Math.abs(wb2.vy); }
+      var hitV = null, partyW = bossParty(st), jw;
+      for (jw = 0; jw < partyW.length; jw++) {
+        var pv = partyW[jw];
+        if (pv.webT > 0) continue;
+        if (len2(pv.x - wb2.x, pv.y - wb2.y) <= pv.r + wb2.r) { hitV = pv; break; }
+      }
+      if (hitV) {
+        hitV.pin = true; hitV.pinBy = B.side; hitV.webT = c.webDur;
+        hitV.vx = 0; hitV.vy = 0; hitV.kvx = 0; hitV.kvy = 0;
+        B.stats.webHit++;
+        pushEv(st, { k: 'webbind', x: hitV.x, y: hitV.y, s: B.side, v: hitV.side, c: 'spider', d: 0 });
+        B.webs.splice(i, 1);
+      } else if (wb2.t <= 0) {
+        pushEv(st, { k: 'webmiss', x: wb2.x, y: wb2.y, s: B.side, v: wb2.side, c: 'spider', d: 0 });
+        B.webs.splice(i, 1);
+      }
+    }
+    // web timers (the bind is the boss's pin; expiry hands the feet back)
+    for (i = 0; i < st.b.length; i++) {
+      var f = st.b[i];
+      if (!(f.webT > 0)) continue;
+      f.webT -= dt;
+      if (f.webT <= 0) {
+        f.webT = 0;
+        if (f.pin && f.pinBy === B.side) {
+          f.pin = false; f.pinBy = -1;
+          if (f.hp > 0) {
+            var sp = (f.base || 50) * (f.spdBoost || 1) * (f.spdJit || 1);
+            var fa = (f.ang === undefined ? 0 : f.ang);
+            f.vx = Math.cos(fa) * sp; f.vy = Math.sin(fa) * sp;
+          }
+        }
+        pushEv(st, { k: 'webfree', x: f.x, y: f.y, s: B.side, v: f.side, c: 'spider', d: 0 });
+      }
+    }
+    if (!(boss.hp > 0)) {             // spider down: webs and pools dissolve
+      for (i = 0; i < st.b.length; i++) {
+        if (st.b[i].webT > 0) { st.b[i].webT = 0; st.b[i].pin = false; st.b[i].pinBy = -1; }
+      }
+      B.pools.length = 0; B.webs.length = 0; B.cast = null; B.hidden = false; B.invuln = 0;
+      return;
+    }
+    // phase 2 — once, at half HP: roar shockwave + tighter patterns
+    if (B.phase === 1 && boss.hp <= boss.maxHp * c.phaseAt) {
+      B.phase = 2; B.phaseAt = st.t;
+      boss.base = c.speed2;
+      var bs = len2(boss.vx, boss.vy) || 1;
+      boss.vx = boss.vx / bs * c.speed2; boss.vy = boss.vy / bs * c.speed2;
+      for (var pk in B.cds) B.cds[pk] *= 0.85;
+      bossShock(st, boss.x, boss.y, c.phaseR, c.phaseDmg, c.phaseKnock, 'phase2hit');
+      pushEv(st, { k: 'phase2', x: boss.x, y: boss.y, s: B.side, c: 'spider', d: 0 });
+    }
+    // venom pools tick
+    for (i = B.pools.length - 1; i >= 0; i--) {
+      var pool = B.pools[i];
+      pool.t -= dt;
+      if (pool.t <= 0) { B.pools.splice(i, 1); continue; }
+      var dps = B.phase >= 2 ? c.poolDps2 : c.poolDps;
+      var party = bossParty(st), j;
+      for (j = 0; j < party.length; j++) {
+        var v = party[j];
+        if (len2(v.x - pool.x, v.y - pool.y) <= pool.r) {
+          var dealt = biteBody(st, v.side, v, dps * dt);
+          if (dealt > 0) {
+            B.stats.poolDmg += dealt;
+            chargeUlt(st, v.side, dealt * STATS.ultTake);
+          }
+        }
+      }
+      for (j = 0; j < st.clones.length; j++) {
+        var cell = st.clones[j];
+        if (cell.brood || cell.dead || !(cell.hp > 0) || cell.team === B.team) continue;
+        if (len2(cell.x - pool.x, cell.y - pool.y) <= pool.r) {
+          B.stats.poolDmg += biteBody(st, cell.side, cell, dps * dt);
+        }
+      }
+    }
+    // brood homing (a light version of the clone surge steer)
+    var party2 = bossParty(st);
+    for (i = 0; i < st.clones.length; i++) {
+      var bc = st.clones[i];
+      if (!bc.brood || bc.dead || !(bc.hp > 0) || !party2.length) continue;
+      var bt = null, bd = 1e18;
+      for (var j2 = 0; j2 < party2.length; j2++) {
+        var dd2 = len2(party2[j2].x - bc.x, party2[j2].y - bc.y);
+        if (dd2 < bd) { bd = dd2; bt = party2[j2]; }
+      }
+      if (bt && bd > 0.01) {
+        bc.vx = bc.vx * 0.96 + (bt.x - bc.x) / bd * BROOD_CH.cspeed * 0.04;
+        bc.vy = bc.vy * 0.96 + (bt.y - bc.y) / bd * BROOD_CH.cspeed * 0.04;
+      }
+    }
+    // the spider crawls toward the nearest party member (slow, relentless);
+    // position plays belong to WEB DROP
+    if (!B.hidden && !(boss.stunT > 0) && party2.length) {
+      var nt = null, nd = 1e18;
+      for (i = 0; i < party2.length; i++) {
+        var d3 = len2(party2[i].x - boss.x, party2[i].y - boss.y);
+        if (d3 < nd) { nd = d3; nt = party2[i]; }
+      }
+      if (nt && nd > boss.r + nt.r + 1) {
+        var cur = Math.atan2(boss.vy, boss.vx);
+        var want2 = Math.atan2(nt.y - boss.y, nt.x - boss.x);
+        var diff = want2 - cur;
+        while (diff > Math.PI) diff -= TAU;
+        while (diff < -Math.PI) diff += TAU;
+        var turn = clamp(diff, -0.55 * dt, 0.55 * dt);
+        var spd = len2(boss.vx, boss.vy) || boss.base;
+        boss.vx = Math.cos(cur + turn) * spd;
+        boss.vy = Math.sin(cur + turn) * spd;
+      }
+      boss.ang = Math.atan2(boss.vy, boss.vx);
+    }
+    // pattern scheduler — one cast at a time, most-overdue ready pattern;
+    // cooldowns keep ticking during a cast so patterns chain without gaps
+    var kinds0 = ['web', 'brood', 'pool', 'tele'];
+    for (i = 0; i < kinds0.length; i++) B.cds[kinds0[i]] -= dt;
+    if (B.cast) {
+      var cast = B.cast;
+      cast.t -= dt;
+      if (cast.kind === 'tele' && cast.stage === 0 && cast.t <= 0) {
+        cast.stage = 1; cast.t = c.teleLand; cast.dur = c.teleLand;
+        boss.x = cast.x; boss.y = cast.y; clampInside(boss);
+        boss.vx = 0; boss.vy = 0;
+        pushEv(st, { k: 'telewarn', x: cast.x, y: cast.y, s: B.side, c: 'spider', d: 0 });
+      } else if (cast.t <= 0) {
+        bossCastResolve(st);
+      }
+      return;
+    }
+    var kinds = ['web', 'brood', 'pool', 'tele'], ready = null, overdue = 1e18;
+    for (i = 0; i < kinds.length; i++) {
+      var k = kinds[i];
+      if (B.cds[k] > 0) continue;
+      if (k === 'brood' && broodAlive(st) >= c.broodCap) continue;
+      if (k === 'pool' && B.pools.length >= c.poolMax) continue;
+      if (k === 'web' && party2.every(function (p) { return p.webT > 0; })) continue;
+      if (B.cds[k] < overdue) { overdue = B.cds[k]; ready = k; }
+    }
+    // surrounded: drop early (only once the cooldown is at least half spent)
+    if (ready !== 'tele' && B.cds.tele <= bossCd(st, 'tele') * 0.5 && party2.length >= 2) {
+      var allClose = party2.every(function (p) {
+        return len2(p.x - boss.x, p.y - boss.y) <= 15 + boss.r;
+      });
+      if (allClose) ready = 'tele';
+    }
+    if (ready) bossCastStart(st, ready);
+    // card gauge: fill toward the next pattern
+    var nextIn = 1e18, nextCd = 1;
+    for (i = 0; i < kinds.length; i++) {
+      if (B.cds[kinds[i]] < nextIn) { nextIn = B.cds[kinds[i]]; nextCd = bossCd(st, kinds[i]); }
+    }
+    boss.ult = B.cast ? 1 : clamp(1 - Math.max(0, nextIn) / nextCd, 0, 1);
+  }
+
   function createMulti(cfg) {
     cfg = cfg || {};
     var fighters = cfg.fighters || [];
@@ -8512,7 +8925,8 @@
     }
     for (i = 0; i < n; i++) {
       var f = fighters[i] || {};
-      var ch = charOf(f.id || 'sword');
+      // 🕷️ RAID: the spider seat builds from its own stat line, never CHARS
+      var ch = (f.boss && f.id === 'spider') ? SPIDER_CH : charOf(f.id || 'sword');
       var b = bodyOf(i, ch);
       b.team = (f.team === undefined) ? i : f.team;
       b.idx = i; b.slot = i;
@@ -8526,11 +8940,27 @@
       if (f.r !== undefined) b.r = f.r;
       if (f.pw !== undefined) b.pw = f.pw;
       if (f.boss) b.boss = true;
+      if (b.boss && b.id === 'spider') {
+        var bcfg = {}, bk;
+        for (bk in BOSS_CFG) bcfg[bk] = BOSS_CFG[bk];
+        if (cfg.bossCfg) for (bk in cfg.bossCfg) bcfg[bk] = cfg.bossCfg[bk];
+        if (f.hp === undefined) { b.hp = bcfg.hp; b.maxHp = bcfg.hp; }
+        st.boss = {
+          side: i, team: b.team, cfg: bcfg, phase: 1, phaseAt: -1,
+          cast: null, pools: [], webs: [], invuln: 0, hidden: false,
+          cds: { web: bcfg.webFirst, brood: bcfg.broodFirst,
+                 pool: bcfg.poolFirst, tele: bcfg.teleFirst },
+          stats: { cast: { web: 0, brood: 0, pool: 0, tele: 0 },
+                   webHit: 0, broodSpawned: 0, poolDmg: 0, teleHits: 0 }
+        };
+        b.webT = 0;
+      }
       // ring spawn, one seat per fighter, same launch rules as 1v1
       var ang = -Math.PI / 2 + (i * TAU / Math.max(1, n)) + (rng() - 0.5) * 0.20;
       var rad = W * (n <= 2 ? 0.20 : 0.31);
       b.x = f.x === undefined ? W * 0.5 + Math.cos(ang) * rad : f.x;
       b.y = f.y === undefined ? H * 0.5 + Math.sin(ang) * rad : f.y;
+      if (b.boss && f.x === undefined) { b.x = W * 0.5; b.y = H * 0.5; }
       clampInside(b);
       var a0 = launchAngle(rng);
       var jit = 0.980 + rng() * 0.040;
@@ -8554,11 +8984,15 @@
     return st;
   }
 
-  function stepMulti(st, dt) { stepN(st, dt, true); }
+  function stepMulti(st, dt) {
+    if (dt === undefined) dt = DT;
+    if (st.boss && !st.over) bossTick(st, dt);
+    stepN(st, dt, true);
+  }
 
   function simulateMulti(cfg) {
     cfg = cfg || {};
-    var st = createMulti({ fighters: cfg.fighters, seed: cfg.seed, quiet: true, dmgMul: cfg.dmgMul });
+    var st = createMulti({ fighters: cfg.fighters, seed: cfg.seed, quiet: true, dmgMul: cfg.dmgMul, bossCfg: cfg.bossCfg });
     var maxT = cfg.maxT || STATS.maxTime;
     var guard = Math.ceil(maxT / DT) + 8;
     while (!st.over && guard-- > 0) stepMulti(st, DT);
@@ -8577,7 +9011,9 @@
       winnerTeam: st.over ? st.winnerTeam : -1,
       t: st.tEnd || st.t, hp: hp, elim: st.elim.slice(),
       placement: placement, ultras: st.ultN.slice(),
-      timeout: !!st.timeout, over: st.over, seed: st.seed
+      timeout: !!st.timeout, over: st.over, seed: st.seed,
+      boss: st.boss ? { phase: st.boss.phase, phaseAt: st.boss.phaseAt,
+                        stats: st.boss.stats } : null
     };
   }
 
@@ -8726,6 +9162,7 @@
     charOf: charOf, create: create, step: step, simulate: simulate, coastWinner: coastWinner,
     foeOf: foeOf, teamHp: teamHp, teamAlive: teamAlive,
     createMulti: createMulti, stepMulti: stepMulti, simulateMulti: simulateMulti,
+    BOSS_CFG: BOSS_CFG, SPIDER_CH: SPIDER_CH, BROOD_CH: BROOD_CH,
     setBalance: setBalance, balanceSnapshot: balanceSnapshot, addVenom: addVenom,
     addVenomBody: addVenomBody, venomCount: venomCount,
     vampMul: vampMul, vampLow: vampLow,
