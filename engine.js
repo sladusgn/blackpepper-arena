@@ -3366,6 +3366,15 @@
       if (b.hitGlow > 0) b.hitGlow = Math.max(0, b.hitGlow - dt * 2.6);
       return;
     }
+    // 🔺 RAID PYRAMID — a FIXED boss (st.boss.fixed, pyramid only): no
+    // velocity, no knock channel, no moon gravity ever moves it. st.boss
+    // exists only in a boss match, so 1v1/2v2/FFA never take this branch.
+    if (st.boss && st.boss.fixed && b.boss) {
+      b.vx = 0; b.vy = 0; b.kvx = 0; b.kvy = 0; b.kHold = 0;
+      if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 6.4);
+      if (b.hitGlow > 0) b.hitGlow = Math.max(0, b.hitGlow - dt * 2.6);
+      return;
+    }
     // ♜ ROOK — 무중력 + 4방향 직교 이동: its own integration (no moon gravity,
     // no floor hop, the knock snapped to the nearest cardinal axis)
     if (b.id === 'rook') { rookMoveBody(st, b, dt); return; }
@@ -3488,6 +3497,30 @@
     // the throw carries it straight over the caster's own shoulder, so the two
     // balls must not shove each other while that flight lasts
     if (A.pin || B.pin) return;
+    // 🔺 RAID PYRAMID — the fixed boss is a wall: the other body takes the
+    // whole separation and the whole elastic bounce, the pyramid takes
+    // neither. Contact abilities still fire both ways (a speedy ram hurts
+    // the boss; the pyramid itself declares no contact damage).
+    if (st.boss && st.boss.fixed && (A.boss || B.boss)) {
+      var fBoss = A.boss ? A : B, fOth = A.boss ? B : A;
+      var fdx = fOth.x - fBoss.x, fdy = fOth.y - fBoss.y;
+      var fMin = fBoss.r + fOth.r, fd2 = fdx * fdx + fdy * fdy;
+      if (fd2 > fMin * fMin) return;
+      var fd = Math.sqrt(fd2), fnx, fny;
+      if (fd < 1e-6) { fnx = 0; fny = -1; } else { fnx = fdx / fd; fny = fdy / fd; }
+      fOth.x = fBoss.x + fnx * (fMin + 0.02);
+      fOth.y = fBoss.y + fny * (fMin + 0.02);
+      clampInside(fOth);
+      var fvn = fOth.vx * fnx + fOth.vy * fny;
+      if (fvn < 0) {
+        fOth.vx -= (1 + STATS.bodyRest) * fvn * fnx;
+        fOth.vy -= (1 + STATS.bodyRest) * fvn * fny;
+      }
+      keepSpeedySpeed(fOth);
+      if ((st.order & 1) === 0) { contact(st, A, B); contact(st, B, A); }
+      else { contact(st, B, A); contact(st, A, B); }
+      return;
+    }
     var dx = B.x - A.x, dy = B.y - A.y;
     var minD = A.r + B.r;
     var d2 = dx * dx + dy * dy;
@@ -8607,7 +8640,7 @@
   }
   // radial shockwave: every party fighter (and clone cell) inside r takes
   // the blow — the confirmed RAID semantics, not nearest-only
-  function bossShock(st, x, y, r, rawDmg, knock, kind) {
+  function bossShock(st, x, y, r, rawDmg, knock, kind, noHold) {
     var boss = st.b[st.boss.side], party = bossParty(st), i, hits = 0;
     for (i = 0; i < party.length; i++) {
       var v = party[i], dx = v.x - x, dy = v.y - y, d = len2(dx, dy);
@@ -8617,7 +8650,8 @@
       if (v.hp < hp0) hits++;
       if (d > 0.01 && !v.pin) {
         v.kvx += dx / d * knock; v.kvy += dy / d * knock;
-        v.kHold = Math.max(v.kHold || 0, STATS.launchHold);
+        // v10: pyramid phase-2 shock keeps knockback, no kHold/dizzy (빙글눈)
+        if (!noHold) v.kHold = Math.max(v.kHold || 0, STATS.launchHold);
       }
     }
     for (i = 0; i < st.clones.length; i++) {
@@ -8626,7 +8660,7 @@
       var cx = c.x - x, cy = c.y - y, cd = len2(cx, cy);
       if (cd > r + c.r * 0.5) continue;
       hurtCell(st, c, rawDmg * STATS.globalDmg * boss.pw, c.x, c.y,
-               boss.side, kind, 'spider');
+               boss.side, kind, boss.id);
       if (cd > 0.01 && !c.pin) { c.kvx += cx / cd * knock; c.kvy += cy / cd * knock; }
     }
     return hits;
@@ -8811,7 +8845,7 @@
       var bs = len2(boss.vx, boss.vy) || 1;
       boss.vx = boss.vx / bs * c.speed2; boss.vy = boss.vy / bs * c.speed2;
       for (var pk in B.cds) B.cds[pk] *= 0.85;
-      bossShock(st, boss.x, boss.y, c.phaseR, c.phaseDmg, c.phaseKnock, 'phase2hit');
+      bossShock(st, boss.x, boss.y, c.phaseR, c.phaseDmg, c.phaseKnock, 'phase2hit', true);
       pushEv(st, { k: 'phase2', x: boss.x, y: boss.y, s: B.side, c: 'spider', d: 0 });
     }
     // venom pools tick
@@ -8917,6 +8951,410 @@
     boss.ult = B.cast ? 1 : clamp(1 - Math.max(0, nextIn) / nextCd, 0, 1);
   }
 
+  /* ========================================================================
+     RAID — PYRAMID BOSS (3 vs boss, settok #85 spec / #86 confirm)
+     ------------------------------------------------------------------------
+     The pyramid is NOT in the 18-fighter roster either: it exists only
+     when createMulti seats { id:'pyramid', boss:true }, which builds
+     st.boss (kind 'pyramid', fixed true) and runs pyrTick() from
+     stepMulti(). It is a FIXED turret at the arena centre — speed 0,
+     knockback/pin/pull ignored (moveBody/collide fixed branches above,
+     position re-seated every tick) — with no basic attack: a pattern
+     scheduler drives six patterns, never overlapping (one cast at a
+     time; rings/orbs/pillars already placed keep running). Pattern
+     damage books through hurt()/hurtCell()/biteBody() exactly like the
+     spider's, so friendly-fire and downed-body guards are the roster's
+     own. v2 (user 2026-12-27): the watcher summon is gone — JUDGMENT
+     PILLARS drop light columns on tracked marks instead. Every laser
+     leaves from the PUPIL (eye centre + pupilOff along the beam), not
+     the eye centre.
+     Damage numbers: cfg dmg fields are RAW (x globalDmg 0.6341 = HP
+     taken, the spider convention); comments give the 실차감. 
+     Tuning: PYRAMID_CFG defaults, overridable per match via
+     createMulti({ bossCfg: {...} }) — sim.json pyramidCfg carries the
+     shipped values.
+     ====================================================================== */
+  var PYRAMID_CH = {
+    id: 'pyramid', en: 'PYRAMID', ko: '피라미드', icon: '🔺',
+    r: 11.0, speed: 0, pw: 1.0, knock: 55,        // no contactDmg: no basic attack
+    ultName: 'ALL-SEEING', ultKind: 'boss'        // no ultDur: ultStep no-ops
+  };
+  var PYRAMID_CFG = {
+    hp: 520, hitCap: 6, webVuln: 1,               // shell cap (spider 7; fixed target eats every ult, so 6)
+    eyeY: -6.0, pupilOff: 1.1,                   // eye centre / pupil offset (u) along the beam — lasers fire FROM the pupil
+    // 1 ALL-SEEING SWEEP — 360° laser, direction alternates each cast;
+    // phase 2: two beams (opposite) at once, tighter cooldown
+    sweepFirst: 4, sweepCd: 8, sweepCd2: 7, sweepTele: 0.7,
+    sweepDur: 2.4, sweepDmg: 4.57, sweepKnock: 0, sweepHalfW: 0.75, // v5: knock removed (호두 #97/#98; kHold untouched), 실차감 2.9/tick
+    sweepTick: 0.07,   // v4 (호두 #94): multi-hit — re-bills every 0.07 s in the beam; phase 2 stays ONE beam
+    // 2 GAZE — aimed laser at the healthiest party member (the basic attack)
+    gazeFirst: 1.0, gazeCd: 4.2, gazeCd2: 3.6, gazeTele: 0.55,
+    gazeDur: 0.35, gazeDmg: 11.04, gazeKnock: 45, gazeHalfW: 0.55,    // 실차감 7
+    // 3 PRISM BARRAGE — light orbs, wall-reflecting twice
+    barFirst: 6, barCd: 7, barCd2: 6, barTele: 0.45,
+    barN: 5, barN2: 7, barSpeed: 42, barR: 1.6, barLife: 3.5,
+    barBounce: 2, barDmg: 7.89, barKnock: 35,                          // 실차감 5
+    // 4 SOLAR RING (v4, 호두 #94 C 확정 — replaces TRIANGLE SEAL):
+    // an expanding ring of light from the pyramid; the band bills once
+    // per cast and shoves outward. No jump in this game, so the dodge
+    // is radial position vs the telegraph.
+    ringFirst: 3, ringCd: 8, ringCd2: 6.5, ringTele: 0.6,
+    ringR0: 8, ringRMax: 48, ringSpeed: 65, ringBand: 2.4, // v5: 2.5x speed (26 -> 65)
+    ringDmg: 9.46, ringKnock: 85,                                      // 실차감 6
+    // 5 JUDGMENT PILLARS — light columns drop on every party member:
+    // marks track through the telegraph, lock for the last pillarLock
+    // seconds (the dodge window), then slam. Replaces the v1 watcher
+    // summon (user: 소환 패턴은 별로야).
+    pillarFirst: 5.5, pillarCd: 9, pillarCd2: 7.5, pillarTele: 0.8,
+    pillarLock: 0.28, pillarR: 5.4, pillarR2: 6.0, pillarDur: 0.42,
+    pillarDmg: 12.62, pillarKnock: 75,                                  // 실차감 8
+    // 6 PHASE 2 at <= 50% HP: entry shockwave (150px), pupil/HP bar red
+    // (page), patterns tighten per the *Cd2 / *N2 fields above
+    phaseAt: 0.5, phaseR: 15.7, phaseDmg: 9.46, phaseKnock: 85         // 실차감 6
+  };
+
+  // the pupil: where every laser actually leaves from (page draws the
+  // pupil at the same offset: 0.10*r px, y squashed 0.72 — keep in sync)
+  function pyrPupil(boss, c, ang) {
+    return { x: boss.x + Math.cos(ang) * c.pupilOff,
+             y: boss.y + c.eyeY + Math.sin(ang) * c.pupilOff * 0.72 };
+  }
+  function pyrCd(st, kind) {         // phase-aware cooldown for a pattern
+    var c = st.boss.cfg, p2 = st.boss.phase >= 2;
+    if (kind === 'sweep') return p2 ? c.sweepCd2 : c.sweepCd;
+    if (kind === 'gaze') return p2 ? c.gazeCd2 : c.gazeCd;
+    if (kind === 'barrage') return p2 ? c.barCd2 : c.barCd;
+    if (kind === 'ring') return p2 ? c.ringCd2 : c.ringCd;
+    return p2 ? c.pillarCd2 : c.pillarCd;
+  }
+  // where a ray from (x,y) along ang leaves the arena
+  function pyrRayEnd(x, y, ang) {
+    var dx = Math.cos(ang), dy = Math.sin(ang), t = 1e9;
+    if (dx > 1e-9) t = Math.min(t, (W - x) / dx);
+    else if (dx < -1e-9) t = Math.min(t, -x / dx);
+    if (dy > 1e-9) t = Math.min(t, (H - y) / dy);
+    else if (dy < -1e-9) t = Math.min(t, -y / dy);
+    return { x: x + dx * t, y: y + dy * t };
+  }
+  // distance from point to segment
+  function pyrSegDist(px, py, x1, y1, x2, y2) {
+    var dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+    var t = l2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
+    t = clamp(t, 0, 1);
+    return len2(px - (x1 + dx * t), py - (y1 + dy * t));
+  }
+  // one beam (eye -> wall) against the whole party + their clone cells;
+  // `hit` remembers who this cast already billed (once per cast)
+  function pyrBeamHit(st, ex, ey, ang, halfW, rawDmg, knock, kind, hit, tangDir, rehit) {
+    var B = st.boss, boss = st.b[B.side], end = pyrRayEnd(ex, ey, ang);
+    var party = bossParty(st), i, hits = 0;
+    for (i = 0; i < party.length; i++) {
+      var v = party[i];
+      if (hit[v.side] !== undefined && (!rehit || st.t - hit[v.side] < rehit)) continue;
+      if (pyrSegDist(v.x, v.y, ex, ey, end.x, end.y) > halfW + v.r * 0.55) continue;
+      hit[v.side] = st.t; hits++;
+      var hp0 = v.hp;
+      hurt(st, boss, v, rawDmg, v.x, v.y, kind, false);
+      if (v.hp < hp0 && !v.pin && knock > 0) {   // 호두 #107: knock 0 (sweep) deals damage only — no kvx/kvy, no kHold (빙글눈 제거)
+        var kx, ky;
+        if (tangDir) { kx = -Math.sin(ang) * tangDir; ky = Math.cos(ang) * tangDir; }
+        else { kx = Math.cos(ang); ky = Math.sin(ang); }
+        v.kvx += kx * knock; v.kvy += ky * knock;
+        // v10 (user 2026-12-27): no kHold on pyramid beams — gaze keeps its
+        // knockback push but no launch/dizzy (빙글눈) face, same as sweep
+      }
+    }
+    for (i = 0; i < st.clones.length; i++) {
+      var cl = st.clones[i];
+      if (cl.brood || cl.dead || !(cl.hp > 0) || cl.team === B.team) continue;
+      if (cl._pyrHit === hit && (!rehit || st.t - (cl._pyrHitT || -9) < rehit)) continue;
+      if (pyrSegDist(cl.x, cl.y, ex, ey, end.x, end.y) > halfW + cl.r * 0.55) continue;
+      cl._pyrHit = hit; cl._pyrHitT = st.t; hits++;
+      hurtCell(st, cl, rawDmg * STATS.globalDmg * boss.pw, cl.x, cl.y,
+               B.side, kind, 'pyramid');
+    }
+    return hits;
+  }
+  function pyrCastStart(st, kind) {
+    var B = st.boss, c = B.cfg, boss = st.b[B.side], party = bossParty(st), i;
+    if (!party.length) return false;
+    if (kind === 'gaze') {
+      // the Eye watches whoever is healthiest; the aim follows them through
+      // the telegraph and locks the instant the beam fires (a hard wall
+      // bounce inside the telegraph is the dodge)
+      var tgt = null, best = -1;
+      for (i = 0; i < party.length; i++) {
+        var frac = hpTotal(st, party[i].side) / (party[i].maxHp || 100);
+        if (frac > best) { best = frac; tgt = party[i]; }
+      }
+      B.cast = { kind: kind, stage: 0, t: c.gazeTele, dur: c.gazeTele,
+                 side: tgt.side, x: tgt.x, y: tgt.y };
+      pushEv(st, { k: 'gazetele', x: tgt.x, y: tgt.y, s: B.side, v: tgt.side, c: 'pyramid', d: 0 });
+    } else if (kind === 'sweep') {
+      var dir = B.sweepDir; B.sweepDir = -dir;   // alternate every cast
+      B.cast = { kind: kind, stage: 0, t: c.sweepTele, dur: c.sweepTele,
+                 ang: st.rng() * TAU, dir: dir };
+      pushEv(st, { k: 'sweeptele', x: boss.x, y: boss.y + c.eyeY, s: B.side, c: 'pyramid', d: dir });
+    } else if (kind === 'barrage') {
+      B.cast = { kind: kind, stage: 0, t: c.barTele, dur: c.barTele,
+                 x: boss.x, y: boss.y + c.eyeY };
+      pushEv(st, { k: 'bartele', x: boss.x, y: boss.y + c.eyeY, s: B.side, c: 'pyramid', d: 0 });
+    } else if (kind === 'ring') {
+      B.cast = { kind: kind, stage: 0, t: c.ringTele, dur: c.ringTele,
+                 x: boss.x, y: boss.y };
+      pushEv(st, { k: 'ringtele', x: boss.x, y: boss.y + c.eyeY, s: B.side, c: 'pyramid', d: 0 });
+    } else {                          // pillar: a mark under every party member
+      var marks = [];
+      for (i = 0; i < party.length; i++)
+        marks.push({ side: party[i].side, x: party[i].x, y: party[i].y });
+      B.cast = { kind: kind, stage: 0, t: c.pillarTele, dur: c.pillarTele,
+                 x: boss.x, y: boss.y, marks: marks };
+      pushEv(st, { k: 'pillartele', x: boss.x, y: boss.y + c.eyeY, s: B.side, c: 'pyramid', d: marks.length });
+    }
+    B.stats.cast[kind]++;
+    return true;
+  }
+  // barrage / ring / pillar resolve at the end of their telegraph;
+  // gaze / sweep turn into their active stage instead (see pyrTick)
+  function pyrCastResolve(st) {
+    var B = st.boss, c = B.cfg, boss = st.b[B.side], cast = B.cast, i;
+    B.cast = null;
+    B.cds[cast.kind] = pyrCd(st, cast.kind);
+    if (cast.kind === 'barrage') {
+      var n = B.phase >= 2 ? c.barN2 : c.barN;
+      var off = st.rng() * TAU;
+      for (i = 0; i < n; i++) {
+        var ang = off + i * TAU / n;
+        var pup = pyrPupil(boss, c, ang);
+        B.orbs.push({ x: pup.x + Math.cos(ang) * 1.6,
+                      y: pup.y + Math.sin(ang) * 1.6,
+                      vx: Math.cos(ang) * c.barSpeed,
+                      vy: Math.sin(ang) * c.barSpeed,
+                      r: c.barR, t: c.barLife, bounces: 0 });
+      }
+      pushEv(st, { k: 'barrage', x: boss.x, y: boss.y + c.eyeY, s: B.side, c: 'pyramid', d: n });
+    } else if (cast.kind === 'ring') {
+      B.rings.push({ r: c.ringR0, hit: {} });
+      pushEv(st, { k: 'ring', x: boss.x, y: boss.y + c.eyeY, s: B.side, c: 'pyramid', d: 0 });
+    } else if (cast.kind === 'pillar') {
+      var pr = B.phase >= 2 ? c.pillarR2 : c.pillarR;
+      var party2 = bossParty(st), hits = 0, billed = {};
+      for (i = 0; i < cast.marks.length; i++) {
+        var mk = cast.marks[i];
+        B.pillars.push({ x: mk.x, y: mk.y, r: pr, t: c.pillarDur, dur: c.pillarDur });
+        for (var pj = 0; pj < party2.length; pj++) {
+          var pv2 = party2[pj];
+          if (billed[pv2.side]) continue;
+          var pdx2 = pv2.x - mk.x, pdy2 = pv2.y - mk.y;
+          var pd2 = len2(pdx2, pdy2);
+          if (pd2 > pr + pv2.r * 0.55) continue;
+          billed[pv2.side] = true; hits++;
+          var php = pv2.hp;
+          hurt(st, boss, pv2, c.pillarDmg, mk.x, mk.y, 'pillarhit', false);
+          if (pv2.hp < php && !pv2.pin && pd2 > 0.01) {
+            pv2.kvx += pdx2 / pd2 * c.pillarKnock;
+            pv2.kvy += pdy2 / pd2 * c.pillarKnock;
+            pv2.kHold = Math.max(pv2.kHold || 0, STATS.launchHold * 0.7);
+          }
+        }
+        for (var pc = 0; pc < st.clones.length; pc++) {
+          var pcl = st.clones[pc];
+          if (pcl.brood || pcl.dead || !(pcl.hp > 0) || pcl.team === B.team) continue;
+          if (len2(pcl.x - mk.x, pcl.y - mk.y) > pr + pcl.r * 0.55) continue;
+          hurtCell(st, pcl, c.pillarDmg * STATS.globalDmg * boss.pw, mk.x, mk.y,
+                   B.side, 'pillarhit', 'pyramid');
+        }
+      }
+      B.stats.pillarHits += hits;
+      pushEv(st, { k: 'pillar', x: boss.x, y: boss.y + c.eyeY, s: B.side, c: 'pyramid', d: hits });
+    }
+  }
+  function pyrTick(st, dt) {
+    var B = st.boss, c = B.cfg, boss = st.b[B.side], i, j;
+    // FIXED: re-seat the pyramid dead centre every tick — knockback, pin,
+    // pull, stun and throws all die here (position plays do not exist)
+    boss.x = W * 0.5; boss.y = H * 0.5;
+    boss.vx = 0; boss.vy = 0; boss.kvx = 0; boss.kvy = 0; boss.kHold = 0;
+    boss.pin = false; boss.pinBy = -1; boss.stunT = 0; boss.webT = 0;
+    boss.ang = -Math.PI / 2;
+    if (!(boss.hp > 0)) {             // pyramid down: patterns dissolve
+      B.rings.length = 0; B.orbs.length = 0; B.pillars.length = 0; B.cast = null;
+      return;
+    }
+    var party = bossParty(st);
+    // phase 2 — once, at half HP: entry shockwave + tighter patterns
+    if (B.phase === 1 && boss.hp <= boss.maxHp * c.phaseAt) {
+      B.phase = 2; B.phaseAt = st.t;
+      for (var pk in B.cds) B.cds[pk] *= 0.85;
+      bossShock(st, boss.x, boss.y, c.phaseR, c.phaseDmg, c.phaseKnock, 'phase2hit', true);
+      pushEv(st, { k: 'phase2', x: boss.x, y: boss.y, s: B.side, c: 'pyramid', d: 0 });
+    }
+    // contact shove: no damage, the body simply refuses company
+    for (i = 0; i < party.length; i++) {
+      var pv = party[i], pdx = pv.x - boss.x, pdy = pv.y - boss.y;
+      var pd = len2(pdx, pdy);
+      if (pd > 0.01 && pd < boss.r + pv.r + 0.4 && !pv.pin &&
+          st.t - (B.touchCd[pv.side] || -9) >= 0.5) {
+        B.touchCd[pv.side] = st.t;
+        pv.kvx += pdx / pd * 42; pv.kvy += pdy / pd * 42;
+      }
+    }
+    // prism orbs in flight: straight line, two wall reflections, then gone
+    for (i = B.orbs.length - 1; i >= 0; i--) {
+      var orb = B.orbs[i];
+      orb.t -= dt;
+      orb.x += orb.vx * dt; orb.y += orb.vy * dt;
+      var bounced = false;
+      if (orb.x < orb.r) { orb.x = orb.r; orb.vx = Math.abs(orb.vx); bounced = true; }
+      else if (orb.x > W - orb.r) { orb.x = W - orb.r; orb.vx = -Math.abs(orb.vx); bounced = true; }
+      if (orb.y < orb.r) { orb.y = orb.r; orb.vy = Math.abs(orb.vy); bounced = true; }
+      else if (orb.y > H - orb.r) { orb.y = H - orb.r; orb.vy = -Math.abs(orb.vy); bounced = true; }
+      if (bounced) {
+        orb.bounces++;
+        pushEv(st, { k: 'orbbounce', x: orb.x, y: orb.y, s: B.side, c: 'pyramid', d: orb.bounces });
+        if (orb.bounces > c.barBounce) { B.orbs.splice(i, 1); continue; }
+      }
+      var orbHit = false;
+      for (j = 0; j < party.length && !orbHit; j++) {
+        var ov = party[j];
+        if (len2(ov.x - orb.x, ov.y - orb.y) > ov.r + orb.r) continue;
+        orbHit = true;
+        if (st.t - (B.barImmune[ov.side] || -9) >= 0.5) {
+          B.barImmune[ov.side] = st.t;
+          var ohp = ov.hp, osp = len2(orb.vx, orb.vy) || 1;
+          hurt(st, boss, ov, c.barDmg, orb.x, orb.y, 'barragehit', false);
+          if (ov.hp < ohp) {
+            B.stats.barHits++;
+            if (!ov.pin) {
+              ov.kvx += orb.vx / osp * c.barKnock;
+              ov.kvy += orb.vy / osp * c.barKnock;
+            }
+          }
+        }
+      }
+      for (j = 0; j < st.clones.length && !orbHit; j++) {
+        var oc = st.clones[j];
+        if (oc.brood || oc.dead || !(oc.hp > 0) || oc.team === B.team) continue;
+        if (len2(oc.x - orb.x, oc.y - orb.y) > oc.r + orb.r) continue;
+        orbHit = true;
+        hurtCell(st, oc, c.barDmg * STATS.globalDmg * boss.pw, orb.x, orb.y,
+                 B.side, 'barragehit', 'pyramid');
+      }
+      if (orbHit || orb.t <= 0) B.orbs.splice(i, 1);
+    }
+    // solar rings expand; the band bills each body once per cast
+    for (i = B.rings.length - 1; i >= 0; i--) {
+      var ring = B.rings[i];
+      ring.r += c.ringSpeed * dt;
+      if (ring.r > c.ringRMax) { B.rings.splice(i, 1); continue; }
+      for (j = 0; j < party.length; j++) {
+        var rv = party[j];
+        if (ring.hit[rv.side]) continue;
+        var rdx = rv.x - boss.x, rdy = rv.y - boss.y;
+        var rd = len2(rdx, rdy);
+        if (Math.abs(rd - ring.r) > c.ringBand * 0.5 + rv.r * 0.55) continue;
+        ring.hit[rv.side] = true;
+        var rhp = rv.hp;
+        hurt(st, boss, rv, c.ringDmg, rv.x, rv.y, 'ringhit', false);
+        if (rv.hp < rhp) {
+          B.stats.ringHits++;
+          if (!rv.pin && rd > 0.01) {
+            rv.kvx += rdx / rd * c.ringKnock;
+            rv.kvy += rdy / rd * c.ringKnock;
+            rv.kHold = Math.max(rv.kHold || 0, STATS.launchHold * 0.7);
+          }
+        }
+      }
+      for (j = 0; j < st.clones.length; j++) {
+        var rc = st.clones[j];
+        if (rc.brood || rc.dead || !(rc.hp > 0) || rc.team === B.team) continue;
+        if (rc._pyrRing === ring) continue;
+        if (Math.abs(len2(rc.x - boss.x, rc.y - boss.y) - ring.r) >
+            c.ringBand * 0.5 + rc.r * 0.55) continue;
+        rc._pyrRing = ring;
+        hurtCell(st, rc, c.ringDmg * STATS.globalDmg * boss.pw, rc.x, rc.y,
+                 B.side, 'ringhit', 'pyramid');
+      }
+    }
+    // judgment pillars: the columns linger briefly for the page, then go
+    for (i = B.pillars.length - 1; i >= 0; i--) {
+      B.pillars[i].t -= dt;
+      if (B.pillars[i].t <= 0) B.pillars.splice(i, 1);
+    }
+    // pattern scheduler — one cast at a time, most-overdue ready pattern;
+    // cooldowns keep ticking during a cast so patterns chain without gaps
+    var kinds = ['gaze', 'ring', 'sweep', 'barrage', 'pillar'];
+    for (i = 0; i < kinds.length; i++) B.cds[kinds[i]] -= dt;
+    var ex = boss.x, ey = boss.y + c.eyeY;   // eye centre; beams offset to the pupil below
+    if (B.cast) {
+      var cast = B.cast;
+      cast.t -= dt;
+      if (cast.kind === 'gaze' && cast.stage === 0) {
+        var gv = st.b[cast.side];
+        if (gv && gv.hp > 0) { cast.x = gv.x; cast.y = gv.y; }
+        if (cast.t <= 0) {
+          cast.stage = 1; cast.t = c.gazeDur; cast.dur = c.gazeDur;
+          cast.ang = Math.atan2(cast.y - ey, cast.x - ex);
+          cast.hit = {};
+          B.cds.gaze = pyrCd(st, 'gaze');
+          var gp = pyrPupil(boss, c, cast.ang);
+          pushEv(st, { k: 'gaze', x: gp.x, y: gp.y, s: B.side, v: cast.side, c: 'pyramid', d: 0 });
+        }
+      } else if (cast.kind === 'gaze') {
+        var gp2 = pyrPupil(boss, c, cast.ang);
+        B.stats.gazeHits += pyrBeamHit(st, gp2.x, gp2.y, cast.ang, c.gazeHalfW,
+                                       c.gazeDmg, c.gazeKnock, 'gazehit',
+                                       cast.hit, 0);
+        if (cast.t <= 0) B.cast = null;
+      } else if (cast.kind === 'sweep' && cast.stage === 0) {
+        if (cast.t <= 0) {
+          cast.stage = 1; cast.t = c.sweepDur; cast.dur = c.sweepDur;
+          cast.hit = {};
+          B.cds.sweep = pyrCd(st, 'sweep');
+          var sp0 = pyrPupil(boss, c, cast.ang);
+          pushEv(st, { k: 'sweep', x: sp0.x, y: sp0.y, s: B.side, c: 'pyramid', d: cast.dir });
+        }
+      } else if (cast.kind === 'sweep') {
+        // ONE beam in both phases (호두 #94); multi-hit every sweepTick
+        cast.ang += cast.dir * TAU / c.sweepDur * dt;
+        var sp1 = pyrPupil(boss, c, cast.ang);
+        B.stats.sweepHits += pyrBeamHit(st, sp1.x, sp1.y, cast.ang, c.sweepHalfW,
+                                        c.sweepDmg, c.sweepKnock, 'sweephit',
+                                        cast.hit, cast.dir, c.sweepTick);
+        if (cast.t <= 0) B.cast = null;
+      } else if (cast.kind === 'pillar') {
+        // marks track their party member (slight lead) until the lock
+        // window, then freeze — the last pillarLock seconds are the dodge
+        if (cast.t > c.pillarLock) {
+          for (i = 0; i < cast.marks.length; i++) {
+            var mv = st.b[cast.marks[i].side];
+            if (mv && mv.hp > 0) {
+              cast.marks[i].x = clamp(mv.x + mv.vx * 0.10, 4, W - 4);
+              cast.marks[i].y = clamp(mv.y + mv.vy * 0.10, 4, H - 4);
+            }
+          }
+        }
+        if (cast.t <= 0) pyrCastResolve(st);
+      } else if (cast.t <= 0) {
+        pyrCastResolve(st);
+      }
+    } else {
+      var ready = null, overdue = 1e18;
+      for (i = 0; i < kinds.length; i++) {
+        var k = kinds[i];
+        if (B.cds[k] > 0) continue;
+        if (B.cds[k] < overdue) { overdue = B.cds[k]; ready = k; }
+      }
+      if (ready) pyrCastStart(st, ready);
+    }
+    // card gauge: fill toward the next pattern
+    var nextIn = 1e18, nextCd = 1;
+    for (i = 0; i < kinds.length; i++) {
+      if (B.cds[kinds[i]] < nextIn) { nextIn = B.cds[kinds[i]]; nextCd = pyrCd(st, kinds[i]); }
+    }
+    boss.ult = B.cast ? 1 : clamp(1 - Math.max(0, nextIn) / nextCd, 0, 1);
+  }
+
   function createMulti(cfg) {
     cfg = cfg || {};
     var fighters = cfg.fighters || [];
@@ -8940,8 +9378,10 @@
     }
     for (i = 0; i < n; i++) {
       var f = fighters[i] || {};
-      // 🕷️ RAID: the spider seat builds from its own stat line, never CHARS
-      var ch = (f.boss && f.id === 'spider') ? SPIDER_CH : charOf(f.id || 'sword');
+      // 🕷️ RAID: the boss seat builds from its own stat line, never CHARS
+      var ch = (f.boss && f.id === 'spider') ? SPIDER_CH
+             : (f.boss && f.id === 'pyramid') ? PYRAMID_CH
+             : charOf(f.id || 'sword');
       var b = bodyOf(i, ch);
       b.team = (f.team === undefined) ? i : f.team;
       b.idx = i; b.slot = i;
@@ -8955,13 +9395,27 @@
       if (f.r !== undefined) b.r = f.r;
       if (f.pw !== undefined) b.pw = f.pw;
       if (f.boss) b.boss = true;
-      if (b.boss && b.id === 'spider') {
-        var bcfg = {}, bk;
-        for (bk in BOSS_CFG) bcfg[bk] = BOSS_CFG[bk];
+      if (b.boss && (b.id === 'spider' || b.id === 'pyramid')) {
+        var isPyr = b.id === 'pyramid';
+        var bcfg = {}, bk, baseCfg = isPyr ? PYRAMID_CFG : BOSS_CFG;
+        for (bk in baseCfg) bcfg[bk] = baseCfg[bk];
         if (cfg.bossCfg) for (bk in cfg.bossCfg) bcfg[bk] = cfg.bossCfg[bk];
         if (f.hp === undefined) { b.hp = bcfg.hp; b.maxHp = bcfg.hp; }
-        st.boss = {
+        st.boss = isPyr ? {
           side: i, team: b.team, cfg: bcfg, phase: 1, phaseAt: -1,
+          kind: 'pyramid', fixed: true,
+          cast: null, pools: [], webs: [], rings: [], orbs: [], pillars: [],
+          invuln: 0, hidden: false, sweepDir: 1,
+          touchCd: {}, barImmune: {},
+          cds: { gaze: bcfg.gazeFirst, ring: bcfg.ringFirst,
+                 sweep: bcfg.sweepFirst, barrage: bcfg.barFirst,
+                 pillar: bcfg.pillarFirst },
+          stats: { cast: { gaze: 0, ring: 0, sweep: 0, barrage: 0, pillar: 0 },
+                   gazeHits: 0, sweepHits: 0, barHits: 0, ringHits: 0,
+                   pillarHits: 0 }
+        } : {
+          side: i, team: b.team, cfg: bcfg, phase: 1, phaseAt: -1,
+          kind: 'spider', fixed: false,
           cast: null, pools: [], webs: [], invuln: 0, hidden: false,
           cds: { web: bcfg.webFirst, brood: bcfg.broodFirst,
                  pool: bcfg.poolFirst, tele: bcfg.teleFirst },
@@ -9001,7 +9455,10 @@
 
   function stepMulti(st, dt) {
     if (dt === undefined) dt = DT;
-    if (st.boss && !st.over) bossTick(st, dt);
+    if (st.boss && !st.over) {
+      if (st.boss.kind === 'pyramid') pyrTick(st, dt);
+      else bossTick(st, dt);
+    }
     stepN(st, dt, true);
   }
 
@@ -9178,6 +9635,7 @@
     foeOf: foeOf, teamHp: teamHp, teamAlive: teamAlive,
     createMulti: createMulti, stepMulti: stepMulti, simulateMulti: simulateMulti,
     BOSS_CFG: BOSS_CFG, SPIDER_CH: SPIDER_CH, BROOD_CH: BROOD_CH,
+    PYRAMID_CFG: PYRAMID_CFG, PYRAMID_CH: PYRAMID_CH,
     setBalance: setBalance, balanceSnapshot: balanceSnapshot, addVenom: addVenom,
     addVenomBody: addVenomBody, venomCount: venomCount,
     vampMul: vampMul, vampLow: vampLow,

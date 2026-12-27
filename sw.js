@@ -1,9 +1,9 @@
 /* Blackpepper Arena — offline service worker
  * Cache name is bumped whenever the package changes.
  * Cache-first for same-origin GETs: after one online open every file
- * (html x3, engine, sim.json, icons, 65 mp3s) is served from cache in Airplane Mode.
+ * (html x3, engine, sim.json, icons, 73 mp3s) is served from cache in Airplane Mode.
  */
-var CACHE_NAME = 'arena-pwa-v21.4-20261227';
+var CACHE_NAME = 'arena-pwa-v22-20261227';
 var ASSETS = [
   './',
   './index.html',
@@ -79,7 +79,15 @@ var ASSETS = [
   './boss_web_bind.mp3',
   './boss_brood.mp3',
   './boss_pool.mp3',
-  './boss_tele_up.mp3'
+  './boss_tele_up.mp3',
+  './pyr_intro.mp3',
+  './pyr_sweep.mp3',
+  './pyr_gaze.mp3',
+  './pyr_barrage.mp3',
+  './pyr_pillar.mp3',
+  './pyr_ring.mp3',
+  './pyr_seal.mp3',
+  './pyr_death.mp3'
 ];
 
 self.addEventListener('install', function (event) {

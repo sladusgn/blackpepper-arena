@@ -425,6 +425,11 @@
     background-image:linear-gradient(180deg,rgba(255,90,60,.26) 0%,rgba(255,90,60,.26) 46%,rgba(255,90,60,.08) 46%,rgba(255,90,60,.08) 100%);}
   #matchM .slot.boss .cname{color:#ffb59d;}
   #matchM .slot.boss .cbar2{background:#ff5a3c;}
+  /* 🔺 PYRAMID boss slot — the same slab in the pyramid's gold */
+  #matchM .slot.boss.pyr{border-color:#C9B26A;background-color:#241d0e;
+    background-image:linear-gradient(180deg,rgba(201,178,106,.30) 0%,rgba(201,178,106,.30) 46%,rgba(201,178,106,.10) 46%,rgba(201,178,106,.10) 100%);}
+  #matchM .slot.boss.pyr .cname{color:#E8D9A8;}
+  #matchM .slot.boss.pyr .cbar2{background:#C9B26A;}
   .cell.onM{border-color:var(--main);background-color:#16203a;
     background-image:linear-gradient(180deg,rgba(var(--rgb),.30) 0%,rgba(var(--rgb),.30) 46%,rgba(var(--rgb),.09) 46%,rgba(var(--rgb),.09) 100%);
     box-shadow:0 0 0 2px #070b14, 0 4px 0 2px #070b14, inset 0 2px 0 rgba(255,255,255,.18);}
@@ -717,7 +722,10 @@
     // (#E2AC20)·GAMBLER의 딥 앰버(#D97706)와 겹치지 않는, 탈색된 따뜻한 모래빛
     saturn:  { main:'#D9B074', bright:'#F6DCA8', dark:'#7A5220', rgb:'217,176,116' },    // 웜 샌드 베이지 (매트) · 18번째
     // 🕷️ SPIDER BOSS (RAID 전용, 로스터 아님) — 검보라: main #3A2B57 / bright #7159A8 / dark #150E28
-    spider:  { main:'#3A2B57', bright:'#7159A8', dark:'#150E28', rgb:'58,43,87' }
+    spider:  { main:'#3A2B57', bright:'#7159A8', dark:'#150E28', rgb:'58,43,87' },
+    // 🔺 PYRAMID BOSS (RAID 전용, 로스터 아님) — 지폐의 탁한 금: main #8A7A4A /
+    // bright #C9B26A / dark #3D3319 (셋톡 #85 스펙)
+    pyramid: { main:'#8A7A4A', bright:'#C9B26A', dark:'#3D3319', rgb:'138,122,74' }
   };
   var MIRROR = { main:'#E4EBF7', bright:'#FFFFFF', dark:'#48536C', rgb:'228,235,247',
                  hair:'rgba(56,66,88,.62)' };
@@ -770,7 +778,8 @@
     // 🪐 GRAVITY PULL — the ring's own sand-gold light: pale sand a, deep gold b,
     // the umber c and a white-warm hot
     saturn:  { a:'#F8E0A6', b:'#D9A441', c:'#7A5220', hot:'#FFF8E6', rgb:'248,224,166' },
-    spider: { a:'#B9A6E8', b:'#7159A8', c:'#150E28', hot:'#F3EFFF', rgb:'185,166,232' }
+    spider: { a:'#B9A6E8', b:'#7159A8', c:'#150E28', hot:'#F3EFFF', rgb:'185,166,232' },
+    pyramid:{ a:'#FDE68A', b:'#FACC15', c:'#3D3319', hot:'#FFFBEB', rgb:'250,204,21' }
   };
   var P = [PAL.sword, PAL.speedy, PAL.sword, PAL.speedy];  // palettes of the current match (2v2: [0..3] = team palettes)
   // Phase 1 — 2v2 TEAM palette: BLACK (idx 0,1) and SILVER (idx 2,3). BLACK's
@@ -793,7 +802,8 @@
     // 🪐 SATURN — the sand body (#D9B074) is a hair dim for 34px names on the dark
     // page, so the HUD wears a brighter sand (#F2D59B) and the cream point light
     saturn: { main:'#F2D59B', bright:'#FCEBC8', dark:'#7A5220', rgb:'242,213,155' },
-    spider: { main:'#8B74C9', bright:'#B9A6E8', dark:'#150E28', rgb:'139,116,201' }
+    spider: { main:'#8B74C9', bright:'#B9A6E8', dark:'#150E28', rgb:'139,116,201' },
+    pyramid:{ main:'#C9B26A', bright:'#E8D9A8', dark:'#3D3319', rgb:'201,178,106' }
   };
   var U = [P[0], P[1]];                 // the HUD accents of the current match
 
@@ -913,7 +923,7 @@
     S._sideN = n;
   }
 
-  var KEY = { L: 'ab.L', R: 'ab.R', seed: 'ab.seed', muted: 'ab.muted', mode: 'ab.mode', team: 'ab.team', ffa: 'ab.ffa', ffaN: 'ab.ffaN', raid: 'ab.raid' };
+  var KEY = { L: 'ab.L', R: 'ab.R', seed: 'ab.seed', muted: 'ab.muted', mode: 'ab.mode', team: 'ab.team', ffa: 'ab.ffa', ffaN: 'ab.ffaN', raid: 'ab.raid', boss: 'ab.boss' };
   function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
@@ -922,7 +932,8 @@
     L: 'sword', R: 'speedy', seed: 4821, muted: false,
     mode: '1v1', team: [['sword', 'dagger'], ['speedy', 'hammer']], _sideN: 2,
     n: 4, fighters: ['sword', 'clone', 'hammer', 'speedy', 'dagger', 'spear'],
-    raid: ['sword', 'dagger', 'speedy'],   // 🕷️ RAID party (boss seat is fixed)
+    raid: ['sword', 'dagger', 'speedy'],   // 🕷️ RAID party
+    bossKind: 'spider',                    // RAID boss seat: 'spider' | 'pyramid' (tap BOSS slot to switch)
     st: null, phase: 'idle', count: 3, countT: 0,
     rec: false, overAt: 0, now: 0,
     // 🧛 the two clips that must END with the move (see sfxHold/vampSndStep):
@@ -1102,7 +1113,11 @@
     hookAnchors: [], hookDust: [], hookDebris: []
   };
 
-  function charOf(id) { return id === 'spider' ? E.SPIDER_CH : (E.BYID[id] || CHARS[0]); }
+  function charOf(id) {
+    if (id === 'spider') return E.SPIDER_CH;
+    if (id === 'pyramid') return E.PYRAMID_CH;
+    return E.BYID[id] || CHARS[0];
+  }
   function isLeft(side) { return side === 0; }
 
   /* ----------------------------------------------------------------- audio */
@@ -1221,7 +1236,23 @@
     boss_web_bind: 'boss_web_bind.mp3',
     boss_brood: 'boss_brood.mp3',
     boss_pool: 'boss_pool.mp3',
-    boss_tele_up: 'boss_tele_up.mp3'
+    boss_tele_up: 'boss_tele_up.mp3',
+    // 🔺 PYRAMID BOSS — 연후 님 확정 (2026-12-27): raw CC0/PD takes byte
+    // for byte from pyramid-sfx-candidates/ (pyr_intro_2 gong scrape,
+    // pyr_sweep_2 eerie alien tone, pyr_gaze_1 metal zap,
+    // pyr_death_2 rock slide; phase 2 silent like the spider).
+    // v8 (셋톡 #105, 연후 님 최종 확정): SF candidates3 takes —
+    // pyr_barrage_7 Electric Space Zap, pyr_pillar_4 Quick Retro
+    // Explosion, pyr_ring_5 Epic Retro Explosion (raw CC0, byte for
+    // byte). pyr_seal (desk bell) is no longer played; file/entry kept.
+    pyr_intro: 'pyr_intro.mp3',
+    pyr_sweep: 'pyr_sweep.mp3',
+    pyr_gaze: 'pyr_gaze.mp3',
+    pyr_barrage: 'pyr_barrage.mp3',
+    pyr_pillar: 'pyr_pillar.mp3',
+    pyr_ring: 'pyr_ring.mp3',
+    pyr_seal: 'pyr_seal.mp3',
+    pyr_death: 'pyr_death.mp3'
   };
   // 60 slots (55 + the claw's hit 3 / ultimate 2). The fast weapons get the deepest pools: a dagger flurry or a
   // clone swarm can land three blows inside one clip, and a pool that is full
@@ -1272,7 +1303,11 @@
                  // a contact blow and can land on several bodies at once
                  boss_intro: 1, boss_bite: 3, boss_web_shot: 2,
                  boss_web_bind: 2, boss_brood: 1, boss_pool: 2,
-                 boss_tele_up: 1 };
+                 boss_tele_up: 1,
+                 // 🔺 pyramid patterns are one cast at a time too
+                 pyr_intro: 1, pyr_sweep: 1, pyr_gaze: 2,
+                 pyr_barrage: 2, pyr_pillar: 2, pyr_ring: 1,
+                 pyr_seal: 1, pyr_death: 1 };
   // Each sound's own loudness. A wall bounce sits BELOW every hit: a hit is the
   // event, a bounce is just the room answering it, so a fighter pinned to a
   // wall at full speed can never bury a weapon blow (0.50 → 0.34 with the new
@@ -1367,9 +1402,24 @@
               // its mean to about -17.2 dB, beside the intro sting;
               // the element path clamps >1 gains to 1.0 as with the
               // other boss gains, the recording mix mirrors 1.7.
-              boss_intro: 1.0, boss_bite: 1.4, boss_web_shot: 1.2,
-              boss_web_bind: 1.4, boss_brood: 1.3, boss_pool: 0.7,
-              boss_tele_up: 1.7 };
+              boss_intro: 1.10, boss_bite: 1.20, boss_web_shot: 1.35,
+              boss_web_bind: 1.60, boss_brood: 1.55, boss_pool: 0.90,
+              boss_tele_up: 1.35,
+              // 🔊 2026-12-27 volume balance (셋톡 #103): ebur128 integrated
+              // LUFS measured per file, VOL only (mp3 untouched). Pattern
+              // stings land near -18 LUFS effective; crackle/zap takes are
+              // sparse-peak (integrated -26..-29) so they lift further and
+              // their sparse peaks pass 0 dBTP — audibility over peak, the
+              // tele_up outlier (-13.7 eff) comes down to -15.7. Full table:
+              // SFX_VOLUME_BALANCE_2026-12-27.md in the deliverables.
+              // 🔺 pyramid takes, gain only (files untouched)
+              pyr_intro: 1.6, pyr_sweep: 1.70, pyr_gaze: 1.85,
+              // v8 (셋톡 #105): barrage -18.3 LUFS→1.05 (eff -17.9);
+              // ring -18.3→1.10 (eff -17.5); pillar -20.0→1.75 per
+              // 연후 님 "VOL 많이 키워" (eff -15.1, peak +3.7 dBTP —
+              // sparse transient, audibility over peak like #103)
+              pyr_barrage: 1.05, pyr_pillar: 1.75, pyr_ring: 1.10,
+              pyr_seal: 1.1, pyr_death: 1.35 };
   /* ======================================================= THE TWO ENGINES ══
      2026-12-12 — the user's brief: "소리 켜면 렉 걸려서 못 듣겠다". The page
      used to feed 51 <audio> elements, and on a phone every single play meant
@@ -4565,6 +4615,8 @@
         zoomPunch(kx, ky, ZP_KO);          // 🎥 the knockout: the deepest push
         if (S.freeze < 0.22) S.freeze = 0.22;
         playSfx('crit');
+        if (S.st.boss && S.st.boss.kind === 'pyramid' && S.st.winnerTeam === 0)
+          playSfx('pyr_death');      // 🔺 the pyramid crumbles
       } else if (e.k === 'boxerpunch') {
         // 🥊 the engine threw the next punch of the chain: the glove animation
         // (jab, jab, hook, big straight — alternating hands) starts here
@@ -4729,8 +4781,31 @@
           ring(e.x, e.y, '#E11D48', 6);
         }
         if (e.d > 0) hitFeel(e, false);
+      } else if (e.k === 'sweep') {
+        playSfx('pyr_sweep', { x: e.x, y: e.y });      // 🔺 eerie alien tone (확정 pyr_sweep_2)
+      } else if (e.k === 'gaze') {
+        playSfx('pyr_gaze', { x: e.x, y: e.y });       // 🔺 metal zap
+      } else if (e.k === 'barrage') {
+        playSfx('pyr_barrage', { x: e.x, y: e.y });    // 🔺 electric space zap (확정 pyr_barrage_7)
+        ring(e.x, e.y, '#FACC15', 4); spark(wx(e.x), wy(e.y), 14, '#FACC15', 160);
+      } else if (e.k === 'ring') {
+        playSfx('pyr_ring', { x: e.x, y: e.y });       // 🔺 solar ring (확정 pyr_ring_5)
+        ring(e.x, e.y, '#FACC15', 4);
+      } else if (e.k === 'pillartele') {
+        playSfx('pyr_gaze', { x: e.x, y: e.y }, 0.6);   // 🔺 mark lock-on chirp
+      } else if (e.k === 'pillar') {
+        playSfx('pyr_pillar', { x: e.x, y: e.y });       // 🔺 columns slam (확정 pyr_pillar_4)
+        ring(e.x, e.y, '#FACC15', 5);
+        S.flash = Math.min(0.5, S.flash + 0.08);
+      } else if (e.k === 'orbbounce') {
+        spark(wx(e.x), wy(e.y), 9, '#FACC15', 130);      // 🔺 prism shatter burst
+        spark(wx(e.x), wy(e.y), 4, '#FFFBEB', 80);
+        ring(e.x, e.y, '#FACC15', 2);
+      } else if (e.k === 'sweephit' || e.k === 'gazehit' ||
+                 e.k === 'barragehit' || e.k === 'pillarhit') {
+        if (e.d > 0) { hitFeel(e, false); spark(wx(e.x), wy(e.y), 10, '#FACC15', 140); }
       } else if (e.k === 'phase2') {
-        // 🕷️ phase 2 has no sound (생략, 셋톡 #70) — visuals only
+        // 🕷️🔺 phase 2 has no sound for either boss (연후 님 확정)
         ring(e.x, e.y, '#E11D48', 8);
         spark(wx(e.x), wy(e.y), 22, '#E11D48', 170);
         S.flash = Math.min(0.6, S.flash + 0.14);
@@ -4865,7 +4940,9 @@
       if (tickIndex !== S.count && tickIndex > 0) { S.count = tickIndex; playSfx('tick'); }
       if (S.countT >= 1.95) {
         S.phase = 'fight';
-        playSfx(S.mode === 'raid' ? 'boss_intro' : 'go');   // 🕷️ boss entrance
+        playSfx(S.mode === 'raid'
+          ? (S.bossKind === 'pyramid' ? 'pyr_intro' : 'boss_intro')
+          : 'go');                   // boss entrance
       }
     } else if (S.phase === 'fight') {
       // hit-stop: the clock for the fighters stands still for a few frames so
@@ -7891,6 +7968,7 @@
     for (var s = 0; s < nSide(); s++) {
       var b = S.st.b[s];
       if (!b || !(b.hp > 0)) continue;
+      // 🔺 pyramid shows its under-body HP number too, like the spider (user 2026-12-27)
       // 🩸 the vampire's own number carries the blood still burning off, the
       // same total the top bar shows (0 for every other fighter)
       drawHpNum(wx(b.x), wy(b.y), b.r * unitPx,
@@ -8609,6 +8687,24 @@
           ctx.arc(x, y, ringSatR, 0, Math.PI * 2);
           ctx.strokeStyle = rdySat ? rgba(pal, 0.95) : rgba(pal, 0.38);
           ctx.lineWidth = rdySat ? 2.2 : 1.3;
+          ctx.stroke();
+        }
+        continue;
+      }
+
+      // 🔺 PYRAMID — the fixed turret: truncated pyramid body + the detached
+      // capstone with the all-seeing eye inside it (셋톡 #85, $1-bill layout).
+      // No face, no weapon: the eye IS the face. Gauge ring as the balls wear.
+      if (b.ch.id === 'pyramid') {
+        drawPyramidBody(x, y, r, b, side, pal);
+        if (sq) ctx.restore();
+        ctx.globalAlpha = 1;
+        var ufpyr = b.ult || 0;
+        if (ufpyr > 0.62 || b.ultAct > 0) {
+          ctx.beginPath();
+          ctx.arc(x, y, r + 5.2, 0, Math.PI * 2);
+          ctx.strokeStyle = ufpyr >= 0.999 ? 'rgba(250,204,21,.95)' : 'rgba(250,204,21,.38)';
+          ctx.lineWidth = ufpyr >= 0.999 ? 2.2 : 1.3;
           ctx.stroke();
         }
         continue;
@@ -15186,6 +15282,13 @@
                rule: (S.st.boss && S.st.boss.phase >= 2)
                  ? 'PHASE 2 · patterns tighten' : 'Web · Brood · Venom · Drop' };
     }
+    if (ch.id === 'pyramid') {
+      var pcfg = (S.st.boss && S.st.boss.cfg) || {};
+      return { lab: 'GAZE DMG', val: fmtDmg((pcfg.gazeDmg || 11) * mul),
+               unit: 'PILLAR ' + fmtDmg((pcfg.pillarDmg || 12.62) * mul),
+               rule: (S.st.boss && S.st.boss.phase >= 2)
+                 ? 'PHASE 2 · two-beam sweep' : 'Sweep · Gaze · Seal · Pillars' };
+    }
     if (ch.id === 'sword') {
       var swd = castUlt ? ch.ultDmg : ch.dmg * (1 + ch.growDmg * b.hits);
       return { lab: 'DMG', val: fmtDmg(swd * mul),
@@ -16801,7 +16904,8 @@
           // the engine with winner -1: show DRAW instead of a '? WINS' banner
           var wm2 = S.st.winner >= 0 ? S.st.b[S.st.winner] : null;
           var wtxt = S.st.boss
-            ? (S.st.winnerTeam === 1 ? 'SPIDER WINS' : 'RAID CLEAR')
+            ? (S.st.winnerTeam === 1
+                ? S.st.b[S.st.boss.side].ch.en + ' WINS' : 'RAID CLEAR')
             : (wm2 ? wm2.ch.en + ' WINS' : 'DRAW');
           ctx.save(); ctx.globalAlpha = k * 0.96; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.88)';
@@ -17164,10 +17268,12 @@
     var pips = document.getElementById('sumPips');
     if (sum && lab && tt && dd) {
       if (S.mode === 'raid') {
-        sum.style.setProperty('--accent', '#7159A8');
+        var pyrSel = S.bossKind === 'pyramid';
+        sum.style.setProperty('--accent', pyrSel ? '#C9B26A' : '#7159A8');
         lab.textContent = 'SELECTED MODE · 4 OF 4';
         tt.innerHTML = 'RAID <em>BOSS</em>';
-        dd.textContent = '3 fighters vs SPIDER · HP ' + (SIMCFG.bossCfg.hp || 850);
+        dd.textContent = '3 fighters vs ' + (pyrSel ? 'PYRAMID' : 'SPIDER') +
+          ' · HP ' + ((pyrSel ? SIMCFG.pyramidCfg.hp : SIMCFG.bossCfg.hp) || 850);
       } else if (S.mode === 'ffa') {
         sum.style.setProperty('--accent', '#b471f5');
         lab.textContent = 'SELECTED MODE · 3 OF 4';
@@ -17350,6 +17456,8 @@
     S.muted = storeGet(KEY.muted) === '1';
     var sm = storeGet(KEY.mode);
     if (sm === '1v1' || sm === '2v2' || sm === 'ffa' || sm === 'raid') S.mode = sm;
+    var bk0 = storeGet(KEY.boss);
+    if (bk0 === 'spider' || bk0 === 'pyramid') S.bossKind = bk0;
     try {
       var rd0 = JSON.parse(storeGet(KEY.raid) || 'null');
       if (rd0 && rd0.length === 3 && rd0.every(function (id) { return E.BYID[id]; })) S.raid = rd0;
@@ -17528,20 +17636,29 @@
     // 🕷️ RAID tuning (sim.json boss.bossCfg; baked fallback, fetched live)
     bossCfg: {"hp": 320, "biteDmg": 6.8, "broodBite": 3.1, "webFirst": 0.8, "webCd": 5.5, "webCd2": 4.5, "webTele": 0.45, "webDur": 1.8, "webVuln": 1.25, "webSpeed": 88, "webProjR": 2.3, "webLife": 1.5, "broodFirst": 2.5, "broodCd": 10.5, "broodCd2": 8.5, "broodN": 3, "broodN2": 4, "broodCap": 6, "broodHp": 25, "broodTele": 0.5, "poolFirst": 4.5, "poolCd": 8.5, "poolCd2": 7, "poolTele": 0.6, "poolR": 21, "poolDur": 5, "poolDps": 4.0, "poolDps2": 5.5, "poolMax": 3, "teleFirst": 6.5, "teleCd": 11.5, "teleCd2": 9, "teleVanish": 0.4, "teleLand": 0.7, "teleR": 13.6, "teleDmg": 12.5, "teleKnock": 120, "teleStun": 0.5, "phaseAt": 0.5, "phaseR": 15.7, "phaseDmg": 12, "phaseKnock": 80, "speed2": 38, "biteMul2": 1.25, "hitCap": 7},
     bossDmgMul: 1.0,
+    // 🔺 PYRAMID tuning (sim.json pyramid.pyramidCfg; baked fallback)
+    pyramidCfg: {"hp": 520, "hitCap": 6, "webVuln": 1, "eyeY": -6.0, "pupilOff": 1.1, "sweepFirst": 4, "sweepCd": 8, "sweepCd2": 7, "sweepTele": 0.7, "sweepDur": 2.4, "sweepDmg": 4.57, "sweepKnock": 0, "sweepHalfW": 0.75, "sweepTick": 0.07, "gazeFirst": 1.0, "gazeCd": 4.2, "gazeCd2": 3.6, "gazeTele": 0.55, "gazeDur": 0.35, "gazeDmg": 11.04, "gazeKnock": 45, "gazeHalfW": 0.55, "barFirst": 6, "barCd": 7, "barCd2": 6, "barTele": 0.45, "barN": 5, "barN2": 7, "barSpeed": 42, "barR": 1.6, "barLife": 3.5, "barBounce": 2, "barDmg": 7.89, "barKnock": 35, "ringFirst": 3, "ringCd": 8, "ringCd2": 6.5, "ringTele": 0.6, "ringR0": 8, "ringRMax": 48, "ringSpeed": 65, "ringBand": 2.4, "ringDmg": 9.46, "ringKnock": 85, "pillarFirst": 5.5, "pillarCd": 9, "pillarCd2": 7.5, "pillarTele": 0.8, "pillarLock": 0.28, "pillarR": 5.4, "pillarR2": 6.0, "pillarDur": 0.42, "pillarDmg": 12.62, "pillarKnock": 75, "phaseAt": 0.5, "phaseR": 15.7, "phaseDmg": 9.46, "phaseKnock": 85},
     watermark: 'blackpepper'
   };
   function isMulti() { return S.mode === 'ffa' || S.mode === 'raid'; }
   // how many seats the mode fields (RAID: party 3 + boss)
   function multiN() { return S.mode === 'raid' ? 4 : S.n; }
-  // the roster the picker edits (RAID appends the fixed boss seat)
-  function multiRoster() { return S.mode === 'raid' ? S.raid.concat(['spider']) : S.fighters; }
+  // the roster the picker edits (RAID appends the boss seat; tapping it
+  // switches SPIDER <-> PYRAMID)
+  function multiRoster() { return S.mode === 'raid' ? S.raid.concat([S.bossKind]) : S.fighters; }
+  function toggleBossKind() {
+    S.bossKind = S.bossKind === 'pyramid' ? 'spider' : 'pyramid';
+    storeSet(KEY.boss, S.bossKind);
+    refreshPal(); paintModeSel(); paintSelect(); unlockAudio();
+  }
   // createMulti config for the current selection
   function multiCfg(seed) {
     var i, fs = [];
     if (S.mode === 'raid') {
       for (i = 0; i < 3; i++) fs.push({ id: S.raid[i], team: 0, hp: 100 });
-      fs.push({ id: 'spider', team: 1, boss: true });
-      return { fighters: fs, seed: seed, dmgMul: SIMCFG.bossDmgMul, bossCfg: SIMCFG.bossCfg };
+      fs.push({ id: S.bossKind, team: 1, boss: true });
+      return { fighters: fs, seed: seed, dmgMul: SIMCFG.bossDmgMul,
+               bossCfg: S.bossKind === 'pyramid' ? SIMCFG.pyramidCfg : SIMCFG.bossCfg };
     }
     for (i = 0; i < S.n; i++) fs.push({ id: S.fighters[i], team: i, hp: SIMCFG.ffaHp });
     return { fighters: fs, seed: seed, dmgMul: SIMCFG.dmgMul[S.n] || 1 };
@@ -17555,6 +17672,7 @@
         if (j.freeForAll && j.freeForAll.hp > 0) SIMCFG.ffaHp = j.freeForAll.hp;
         if (j.boss && j.boss.bossCfg) SIMCFG.bossCfg = j.boss.bossCfg;
         if (j.boss && j.boss.dmgMul > 0) SIMCFG.bossDmgMul = j.boss.dmgMul;
+        if (j.pyramid && j.pyramid.pyramidCfg) SIMCFG.pyramidCfg = j.pyramid.pyramidCfg;
         paintModeSel(); paintSelect();
       }).catch(function () {});
     } catch (e) {}
@@ -17587,7 +17705,7 @@
         bar.className = 'cbar2';
         b.appendChild(no); b.appendChild(ico); b.appendChild(nm); b.appendChild(bar);
         b.addEventListener('click', function () {
-          if (S.mode === 'raid' && ix === 3) return;   // boss seat is fixed
+          if (S.mode === 'raid' && ix === 3) { toggleBossKind(); return; }
           SEL.slot = ix; paintSelect();
         }, false);
         wrap.appendChild(b);
@@ -17596,7 +17714,7 @@
         tb.type = 'button';
         tb.textContent = (S.mode === 'raid' && ix === 3) ? 'BOSS' : ('P' + (ix + 1));
         tb.addEventListener('click', function () {
-          if (S.mode === 'raid' && ix === 3) return;
+          if (S.mode === 'raid' && ix === 3) { toggleBossKind(); return; }
           SEL.slot = ix; paintSelect();
         }, false);
         seg.appendChild(tb);
@@ -17639,7 +17757,8 @@
         nfs -= 0.5; nmEl.style.fontSize = nfs.toFixed(1) + 'px';
       }
       nmEl.style.maxWidth = '';
-      el.className = 'slot' + (id === 'spider' ? ' boss' : (SEL.slot === i ? ' on' : ''));
+      el.className = 'slot' + (id === 'spider' ? ' boss'
+        : id === 'pyramid' ? ' boss pyr' : (SEL.slot === i ? ' on' : ''));
       el.style.setProperty('--main', palOf(id).main);
       el.style.setProperty('--txt', uiPalOf(id).bright);
     }
@@ -17652,7 +17771,11 @@
     }
     var mm = document.getElementById('micro');
     if (mm) mm.innerHTML = S.mode === 'raid'
-      ? '<b>TAP</b> P' + (SEL.slot + 1) + ' · PARTY HP 100 · SPIDER HP ' + (SIMCFG.bossCfg.hp || 850)
+      ? '<b>TAP</b> P' + (SEL.slot + 1) + ' · PARTY HP 100 · ' +
+        (S.bossKind === 'pyramid'
+          ? 'PYRAMID HP ' + (SIMCFG.pyramidCfg.hp || 520)
+          : 'SPIDER HP ' + (SIMCFG.bossCfg.hp || 850)) +
+        ' · <b>TAP BOSS</b> TO SWITCH'
       : '<b>TAP</b> P' + (SEL.slot + 1) + ' · HP ' + SIMCFG.ffaHp;
     for (var k = 0; k < CHARS.length; k++) {
       var c2 = CHARS[k], cell = SEL.cells[c2.id];
@@ -17687,7 +17810,7 @@
     var w = (AR.s - gap * (cols - 1)) / cols;      // 298 (4P) / 198.67 (6P)
     for (var i = 0; i < n; i++) {
       var b = S.st.b[i], ch = b.ch;
-      if (ch.id === 'spider') continue;   // no bottom boss card (top HP bar only)
+      if (ch.id === 'spider' || ch.id === 'pyramid') continue;   // no bottom boss card (top HP bar only)
       var col = i % cols, row = Math.floor(i / cols);
       var x = AR.x + col * (w + gap);
       if (S.st.boss && i === 2) x = AR.x + (AR.s - w) / 2;   // centre 3rd party card
@@ -17887,9 +18010,9 @@
         ctx.fillStyle = '#241B33'; ctx.fill();
         ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = Math.max(2.6, vr * 0.07); ctx.stroke();
         for (var ti = -1; ti <= 1; ti++) {
-          // lower teeth offset half a step so upper/lower interlock
-          var tx = ti * vr * 0.62 + (sgn > 0 ? vr * 0.31 : 0);
-          if (tx > vr * 1.05) tx = vr * 1.05;
+          // upper/lower teeth share the same x positions (centres aligned,
+          // user 2026-12-27: 「이빨이 위아래 중앙이 안맞아」)
+          var tx = ti * vr * 0.62;
           var len = vr * (ti === 0 ? 1.18 : 0.98);    // centre fang longest
           var ty = tipY + sgn * (vr * 1.18 - len);    // side tips sit higher
           var hw = vr * 0.27;                          // fang half-width
@@ -17928,12 +18051,439 @@
       ctx.restore();
     }
   }
+  /* ---- 🔺 RAID (PYRAMID BOSS) drawing — same matte/ink grammar ----------
+     The $1-bill layout (셋톡 #85), v3 proportions (user 2026-12-27):
+     the WHOLE silhouette is an EQUILATERAL triangle — base 2.20r,
+     height 2.20r * sqrt(3)/2 = 1.905r, so all three sides are equal.
+     The capstone head sits ATTACHED on the body and the side edges run
+     in a single straight line from apex to base corners; the eye is
+     smaller and fully inside the capstone border. The
+     eye is the face — its pupil tracks the cast target / sweep angle /
+     nearest party member, and every laser leaves from the PUPIL (engine
+     pyrPupil, same offset). Phase 2: red pupil, cracks split the body. */
+  var PYR_GOLD = '#FACC15', PYR_EYE = '#F5F0DC', PYR_INK = '#0a0c10';
+  function pyrEyeAim(st, B, boss) {
+    var cast = B.cast;
+    if (cast && cast.kind === 'gaze')
+      return Math.atan2(cast.y - (boss.y + B.cfg.eyeY), cast.x - boss.x);
+    if (cast && cast.kind === 'sweep') return cast.ang;
+    var best = null, bd = 1e18, i;
+    for (i = 0; i < st.b.length; i++) {
+      var f = st.b[i];
+      if (f.team === B.team || !(f.hp > 0)) continue;
+      var d = (f.x - boss.x) * (f.x - boss.x) + (f.y - boss.y) * (f.y - boss.y);
+      if (d < bd) { bd = d; best = f; }
+    }
+    if (best) return Math.atan2(best.y - (boss.y + B.cfg.eyeY), best.x - boss.x);
+    return Math.PI / 2;
+  }
+  // pupil position in design px for a beam along ang (engine pyrPupil:
+  // pupilOff 1.1u = 0.10 * boss.r, y squashed 0.72 — keep in sync)
+  function pyrPupilPx(B, boss, ang) {
+    var off = boss.r * unitPx * 0.10;
+    return [wx(boss.x) + Math.cos(ang) * off,
+            wy(boss.y + B.cfg.eyeY) + Math.sin(ang) * off * 0.72];
+  }
+  function pyrAlmond(cx, cy, w, h) {
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, cy);
+    ctx.quadraticCurveTo(cx, cy - h, cx + w / 2, cy);
+    ctx.quadraticCurveTo(cx, cy + h, cx - w / 2, cy);
+    ctx.closePath();
+  }
+  function drawPyramidBody(x, y, r, b, side, pal) {
+    var st = S.st, B = st.boss, phase2 = B && B.phase >= 2;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    ctx.lineJoin = 'round';
+    // floor shadow
+    ctx.beginPath();
+    ctx.ellipse(x, y + r * 0.94, r * 1.12, r * 0.20, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(4,7,14,.5)'; ctx.fill();
+    // v3 EQUILATERAL silhouette: base half-width 1.10r, total height
+    // 2 * 1.10r * sqrt(3)/2; seam (cap base) at y-0.27r, its half-width
+    // follows the same straight side edge (dx/dy = 1/sqrt(3)).
+    var triHW = r * 1.10, triH = triHW * Math.sqrt(3);
+    var bBaseY = y + r * 0.92, capApexY = bBaseY - triH;
+    var bTopY = y - r * 0.27;
+    var bBaseHW = triHW, bTopHW = (bTopY - capApexY) / Math.sqrt(3);
+    // body: truncated pyramid, left face bright / right face main
+    ctx.beginPath();
+    ctx.moveTo(x - bTopHW, bTopY); ctx.lineTo(x, bTopY);
+    ctx.lineTo(x, bBaseY); ctx.lineTo(x - bBaseHW, bBaseY);
+    ctx.closePath();
+    ctx.fillStyle = pal.bright; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, bTopY); ctx.lineTo(x + bTopHW, bTopY);
+    ctx.lineTo(x + bBaseHW, bBaseY); ctx.lineTo(x, bBaseY);
+    ctx.closePath();
+    ctx.fillStyle = pal.main; ctx.fill();
+    // bottom shade band
+    ctx.beginPath();
+    ctx.moveTo(x - bBaseHW, bBaseY);
+    ctx.lineTo(x - bBaseHW + (bBaseHW - bTopHW) * 0.22, bBaseY - (bBaseY - bTopY) * 0.22);
+    ctx.lineTo(x + bBaseHW - (bBaseHW - bTopHW) * 0.22, bBaseY - (bBaseY - bTopY) * 0.22);
+    ctx.lineTo(x + bBaseHW, bBaseY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(61,51,25,.38)'; ctx.fill();
+    // brick courses (3) + centre seam
+    ctx.strokeStyle = 'rgba(61,51,25,.55)';
+    ctx.lineWidth = 2;
+    for (var ci = 1; ci <= 3; ci++) {
+      var t = ci / 4, cy = bTopY + (bBaseY - bTopY) * t;
+      var hw = bTopHW + (bBaseHW - bTopHW) * t;
+      ctx.beginPath(); ctx.moveTo(x - hw, cy); ctx.lineTo(x + hw, cy); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(x, bTopY); ctx.lineTo(x, bBaseY); ctx.stroke();
+    // phase-2 cracks
+    if (phase2) {
+      ctx.strokeStyle = 'rgba(10,12,16,.75)';
+      ctx.lineWidth = 2.4;
+      var cracks = [[-0.30, -0.10, -0.18, 0.22, -0.34, 0.52],
+                    [0.26, -0.12, 0.38, 0.18, 0.24, 0.48],
+                    [0.05, 0.30, -0.06, 0.55, 0.10, 0.78]];
+      for (var ki = 0; ki < cracks.length; ki++) {
+        var ck = cracks[ki];
+        ctx.beginPath();
+        ctx.moveTo(x + ck[0] * r, y + ck[1] * r);
+        ctx.lineTo(x + ck[2] * r, y + ck[3] * r);
+        ctx.lineTo(x + ck[4] * r, y + ck[5] * r);
+        ctx.stroke();
+      }
+    }
+    // body ink rim (white keyline + ink, the blackRim grammar on a polygon)
+    ctx.beginPath();
+    ctx.moveTo(x - bTopHW, bTopY); ctx.lineTo(x + bTopHW, bTopY);
+    ctx.lineTo(x + bBaseHW, bBaseY); ctx.lineTo(x - bBaseHW, bBaseY);
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 7; ctx.stroke();
+    ctx.strokeStyle = PYR_INK; ctx.lineWidth = 4.6; ctx.stroke();
+    // golden rays around the capstone (the bill's light rays, matte)
+    var capBaseY = bTopY, capHW = bTopHW;   // head attached, one equilateral silhouette
+    var eyeX = x, eyeY = y + (B ? B.cfg.eyeY : -6) * unitPx;
+    ctx.strokeStyle = PYR_GOLD;
+    ctx.lineCap = 'round';
+    for (var ri = 0; ri < 9; ri++) {
+      var ra = Math.PI + (ri / 8) * Math.PI;      // upper fan, -180..0 deg
+      var rIn = r * 0.42, rOut = r * (0.58 + 0.05 * Math.sin(S.now * 3 + ri));
+      ctx.globalAlpha = 0.55 + 0.30 * Math.sin(S.now * 3 + ri * 1.3);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(eyeX + Math.cos(ra) * rIn, eyeY + Math.sin(ra) * rIn * 0.92);
+      ctx.lineTo(eyeX + Math.cos(ra) * rOut, eyeY + Math.sin(ra) * rOut * 0.92);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // capstone head: attached triangle, two tones like the body
+    ctx.beginPath();
+    ctx.moveTo(x, capApexY); ctx.lineTo(x, capBaseY); ctx.lineTo(x - capHW, capBaseY);
+    ctx.closePath();
+    ctx.fillStyle = pal.bright; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, capApexY); ctx.lineTo(x + capHW, capBaseY); ctx.lineTo(x, capBaseY);
+    ctx.closePath();
+    ctx.fillStyle = pal.main; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, capApexY); ctx.lineTo(x + capHW, capBaseY); ctx.lineTo(x - capHW, capBaseY);
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 7; ctx.stroke();
+    ctx.strokeStyle = PYR_INK; ctx.lineWidth = 4.6; ctx.stroke();
+    // seam where head meets body (the bill's capstone line, now attached)
+    ctx.beginPath(); ctx.moveTo(x - capHW, capBaseY); ctx.lineTo(x + capHW, capBaseY);
+    ctx.strokeStyle = 'rgba(61,51,25,.65)'; ctx.lineWidth = 2.6; ctx.stroke();
+    // the all-seeing eye inside the capstone — v3 smaller for the
+    // equilateral cap, fully inside the border (cap half-width at eye
+    // height ~0.254r; eye half 0.23r, phase-2 0.244r)
+    var eyeW = r * 0.46 * (phase2 ? 1.06 : 1), eyeH = r * 0.24 * (phase2 ? 1.10 : 1);
+    pyrAlmond(eyeX, eyeY, eyeW, eyeH);
+    ctx.fillStyle = PYR_EYE; ctx.fill();
+    ctx.strokeStyle = PYR_INK; ctx.lineWidth = 3.2; ctx.stroke();
+    var aim = B ? pyrEyeAim(st, B, b) : Math.PI / 2;
+    var pupR = r * 0.075, pupOff = r * 0.10;   // = engine pupilOff, lasers start here
+    var pupX = eyeX + Math.cos(aim) * pupOff, pupY = eyeY + Math.sin(aim) * pupOff * 0.72;
+    ctx.beginPath(); ctx.arc(pupX, pupY, pupR, 0, Math.PI * 2);
+    ctx.fillStyle = phase2 ? '#E11D48' : PYR_INK; ctx.fill();
+    ctx.beginPath();
+    ctx.arc(pupX - pupR * 0.34, pupY - pupR * 0.36, pupR * 0.30, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    // hit flash over the whole silhouette
+    if (b.flash > 0.02) {
+      ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.26, b.flash * 0.40) + ')';
+      ctx.beginPath();
+      ctx.moveTo(x - bTopHW, bTopY); ctx.lineTo(x + bTopHW, bTopY);
+      ctx.lineTo(x + bBaseHW, bBaseY); ctx.lineTo(x - bBaseHW, bBaseY);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x, capApexY); ctx.lineTo(x + capHW, capBaseY); ctx.lineTo(x - capHW, capBaseY);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function pyrTriPath(cx, cy, sideU, ang) {
+    var R = sideU / Math.sqrt(3) * unitPx, i;
+    ctx.beginPath();
+    for (i = 0; i < 3; i++) {
+      var a = ang + i * Math.PI * 2 / 3;
+      var px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+  function drawPyrFloor(st, B) {        // solar rings + telegraphs, under bodies
+    var boss = st.b[B.side], i;
+    var ex = wx(boss.x), ey = wy(boss.y + B.cfg.eyeY);
+    for (i = 0; i < (B.rings || []).length; i++) {
+      var ring = B.rings[i];
+      var rr = ring.r * unitPx, band = B.cfg.ringBand * unitPx;
+      var fade = Math.max(0, Math.min(1, (B.cfg.ringRMax - ring.r) / 10));
+      // v5 flash afterimage: the 2.5x ring leaves bright ghost rings
+      // trailing behind it, plus a white flash as it bursts out
+      var flash = Math.max(0, 1 - (ring.r - B.cfg.ringR0) / 7);
+      if (flash > 0) {
+        ctx.beginPath(); ctx.arc(wx(boss.x), wy(boss.y), rr, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,251,235,' + (0.85 * flash).toFixed(3) + ')';
+        ctx.lineWidth = band * (1.4 + 2.2 * flash); ctx.stroke();
+        ctx.beginPath(); ctx.arc(wx(boss.x), wy(boss.y), Math.max(2, rr * 0.55), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,251,235,' + (0.20 * flash).toFixed(3) + ')'; ctx.fill();
+      }
+      for (var gi = 1; gi <= 4; gi++) {
+        var gr = (ring.r - gi * 2.3) * unitPx;
+        if (gr <= 2) continue;
+        ctx.beginPath(); ctx.arc(wx(boss.x), wy(boss.y), gr, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(250,204,21,' + ((0.30 - gi * 0.06) * fade).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(2, band * (0.55 - gi * 0.09)); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(wx(boss.x), wy(boss.y), rr, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(250,204,21,' + (0.30 * fade).toFixed(3) + ')';
+      ctx.lineWidth = band * 2.1; ctx.stroke();
+      ctx.beginPath(); ctx.arc(wx(boss.x), wy(boss.y), rr, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(250,204,21,' + (0.95 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(3, band * 0.55); ctx.stroke();
+      ctx.beginPath(); ctx.arc(wx(boss.x), wy(boss.y), rr, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,251,235,' + (0.9 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.6, band * 0.20); ctx.stroke();
+      // sun ticks riding the ring
+      ctx.strokeStyle = 'rgba(250,204,21,' + (0.8 * fade).toFixed(3) + ')';
+      ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (var ti = 0; ti < 12; ti++) {
+        var ta = ti * Math.PI / 6 + S.now * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(wx(boss.x) + Math.cos(ta) * (rr - band * 0.8),
+                   wy(boss.y) + Math.sin(ta) * (rr - band * 0.8));
+        ctx.lineTo(wx(boss.x) + Math.cos(ta) * (rr + band * 0.8),
+                   wy(boss.y) + Math.sin(ta) * (rr + band * 0.8));
+        ctx.stroke();
+      }
+    }
+    var cast = B.cast;
+    if (!cast) return;
+    var prog = 1 - Math.max(0, cast.t) / (cast.dur || 1);
+    if (cast.kind === 'gaze' && cast.stage === 0) {
+      var tx = wx(cast.x), ty = wy(cast.y);
+      var gp = pyrPupilPx(B, boss, Math.atan2(cast.y - (boss.y + B.cfg.eyeY), cast.x - boss.x));
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.moveTo(gp[0], gp[1]); ctx.lineTo(tx, ty);
+      ctx.strokeStyle = 'rgba(250,204,21,.75)'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(tx, ty, (st.b[cast.side] ? st.b[cast.side].r : 4.6) * unitPx + 9,
+              0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(250,204,21,' + (0.5 + 0.4 * Math.sin(S.now * 22)).toFixed(3) + ')';
+      ctx.stroke(); ctx.setLineDash([]);
+    } else if (cast.kind === 'sweep' && cast.stage === 0) {
+      var beams = [cast.ang];   // one beam in both phases (호두 #94)
+      for (i = 0; i < beams.length; i++) {
+        var spp = pyrPupilPx(B, boss, beams[i]);
+        ctx.setLineDash([10, 9]);
+        ctx.beginPath(); ctx.moveTo(spp[0], spp[1]);
+        ctx.lineTo(spp[0] + Math.cos(beams[i]) * 900, spp[1] + Math.sin(beams[i]) * 900);
+        ctx.strokeStyle = 'rgba(250,204,21,.8)'; ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.setLineDash([]);
+        // (v9, user 2026-12-27: no rotation-direction arrow before the
+        // 360 sweep — the dashed start line alone is the telegraph)
+      }
+    } else if (cast.kind === 'barrage') {
+      // prism charge: converging rings + spinning shards around the eye
+      for (var cri = 0; cri < 3; cri++) {
+        ctx.beginPath();
+        ctx.arc(ex, ey, Math.max(3, 14 + 44 * prog - cri * 12), 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(250,204,21,' + (0.95 - 0.28 * cri - 0.3 * prog).toFixed(3) + ')';
+        ctx.lineWidth = 3.4 - cri * 0.7; ctx.stroke();
+      }
+      for (var shi = 0; shi < 8; shi++) {
+        var sha = shi * Math.PI / 4 + S.now * 7;
+        var shr = 58 - 34 * prog;
+        var shx = ex + Math.cos(sha) * shr, shy = ey + Math.sin(sha) * shr;
+        ctx.beginPath();
+        ctx.moveTo(shx + Math.cos(sha) * 9, shy + Math.sin(sha) * 9);
+        ctx.lineTo(shx - Math.sin(sha) * 4.5, shy + Math.cos(sha) * 4.5);
+        ctx.lineTo(shx - Math.cos(sha) * 9, shy - Math.sin(sha) * 9);
+        ctx.lineTo(shx + Math.sin(sha) * 4.5, shy - Math.cos(sha) * 4.5);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(250,204,21,.9)'; ctx.fill();
+      }
+    } else if (cast.kind === 'ring') {
+      // v5 charge condensation: light rings and radial shards stream
+      // inward and compress around the pyramid, core whitening as the
+      // telegraph completes — then the ring bursts out at 2.5x speed
+      var cr = (B.cfg.ringR0 * (0.55 + 0.45 * prog)) * unitPx;
+      for (var ci = 0; ci < 4; ci++) {
+        var cprog = (prog + ci * 0.25) % 1;
+        var crr = (43 - 32 * cprog) * unitPx * 0.42;
+        ctx.beginPath(); ctx.arc(wx(boss.x), wy(boss.y), crr, 0, Math.PI * 2);
+        ctx.setLineDash([10, 8]);
+        ctx.strokeStyle = 'rgba(250,204,21,' + (0.25 + 0.70 * cprog).toFixed(3) + ')';
+        ctx.lineWidth = 2 + 2.4 * cprog; ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.lineCap = 'round';
+      for (var si = 0; si < 16; si++) {
+        var sa = si * Math.PI / 8 + S.now * 3.2;
+        var sOut = (25 - 11 * prog) * unitPx * 0.42;
+        var sIn = sOut - (10 + 22 * prog);
+        ctx.beginPath();
+        ctx.moveTo(wx(boss.x) + Math.cos(sa) * sOut, wy(boss.y) + Math.sin(sa) * sOut);
+        ctx.lineTo(wx(boss.x) + Math.cos(sa) * Math.max(cr * 0.72, sIn),
+                   wy(boss.y) + Math.sin(sa) * Math.max(cr * 0.72, sIn));
+        ctx.strokeStyle = 'rgba(255,251,235,' + (0.35 + 0.60 * prog).toFixed(3) + ')';
+        ctx.lineWidth = 2 + 2 * prog; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(wx(boss.x), wy(boss.y), cr, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(250,204,21,.95)'; ctx.lineWidth = 3.2 + 2.4 * prog; ctx.stroke();
+      ctx.beginPath(); ctx.arc(wx(boss.x), wy(boss.y), cr * (0.35 + 0.45 * prog), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,251,235,' + (0.10 + 0.30 * prog).toFixed(3) + ')'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,251,235,.9)'; ctx.lineWidth = 2.2; ctx.stroke();
+    } else if (cast.kind === 'pillar') {
+      // judgment marks: tracking gold, locked red — the lock is the dodge cue
+      var locked = cast.t <= B.cfg.pillarLock;
+      var prPx = (B.phase >= 2 ? B.cfg.pillarR2 : B.cfg.pillarR) * unitPx;
+      for (i = 0; i < cast.marks.length; i++) {
+        var mkx = wx(cast.marks[i].x), mky = wy(cast.marks[i].y);
+        ctx.beginPath(); ctx.arc(mkx, mky, prPx, 0, Math.PI * 2);
+        ctx.fillStyle = locked ? 'rgba(225,29,72,.20)' : 'rgba(250,204,21,.13)';
+        ctx.fill();
+        ctx.setLineDash([10, 8]);
+        ctx.strokeStyle = locked ? 'rgba(225,29,72,.95)' : 'rgba(250,204,21,.9)';
+        ctx.lineWidth = locked ? 3.2 : 2.4; ctx.stroke(); ctx.setLineDash([]);
+        // shrinking inner ring = time to impact
+        ctx.beginPath(); ctx.arc(mkx, mky, prPx * Math.max(0, cast.t) / (cast.dur || 1), 0, Math.PI * 2);
+        ctx.strokeStyle = locked ? 'rgba(225,29,72,.8)' : 'rgba(255,251,235,.75)';
+        ctx.lineWidth = 2; ctx.stroke();
+        // thin preview column from the arena top
+        ctx.beginPath(); ctx.moveTo(mkx, AR.y); ctx.lineTo(mkx, mky);
+        ctx.strokeStyle = locked ? 'rgba(225,29,72,.45)' : 'rgba(250,204,21,.30)';
+        ctx.lineWidth = locked ? 3 : 2; ctx.stroke();
+        pyrAlmond(mkx, mky, 30, 16);
+        ctx.strokeStyle = locked ? 'rgba(225,29,72,.85)' : 'rgba(250,204,21,.8)';
+        ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+  }
+  function pyrBeam(ex, ey, ang, width) {
+    var x2 = ex + Math.cos(ang) * 950, y2 = ey + Math.sin(ang) * 950;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(x2, y2);
+    ctx.strokeStyle = 'rgba(250,204,21,.28)'; ctx.lineWidth = width * 2.1; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(x2, y2);
+    ctx.strokeStyle = PYR_GOLD; ctx.lineWidth = width; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(x2, y2);
+    ctx.strokeStyle = '#FFFBEB'; ctx.lineWidth = width * 0.36; ctx.stroke();
+    ctx.beginPath(); ctx.arc(ex, ey, width * 0.95, 0, Math.PI * 2);
+    ctx.fillStyle = PYR_GOLD; ctx.fill();
+    ctx.beginPath(); ctx.arc(ex, ey, width * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFBEB'; ctx.fill();
+  }
+  function drawPyrFx(st, B) {           // beams (from the pupil) + prism orbs + pillars
+    var boss = st.b[B.side], i;
+    var ex = wx(boss.x), ey = wy(boss.y + B.cfg.eyeY);
+    var cast = B.cast;
+    if (cast && cast.kind === 'sweep' && cast.stage === 1) {
+      var beams = [cast.ang];   // one beam in both phases (호두 #94)
+      for (i = 0; i < beams.length; i++) {
+        var bp = pyrPupilPx(B, boss, beams[i]);
+        // golden afterglow wedge behind the beam
+        for (var wi = 1; wi <= 3; wi++) {
+          ctx.beginPath();
+          ctx.moveTo(bp[0], bp[1]);
+          ctx.arc(bp[0], bp[1], 900, beams[i] - cast.dir * 0.16 * wi,
+                  beams[i] - cast.dir * 0.16 * (wi - 1), cast.dir < 0);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(250,204,21,' + (0.10 / wi).toFixed(3) + ')';
+          ctx.fill();
+        }
+        pyrBeam(bp[0], bp[1], beams[i], 13);
+      }
+    }
+    if (cast && cast.kind === 'gaze' && cast.stage === 1) {
+      var gp3 = pyrPupilPx(B, boss, cast.ang);
+      pyrBeam(gp3[0], gp3[1], cast.ang, 10);
+    }
+    for (i = 0; i < B.orbs.length; i++) {
+      // v2 prism orb (user: 탄막이 너무 약해보여): halo + long streak trail
+      // + spinning diamond prism + white-hot core + sparkle cross. Visual
+      // only — engine orb radius/hit is unchanged.
+      var orb = B.orbs[i], ox = wx(orb.x), oy = wy(orb.y), orr = orb.r * unitPx;
+      var osp = Math.sqrt(orb.vx * orb.vx + orb.vy * orb.vy) || 1;
+      var oux = orb.vx / osp, ouy = orb.vy / osp;
+      ctx.lineCap = 'round';
+      for (var tri = 3; tri >= 1; tri--) {
+        ctx.beginPath();
+        ctx.moveTo(ox - oux * orr * (1.2 + tri * 1.5), oy - ouy * orr * (1.2 + tri * 1.5));
+        ctx.lineTo(ox, oy);
+        ctx.strokeStyle = 'rgba(250,204,21,' + (0.16 + 0.13 * (3 - tri)).toFixed(2) + ')';
+        ctx.lineWidth = orr * (0.55 + tri * 0.42); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(ox, oy, orr * 1.85, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(250,204,21,.20)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(ox, oy, orr * 1.35, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(250,204,21,.30)'; ctx.fill();
+      var spin = S.now * 11 + i * 1.7;
+      ctx.beginPath();
+      for (var di = 0; di < 4; di++) {
+        var da = spin + di * Math.PI / 2;
+        var dr = di % 2 ? orr * 0.72 : orr * 1.42;
+        var dxp = ox + Math.cos(da) * dr, dyp = oy + Math.sin(da) * dr;
+        if (di === 0) ctx.moveTo(dxp, dyp); else ctx.lineTo(dxp, dyp);
+      }
+      ctx.closePath();
+      ctx.fillStyle = PYR_GOLD; ctx.fill();
+      ctx.strokeStyle = PYR_INK; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ox, oy, orr * 0.62, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFBEB'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,251,235,.9)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox - orr * 1.9, oy); ctx.lineTo(ox + orr * 1.9, oy);
+      ctx.moveTo(ox, oy - orr * 1.9); ctx.lineTo(ox, oy + orr * 1.9);
+      ctx.stroke();
+    }
+    // judgment pillars in flight: solid light columns + impact ring
+    for (i = 0; i < (B.pillars || []).length; i++) {
+      var pil = B.pillars[i];
+      var px2 = wx(pil.x), py2 = wy(pil.y), pr2 = pil.r * unitPx;
+      var pfrac = Math.max(0, pil.t) / (pil.dur || 1);
+      var pw2 = pr2 * (0.55 + 0.45 * pfrac);
+      var grad = ctx.createLinearGradient(0, AR.y, 0, py2);
+      grad.addColorStop(0, 'rgba(250,204,21,0)');
+      grad.addColorStop(0.55, 'rgba(250,204,21,' + (0.30 * pfrac).toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(255,251,235,' + (0.75 * pfrac).toFixed(3) + ')');
+      ctx.fillStyle = grad;
+      ctx.fillRect(px2 - pw2, AR.y, pw2 * 2, py2 - AR.y);
+      ctx.fillStyle = 'rgba(255,251,235,' + (0.55 * pfrac).toFixed(3) + ')';
+      ctx.fillRect(px2 - pw2 * 0.38, AR.y, pw2 * 0.76, py2 - AR.y);
+      ctx.beginPath();
+      ctx.ellipse(px2, py2, pr2 * (1.15 - 0.35 * pfrac), pr2 * 0.36 * (1.15 - 0.35 * pfrac), 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(250,204,21,' + (0.9 * pfrac).toFixed(3) + ')';
+      ctx.lineWidth = 3.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(px2, py2, pr2 * 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,251,235,' + (0.65 * pfrac).toFixed(3) + ')'; ctx.fill();
+    }
+  }
   function drawBossFloor() {           // pools + telegraphs, under the bodies
     var st = S.st;
     if (!st || !st.boss) return;
     var B = st.boss, i;
     ctx.save();
     ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    if (B.kind === 'pyramid') { drawPyrFloor(st, B); ctx.restore(); return; }
     for (i = 0; i < B.pools.length; i++) {
       var pool = B.pools[i], px = wx(pool.x), py = wy(pool.y), pr = pool.r * unitPx;
       var fade = Math.min(1, pool.t / 1.2);
@@ -18005,6 +18555,7 @@
     var B = st.boss, boss = st.b[B.side], i;
     ctx.save();
     ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    if (B.kind === 'pyramid') { drawPyrFx(st, B); ctx.restore(); return; }
     if (B.hidden && B.cast && B.cast.kind === 'tele' && B.cast.stage === 0) {
       ctx.beginPath(); ctx.moveTo(wx(boss.x), AR.y); ctx.lineTo(wx(boss.x), wy(boss.y));
       ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.6; ctx.stroke();
@@ -18062,7 +18613,7 @@
     ctx.textAlign = 'left';
     ctx.font = '800 34px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = B.phase >= 2 ? '#E11D48' : U[B.side].bright;
-    awLabel('🕷️', 'SPIDER', AR.x, 44, 'left', false);
+    awLabel(boss.ch.icon, boss.ch.en, AR.x, 44, 'left', false);
     ctx.font = '700 16px "JetBrains Mono",monospace';
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'right';
@@ -18074,7 +18625,8 @@
     var ghost = Math.max(0, Math.min(1, (S.hpGhost[B.side] === undefined ? boss.maxHp : S.hpGhost[B.side]) / boss.maxHp));
     ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillRect(bx, by, bw * ghost, bh);
-    ctx.fillStyle = B.phase >= 2 ? '#E11D48' : '#7159A8';
+    ctx.fillStyle = B.phase >= 2 ? '#E11D48'
+      : (boss.ch.id === 'pyramid' ? '#C9B26A' : '#7159A8');
     ctx.fillRect(bx, by, bw * frac, bh);
     ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx, by, bw * frac, 3);
     ctx.strokeStyle = 'rgba(7,11,20,.92)'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
@@ -18139,6 +18691,8 @@
     try { qs = new URLSearchParams(location.search || ''); } catch (e) { qs = null; }
     var mode = (qs && qs.get('mode')) || PAGE_MODE;
     if (mode && mode !== S.mode) { S.mode = mode; }
+    var bossQ = qs && qs.get('boss');
+    if (bossQ === 'spider' || bossQ === 'pyramid') S.bossKind = bossQ;
     if (S.mode === 'ffa' || S.mode === 'raid') {
       document.body.classList.toggle('vm', true);
       buildMultiSelect();
