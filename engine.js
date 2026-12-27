@@ -1585,6 +1585,39 @@
     return { d: Math.sqrt(best), x: bx, y: by };
   }
 
+
+  // 🔺 PYRAMID triangle hitbox (셋톡 #114): screen silhouette is an
+  // equilateral triangle, half-width r*1.10, base at y+r*0.92.
+  function isPyrBody(b){ return !!(b && b.boss && b.id==='pyramid'); }
+  function pyrVerts(b){ var hw=b.r*1.10, by=b.y+b.r*0.92, h=hw*Math.sqrt(3);
+    return [b.x,by-h, b.x-hw,by, b.x+hw,by]; }
+  function pyrClosestPt(px,py,b){ return polyDist(px,py,pyrVerts(b)); }
+  function pyrDistToTri(px,py,b){ return pyrClosestPt(px,py,b).d; }
+  // distance from point to body surface (pyramid: triangle; else circle)
+  function bodySurfDist(px,py,ent){
+    if(isPyrBody(ent)) return pyrDistToTri(px,py,ent);
+    return len2(ent.x-px,ent.y-py)-ent.r;
+  }
+  // segment vs body: returns {d,x,y} d<=hw means hit (pyramid exact-ish via edges)
+  function segBodyDist(ent,x1,y1,x2,y2){
+    if(!isPyrBody(ent)){ var sg=segHit(ent.x,ent.y,x1,y1,x2,y2);
+      return {d:Math.sqrt(sg.d2)-ent.r,x:sg.x,y:sg.y}; }
+    var v=pyrVerts(ent), best=1e18,bx=ent.x,by=ent.y;
+    // if either endpoint inside triangle, distance 0
+    if(pyrDistToTri(x1,y1,ent)===0||pyrDistToTri(x2,y2,ent)===0)
+      return {d:0,x:x1,y:y1};
+    for(var i=0;i<3;i++){ var ax=v[i*2],ay=v[i*2+1],qx=v[((i+1)%3)*2],qy=v[((i+1)%3)*2+1];
+      // sample both segments densely for segment-segment distance
+      for(var t=0;t<=20;t++){ var px=ax+(qx-ax)*t/20, py=ay+(qy-ay)*t/20;
+        var sg2=segHit(px,py,x1,y1,x2,y2);
+        if(sg2.d2<best){best=sg2.d2;bx=sg2.x;by=sg2.y;} }
+      for(var t2=0;t2<=20;t2++){ var px2=x1+(x2-x1)*t2/20, py2=y1+(y2-y1)*t2/20;
+        var sg3=segHit(px2,py2,ax,ay,qx,qy);
+        if(sg3.d2<best){best=sg3.d2;bx=px2;by=py2;} }
+    }
+    return {d:Math.sqrt(best),x:bx,y:by};
+  }
+
   // A launch direction is fully random, but never within ~19° of a wall axis.
   // In a square, a body whose path is (nearly) parallel to a wall keeps that
   // lane for the whole match — the wall can only reverse it, never turn it —
@@ -2762,8 +2795,8 @@
         if (ent.hkCut === a.swN || ent.dead || !(ent.hp > 0)) continue;
         var hit = null;
         for (var k = 0; k < parts.length; k++) {
-          var h = partDist(parts[k], ent.x, ent.y);
-          if (h.d <= ent.r) { hit = h; break; }
+          var h = partBodyDist(parts[k], ent);
+          if (h.d <= 0) { hit = h; break; }
         }
         if (!hit) continue;
         if (ghosted(ent)) continue;            // 🥊 the weaving boxer is a ghost
@@ -3015,7 +3048,7 @@
       var v = cand[i];
       if (!v || v.dead || !(v.hp > 0)) continue;
       var sg = segHit(v.x, v.y, a.x, a.y, ex, ey);
-      if (sg.d2 > Math.pow(v.r + hw, 2)) continue;
+      if (isPyrBody(v) ? (segBodyDist(v, a.x, a.y, ex, ey).d > hw) : (sg.d2 > Math.pow(v.r + hw, 2))) continue;
       if (ghosted(v)) {
         // 🥊 the weaving boxer is a GHOST: the slam passes straight through it
         if (!v.bxDodged) {
@@ -3503,13 +3536,31 @@
     // the boss; the pyramid itself declares no contact damage).
     if (st.boss && st.boss.fixed && (A.boss || B.boss)) {
       var fBoss = A.boss ? A : B, fOth = A.boss ? B : A;
+      var fnx, fny;
+      if (isPyrBody(fBoss)) {
+        var cp = pyrClosestPt(fOth.x, fOth.y, fBoss);
+        if (cp.d > fOth.r) return;
+        var cdx = fOth.x - cp.x, cdy = fOth.y - cp.y, cd = len2(cdx, cdy);
+        if (cd < 1e-6) { // centre inside triangle: push out nearest edge
+          var vv = pyrVerts(fBoss), bd2 = 1e18, bx2 = cp.x, by2 = cp.y;
+          for (var ei = 0; ei < 3; ei++) { var sgE = segHit(fOth.x, fOth.y, vv[ei*2], vv[ei*2+1], vv[((ei+1)%3)*2], vv[((ei+1)%3)*2+1]);
+            if (sgE.d2 < bd2) { bd2 = sgE.d2; bx2 = sgE.x; by2 = sgE.y; } }
+          cdx = bx2 - fOth.x; cdy = by2 - fOth.y; cd = len2(cdx, cdy) || 1;
+          fnx = cdx / cd; fny = cdy / cd;
+          fOth.x = bx2 + fnx * (fOth.r + 0.02); fOth.y = by2 + fny * (fOth.r + 0.02);
+        } else {
+          fnx = cdx / cd; fny = cdy / cd;
+          fOth.x = cp.x + fnx * (fOth.r + 0.02); fOth.y = cp.y + fny * (fOth.r + 0.02);
+        }
+      } else {
       var fdx = fOth.x - fBoss.x, fdy = fOth.y - fBoss.y;
       var fMin = fBoss.r + fOth.r, fd2 = fdx * fdx + fdy * fdy;
       if (fd2 > fMin * fMin) return;
-      var fd = Math.sqrt(fd2), fnx, fny;
+      var fd = Math.sqrt(fd2);
       if (fd < 1e-6) { fnx = 0; fny = -1; } else { fnx = fdx / fd; fny = fdy / fd; }
       fOth.x = fBoss.x + fnx * (fMin + 0.02);
       fOth.y = fBoss.y + fny * (fMin + 0.02);
+      }
       clampInside(fOth);
       var fvn = fOth.vx * fnx + fOth.vy * fny;
       if (fvn < 0) {
@@ -3655,7 +3706,7 @@
     if (o && o.hp > 0) {
       var dx = o.x - a.x, dy = o.y - a.y;
       var d = len2(dx, dy) || 1;
-      if (d <= a.r + o.r + ch.clawReach) { best = o; bd = d; }
+      if (bodySurfDist(a.x, a.y, o) <= a.r + ch.clawReach) { best = o; bd = d; }
     }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
@@ -3727,7 +3778,7 @@
       var da0 = Math.atan2(dy, dx) - aim;
       while (da0 > Math.PI) da0 -= TAU;
       while (da0 < -Math.PI) da0 += TAU;
-      if (d <= a.r + o.r + ch.clawReach && da0 <= ch.clawArc && da0 >= -ch.clawArc && !ghosted(o)) {
+      if (bodySurfDist(a.x, a.y, o) <= a.r + ch.clawReach && da0 <= ch.clawArc && da0 >= -ch.clawArc && !ghosted(o)) {
         var ux = dx / (d || 1), uy = dy / (d || 1);
         var hx = a.x + ux * (a.r + 2), hy = a.y + uy * (a.r + 2);
         if (o.id === 'clone') {
@@ -4122,8 +4173,8 @@
         if (ent.swCut === a.swN || ent.dead || !(ent.hp > 0)) continue;
         var hit = null;
         for (var k = 0; k < parts.length; k++) {
-          var h = partDist(parts[k], ent.x, ent.y);
-          if (h.d <= ent.r) { hit = h; break; }
+          var h = partBodyDist(parts[k], ent);
+          if (h.d <= 0) { hit = h; break; }
         }
         if (!hit) continue;
         if (ghosted(ent)) continue;            // 🥊 the weaving boxer is a ghost
@@ -4262,8 +4313,8 @@
         if (ent.swCut === a.swN || ent.dead || !(ent.hp > 0)) continue;
         var hit = null;
         for (var k = 0; k < parts.length; k++) {
-          var h = partDist(parts[k], ent.x, ent.y);
-          if (h.d <= ent.r) { hit = h; break; }
+          var h = partBodyDist(parts[k], ent);
+          if (h.d <= 0) { hit = h; break; }
         }
         if (!hit) continue;
         if (ghosted(ent)) continue;            // 🥊 the weaving boxer is a ghost
@@ -4359,7 +4410,7 @@
       if (!b2 || b2 === a || b2.dead || !(b2.hp > 0)) continue;
       if (b2.team === a.team) continue;
       var ray = rayDist(b2.x, b2.y, a.x, a.y, bux, buy);
-      if (ray.d > b2.r + half) continue;
+      if (isPyrBody(b2) ? (segBodyDist(b2, a.x, a.y, a.x + bux * 200, a.y + buy * 200).d > half) : (ray.d > b2.r + half)) continue;
       // the near face of the body — where the jet enters it (the splatter's home)
       var back = Math.sqrt(Math.max(0, b2.r * b2.r - ray.d * ray.d));
       var ht = Math.max(0, ray.t - back);
@@ -4769,6 +4820,19 @@
     if (part.t === 'link') return { d: 1e9, x: part.x2, y: part.y2 };
     return polyDist(px, py, part.p);
   }
+  // weapon part vs body: d<=0 hit. Pyramid: min over triangle perimeter samples.
+  function partBodyDist(part, ent){
+    if(!isPyrBody(ent)){ var h=partDist(part,ent.x,ent.y); return {d:h.d-ent.r,x:h.x,y:h.y}; }
+    var hc=partDist(part,ent.x,ent.y);
+    if(hc.d>ent.r*1.30) return {d:hc.d-ent.r,x:hc.x,y:hc.y}; // far: no triangle point can reach
+    var v=pyrVerts(ent), best=1e18,bx=ent.x,by=ent.y;
+    for(var i=0;i<3;i++){ var ax=v[i*2],ay=v[i*2+1],qx=v[((i+1)%3)*2],qy=v[((i+1)%3)*2+1];
+      for(var t=0;t<=16;t++){ var px=ax+(qx-ax)*t/16, py=ay+(qy-ay)*t/16;
+        var hh=partDist(part,px,py);
+        if(hh.d<best){best=hh.d;bx=px;by=py;} } }
+    // part centre inside triangle also counts (polyDist inside=0 via sample may miss)
+    return {d:best,x:bx,y:by};
+  }
 
   // ♟️ v20 — EXCALIBUR against several hostile bodies (2v2 / FREE-FOR-ALL).
   // The π sweep cuts EVERY living hostile body whose circle a blade part is
@@ -4804,8 +4868,8 @@
           var ent = bodies[j];
           if (ent.dead || !(ent.hp > 0) || ent.ultCut === cut) continue;
           if (ghosted(ent)) continue;
-          var h = partDist(parts[k], ent.x, ent.y);
-          if (h.d > ent.r) continue;
+          var h = partBodyDist(parts[k], ent);
+          if (h.d > 0) continue;
           // 🕷️ RAID: brood spiders ride st.clones like clone cells, so the
           // sweep books them through hurtCell too (pop event + dead flag on
           // death) — ent.brood is only ever set in a boss match, so 1v1/2v2/
@@ -4931,8 +4995,8 @@
           if (swept) return true;
           continue;
         }
-        var hit = partDist(parts[k], o.x, o.y);
-        if (hit.d <= o.r) {
+        var hit = partBodyDist(parts[k], o);
+        if (hit.d <= 0) {
           // 🥊 a weaving boxer is a ghost: the blade passes through — no blow,
           // no growth, no shove (the edge simply misses the body)
           if (ghosted(o)) continue;
@@ -5076,7 +5140,7 @@
     var ch = a.ch, reach = ch.punchReach || 8.5, best = null, bd = 0, i;
     if (o && o.hp > 0) {
       var d = len2(o.x - a.x, o.y - a.y) || 1;
-      if (d <= a.r + o.r + reach) { best = o; bd = d; }
+      if (bodySurfDist(a.x, a.y, o) <= a.r + reach) { best = o; bd = d; }
     }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
@@ -5858,7 +5922,7 @@
           }
         } else {
           var ddx = o.x - bm.x, ddy = o.y - bm.y, rr = bm.r + o.r;
-          if (ddx * ddx + ddy * ddy < rr * rr && !ghosted(o)) got = o;
+          if ((isPyrBody(o) ? (pyrDistToTri(bm.x, bm.y, o) < bm.r) : (ddx * ddx + ddy * ddy < rr * rr)) && !ghosted(o)) got = o;
         }
       }
       if (got) { bombStickBody(st, bm, got); keep.push(bm); continue; }
@@ -5923,7 +5987,7 @@
           var lb = live[li];
           if (lb === bm.host) continue;
           var gl = len2(lb.x - bm.x, lb.y - bm.y);
-          if (gl <= ch.bombSplash + lb.r) pay(lb, ch.bombSplashDmg);
+          if (isPyrBody(lb) ? (pyrDistToTri(bm.x, bm.y, lb) <= ch.bombSplash) : (gl <= ch.bombSplash + lb.r)) pay(lb, ch.bombSplashDmg);
         }
         pushEv(st, { k: 'bombblast', x: bm.x, y: bm.y, s: a.side, on: 1, d: ch.bombPer });
       } else {
@@ -5933,7 +5997,7 @@
         for (var li = 0; li < live.length; li++) {
           var lb = live[li];
           var gl = len2(lb.x - bm.x, lb.y - bm.y);
-          if (gl <= ch.bombSplash + lb.r) { pay(lb, ch.bombSplashDmg); spl = 1; }
+          if (isPyrBody(lb) ? (pyrDistToTri(bm.x, bm.y, lb) <= ch.bombSplash) : (gl <= ch.bombSplash + lb.r)) { pay(lb, ch.bombSplashDmg); spl = 1; }
         }
         pushEv(st, { k: 'bombblast', x: bm.x, y: bm.y, s: a.side, on: 0, d: spl ? ch.bombSplashDmg : 0 });
       }
@@ -6171,7 +6235,7 @@
           var ent = es[j];
           if (!ent || ent.dead || !(ent.hp > 0) || ghosted(ent)) continue;
           var dx = ent.x - c.x, dy = ent.y - c.y, rr = c.r + ent.r;
-          if (dx * dx + dy * dy < rr * rr) { got = ent; break; }
+          if (isPyrBody(ent) ? (pyrDistToTri(c.x, c.y, ent) < c.r) : (dx * dx + dy * dy < rr * rr)) { got = ent; break; }
         }
         if (got) { chipHurt(st, c, got); continue; }   // the chip is spent
       }
@@ -6401,8 +6465,8 @@
         if (ent.swCut === a.swN || ent.dead || !(ent.hp > 0)) continue;
         var hit = null;
         for (var k = 0; k < parts.length; k++) {
-          var h = partDist(parts[k], ent.x, ent.y);
-          if (h.d <= ent.r) { hit = h; break; }
+          var h = partBodyDist(parts[k], ent);
+          if (h.d <= 0) { hit = h; break; }
         }
         if (!hit) continue;
         if (ghosted(ent)) continue;            // 🥊 the weaving boxer is a ghost
@@ -6762,7 +6826,7 @@
         if (e.rkHitTag === a.rkDashSeq) continue;   // already struck by this dash
         if (ghosted(e)) continue;                   // 🥊 the weaving boxer is a ghost
         var d = len2(e.x - a.x, e.y - a.y);
-        if (d <= a.r + e.r + 0.6) {
+        if (isPyrBody(e) ? (pyrDistToTri(a.x, a.y, e) <= a.r + 0.6) : (d <= a.r + e.r + 0.6)) {
           rookDashHit(st, a, e);
           if (st.fighters.length > 2 && !(a.hp > 0)) return;   // ♟️ v20 — dead rook stops the dash
         }
@@ -6797,6 +6861,18 @@
     // leaves on this very tick. A positive dashWind still plants for that beat
     // first (the path is kept for a tuned build).
     var wind = ch.dashWind === undefined ? 0.20 : ch.dashWind;
+    if (ready && isPyrBody(o)) {
+      var pv = pyrVerts(o), apexY = pv[1], baseY = pv[3], hwP = o.r * 1.10;
+      if (a.y >= apexY - a.r && a.y <= baseY + a.r && adx > 0.05) {
+        if (wind > 0) { a.rkWindT = wind; a.rkWindAxis = 0; a.rkWindSign = dx >= 0 ? 1 : -1; a.vx = 0; a.vy = 0; return; }
+        rookStartDash(st, a, 0, dx >= 0 ? 1 : -1); return;
+      }
+      if (a.x >= o.x - hwP - a.r && a.x <= o.x + hwP + a.r && ady > 0.05) {
+        if (wind > 0) { a.rkWindT = wind; a.rkWindAxis = 1; a.rkWindSign = dy >= 0 ? 1 : -1; a.vx = 0; a.vy = 0; return; }
+        rookStartDash(st, a, 1, dy >= 0 ? 1 : -1); return;
+      }
+      rookKeepWalk(a); return;
+    }
     if (ready && ady <= tol && adx > 0.05) {
       if (wind > 0) { a.rkWindT = wind; a.rkWindAxis = 0; a.rkWindSign = dx >= 0 ? 1 : -1; a.vx = 0; a.vy = 0; return; }
       rookStartDash(st, a, 0, dx >= 0 ? 1 : -1); return;
@@ -7053,7 +7129,7 @@
       var d2o = dx0 * dx0 + dy0 * dy0;
       if (d2o <= GR2) gins.push(f);
       var rr0 = R + f.r;
-      if (d2o <= rr0 * rr0) ins.push(f);
+      if (isPyrBody(f) ? (pyrDistToTri(a.x, a.y, f) <= R) : (d2o <= rr0 * rr0)) ins.push(f);
     }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
@@ -7358,7 +7434,7 @@
           } else {
             var dx = o.x - bl.x, dy = o.y - bl.y;
             var rr = bl.r + o.r;
-            if (dx * dx + dy * dy < rr * rr && !ghosted(o)) {
+            if ((isPyrBody(o) ? (pyrDistToTri(bl.x, bl.y, o) < bl.r) : (dx * dx + dy * dy < rr * rr)) && !ghosted(o)) {
               var d = len2(dx, dy) || 1;
               hurt(st, atk, o, bl.ch.bDmg, bl.x, bl.y, 'bullet', false);
               shove(o, (dx / d) * 3.5, (dy / d) * 3.5);
@@ -7941,7 +8017,7 @@
           var lnB = lnBodies[lnJ];
           if (!lnB || lnB.dead || !(lnB.hp > 0)) continue;
           var lnR = lnB === o ? ray : rayDist(lnB.x, lnB.y, a.x, a.y, bux, buy);
-          if (lnR.d <= lnB.r + STATS.ultBeam) {
+          if (isPyrBody(lnB) ? (segBodyDist(lnB, a.x, a.y, a.x + bux * 200, a.y + buy * 200).d <= STATS.ultBeam) : (lnR.d <= lnB.r + STATS.ultBeam)) {
             var lnX = a.x + bux * lnR.t, lnY = a.y + buy * lnR.t;
             // a cell is a cell: the blow books through hurtCell, exactly as the
             // two bodies' own damage does (a daughter carries no `id`, so it
