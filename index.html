@@ -1507,6 +1507,9 @@
     forced: null,        // ?eng= override (tests / debugging)
     on: false,           // is the chosen engine live? (no engine = log only)
     ctx: null, master: null,
+    // 🎛️ 2026-12-28 v22.6 — Web Audio master bus (built in unlockAudio right
+    // before destination): master(GainNode) → hp → glue → limiter → destination
+    hp: null, glue: null, limiter: null,
     _unlocked: false,    // 2026-12-25 v4 — a silent 1-sample buffer ran inside a tap gesture
     buf: {},             // name -> decoded AudioBuffer (webaudio)
     bad: {},             // name -> 1 when its file would not decode
@@ -1848,6 +1851,64 @@
     return a.__rate === undefined ? 1 : a.__rate;
   }
 
+  /* ==================================== 🎛️ WEB AUDIO MASTER BUS (v22.6) ══
+     2026-12-28 — every Web Audio voice already lands on AUD.master (one GainNode,
+     gain 1). From v22.6 that master no longer goes straight to destination: it
+     feeds ONE master chain, so every clip of the page (one-shot hits, held
+     voices, boss stings) is summed through the same three stages before the
+     speaker:
+
+       highpass  BiquadFilterNode   frequency 35 Hz, Q 0.707
+                 (kills the sub-bass a phone speaker cannot reproduce — it only
+                  eats headroom and makes the compressor pump)
+       glue      DynamicsCompressorNode  threshold -16 dB, knee 10 dB, ratio 3.5,
+                 attack 0.010 s, release 0.200 s (slow 10 ms attack lets the first
+                 transient of a blow through, then glues the stack together)
+       limiter   DynamicsCompressorNode  threshold -1.5 dB, knee 0 dB, ratio 20,
+                 attack 0.001 s, release 0.060 s (safety ceiling for a 5-hit stack)
+
+     Mute (AUD.master.gain = 0), the background-return restore (gain = 1) and the
+     iOS silent unlock all keep acting on AUD.master / this same context, so they
+     are unchanged. If the context is closed and rebuilt in unlockAudio(), this
+     function runs again on the fresh context and the old nodes are dropped with
+     it. If building the chain ever throws, the master falls back to a direct
+     destination edge (sound is never lost to a node error). */
+  function buildMasterBus(ctx) {
+    var m = ctx.createGain();
+    m.gain.value = 1;
+    var hp = null, glue = null, lim = null;
+    try {
+      hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 35;
+      hp.Q.value = 0.707;
+      glue = ctx.createDynamicsCompressor();
+      glue.threshold.value = -16;
+      glue.knee.value = 10;
+      glue.ratio.value = 3.5;
+      glue.attack.value = 0.010;
+      glue.release.value = 0.200;
+      lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = -1.5;
+      lim.knee.value = 0;
+      lim.ratio.value = 20;
+      lim.attack.value = 0.001;
+      lim.release.value = 0.060;
+      m.connect(hp);
+      hp.connect(glue);
+      glue.connect(lim);
+      lim.connect(ctx.destination);
+    } catch (e) {
+      AUD.err++;
+      try { if (hp) hp.disconnect(); if (glue) glue.disconnect(); if (lim) lim.disconnect(); } catch (e2) {}
+      try { m.disconnect(); } catch (e3) {}
+      try { m.connect(ctx.destination); } catch (e4) { AUD.err++; }
+      hp = glue = lim = null;
+    }
+    AUD.master = m; AUD.hp = hp; AUD.glue = glue; AUD.limiter = lim;
+    return m;
+  }
+
   // The first tap is the only place an engine may be created or resumed.
   function unlockAudio() {
     if (AUD.eng === 'none') { return; }              // ?eng=none: log only
@@ -1859,7 +1920,8 @@
     // 2026-12-25 v5 — rare dead context: drop the closed one before building a
     // fresh AudioContext below and re-running decodeAll()
     if (AUD.ctx && AUD.ctx.state === 'closed') {
-      AUD.ctx = null; AUD.master = null; AUD.buf = {}; AUD.decoded = false; AUD._unlocked = false;
+      AUD.ctx = null; AUD.master = null; AUD.hp = null; AUD.glue = null; AUD.limiter = null;
+      AUD.buf = {}; AUD.decoded = false; AUD._unlocked = false;
       // decodeAll() bails out while decoding is still true, and the old counts /
       // voices belong to the dead context: clear them so the fresh context
       // really re-decodes the whole bank
@@ -1878,12 +1940,10 @@
         AUD.ctx.onstatechange = function () {
           AUD._unlocked = !!(AUD.ctx && AUD.ctx.state === 'running');
         };
-        AUD.master = AUD.ctx.createGain();
-        AUD.master.gain.value = 1;
-        AUD.master.connect(AUD.ctx.destination);
+        buildMasterBus(AUD.ctx);                  // v22.6: master → highpass → glue → limiter → destination
         AUD.on = true;
       } catch (e) {
-        AUD.ctx = null; AUD.master = null; AUD.err++;
+        AUD.ctx = null; AUD.master = null; AUD.hp = null; AUD.glue = null; AUD.limiter = null; AUD.err++;
         AUD.eng = 'element'; AUD.on = true; primeBanks(); return;
       }
       decodeAll();
@@ -1903,7 +1963,9 @@
         var _sb = AUD.ctx.createBuffer(1, 1, 22050);
         var _ss = AUD.ctx.createBufferSource();
         _ss.buffer = _sb;
-        _ss.connect(AUD.ctx.destination);
+        // v22.6 — the silent unlock probe is silenced but still goes through the
+        // one master bus (destination is only ever fed by the limiter)
+        _ss.connect(AUD.master || AUD.ctx.destination);
         _ss.start(0);
         if (AUD.ctx.state === 'running') AUD._unlocked = true;
       }
@@ -1915,6 +1977,19 @@
     var out = { eng: AUD.eng, ios: !!AUD.ios, forced: AUD.forced, on: !!AUD.on,
                 priming: primeQ.length + (primeTimer === null ? 0 : 1),
                 ctxState: AUD.ctx ? AUD.ctx.state : null,
+                bus: (AUD.ctx && AUD.master && AUD.hp && AUD.glue && AUD.limiter) ? {
+                  chain: 'master → highpass → glue → limiter → destination',
+                  masterGain: +AUD.master.gain.value.toFixed(4),
+                  highpass: { type: AUD.hp.type, frequency: +AUD.hp.frequency.value.toFixed(3), Q: +AUD.hp.Q.value.toFixed(4) },
+                  glue: { threshold: AUD.glue.threshold.value, knee: AUD.glue.knee.value, ratio: AUD.glue.ratio.value,
+                          attack: +AUD.glue.attack.value.toFixed(4), release: +AUD.glue.release.value.toFixed(4) },
+                  limiter: { threshold: AUD.limiter.threshold.value, knee: AUD.limiter.knee.value, ratio: AUD.limiter.ratio.value,
+                             attack: +AUD.limiter.attack.value.toFixed(4), release: +AUD.limiter.release.value.toFixed(4) },
+                  nodes: { master: AUD.master.constructor.name, highpass: AUD.hp.constructor.name,
+                           glue: AUD.glue.constructor.name, limiter: AUD.limiter.constructor.name },
+                  sameCtx: !!(AUD.master.context === AUD.ctx && AUD.hp.context === AUD.ctx &&
+                              AUD.glue.context === AUD.ctx && AUD.limiter.context === AUD.ctx)
+                } : null,
                 ready: AUD.ready, wanting: AUD.wanting, decoded: !!AUD.decoded,
                 err: AUD.err, nplays: AUD.nplays, total: AUD.total,
                 live: {}, plays: {}, buf: {}, bad: {}, banks: {} };

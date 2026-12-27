@@ -3,7 +3,7 @@
  * Cache-first for same-origin GETs: after one online open every file
  * (html x3, engine, sim.json, icons, 73 mp3s) is served from cache in Airplane Mode.
  */
-var CACHE_NAME = 'arena-pwa-v22.5-20261228';
+var CACHE_NAME = 'arena-pwa-v22.6-20261228';
 var ASSETS = [
   './',
   './index.html',
