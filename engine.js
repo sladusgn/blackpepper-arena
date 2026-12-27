@@ -1459,19 +1459,24 @@
     // v17: work/v17-merged/ — A안: GRAV 10 -> 20 (small growth) + lower RING DPS;
     // v19: work/saturn-v19/ — 0.17 s single-hit ring rollback + gravGrow speed
     //        compensation (keeps the v17 per-second Hit Grow curve) + RING DPS retune).
+    // v21.4: work/saturn-v21-4/ — the ring bite is judged on the target's EDGE
+    //        (centre distance <= ringR + body.r; ringR stays 16.5) + RING DPS
+    //        retuned to keep the v21.3 1v1 win rate (~50%).
     //
     // THE BODY is a warm sand-gold banded sphere (the page draws it and its
     // ring field); the engine's hitbox is the plain circle r. No weapon and no
     // spin (`omega` absent): the ring itself is the weapon.
     //
     // THE RING — RING SHRED (satTick): a ZONE, not a swing. Every living enemy
-    // body (the fighter, or every cell of a CLONE swarm) whose centre stands
-    // inside `ringR` (16.5 u — a quarter of the 65-unit floor) is bitten on the
+    // body (the fighter, every cell of a CLONE swarm, or a RAID brood spider)
+    // whose EDGE touches the ring — centre distance <= `ringR` 16.5 u + body.r
+    // (v21.4: a 5.0 u fighter is bitten up to 21.5 u, the 10.0 u SPIDER boss
+    // up to 26.5 u, a CLONE cell / brood up to 16.5 + c.r) — is bitten on the
     // ring's own clock: one tick every `ringTick` 0.17 s (v19 rollback of the
     // 0.07 s multi-hit; ~5.9 bites/s; the clock carries its remainder like
     // `ultTickT`, so the 60 Hz grid averages out to 0.17 s).
-    // `ringTickDmg` 1.29 raw a tick = 7.59 raw/s x globalDmg 0.6341 x pw 2.6300 =
-    // 12.7 HP/s, the FIXED RING DPS the card prints (`ringDps`). Each tick is
+    // `ringTickDmg` 0.84 raw a tick = 4.94 raw/s x globalDmg 0.6341 x pw 2.6300 =
+    // 8.2 HP/s, the FIXED RING DPS the card prints (`ringDps`). Each tick is
     // booked through hurt()/hurtCell() (kind 'ringshred'), so the barrier, the
     // reflect, the weave ghost and both ultimate gauges behave exactly as
     // everywhere else. No rng is consumed.
@@ -1519,11 +1524,12 @@
     //     the close scrum;
     //   · LINGER `ultLinger` 0.35 s: satPull and satBurst fade 1 -> 0.
     //
-    // BALANCE — `pw` 2.6300. v19 tuned in work/saturn-v19/ (REPORT.md).
-    // The card's RING DPS = ringDps 7.59 x globalDmg 0.6341 x pw 2.6300 = 12.7.
+    // BALANCE — `pw` 2.6300. v19 tuned in work/saturn-v19/ (REPORT.md); v21.4
+    // retuned the RING DPS only (ringTickDmg) in work/saturn-v21-4/ (REPORT.md).
+    // The card's RING DPS = ringDps 4.94 x globalDmg 0.6341 x pw 2.6300 = 8.2.
     { id: 'saturn', en: 'SATURN', ko: '토성', icon: '🪐', r: 5.0, speed: 52, pw: 2.6300,
       growLen: 0, growDmg: 0,
-      ringR: 16.5, ringTick: 0.17, ringTickDmg: 1.29, ringDps: 7.59,
+      ringR: 16.5, ringTick: 0.17, ringTickDmg: 0.84, ringDps: 4.94,
       gravR: 26.0, gravBase: 10.0, gravGrow: 0.38, gravMax: 20.0, gravBend: 10.0, gravFall: 9.5, gravGap: 2.0,
       ultSpdBase: 1.00, ultSpdMax: 1.00, ultSpdGain: 0,
       ultName: 'SINGULARITY', ultKind: 'gravity',
@@ -6969,7 +6975,9 @@
 
   // THE RING'S CLOCK + THE RING SHRED TICK. Called once a step for each side
   // (after rookTick, on the same alternating order as the other kits).
-  //   · any enemy body whose centre is inside ringR counts as "bitten";
+  //   · any enemy body whose EDGE touches ringR counts as "bitten" —
+  //     centre distance <= ringR + body.r (v21.4: a 5.0 u fighter 21.5 u,
+  //     the 10.0 u spider boss 26.5 u, a CLONE cell / brood 16.5 + c.r);
   //   · satRingT accumulates while at least one is in, and resets to 0 when
   //     the ring is empty (the first tick lands ringTick after a foe steps in);
   //     a tick takes only `tick` off the clock (the remainder carries, like
@@ -6988,7 +6996,6 @@
     if (!ch || ch.id !== 'saturn') return;
     if (!(a.hp > 0)) { a.satRingOn = false; a.satRingHot = 0; a.satRingT = 0; a.satGravOn = false; return; }
     var R = ch.ringR === undefined ? 16.5 : ch.ringR;
-    var R2 = R * R;
     // 🪐 v16 — the gravity field reaches `gravR` (26.0 u), separate from the
     // damage ring `ringR` (16.5 u): `ins` is the ring's bite list (ringR),
     // `gins` is the gravity field's body list (gravR). Order inside each list:
@@ -6999,6 +7006,12 @@
     // ring list `ins` and the gravity list `gins` take EVERY living hostile
     // fighter in st.fighters, not only the nearest one `o` (in 1v1 st.fighters
     // is the same two bodies, so the list is the same single enemy as before).
+    // 🪐 v21.4 — RING SHRED bites on the TARGET'S EDGE, not its centre: a
+    // body is inside the ring when the distance between centres is at most
+    // ringR + body.r (the ring boundary drawn at ringR u touches the body).
+    // A 5.0 u fighter: 21.5 u; the 10.0 u SPIDER boss: 26.5 u; a CLONE
+    // cell / brood spider: 16.5 + c.r. (the gravity field `gins` keeps its
+    // own centre-based gravR reach — unchanged.)
     var ins = [], gins = [], i, F = st.fighters;
     for (i = 0; i < F.length; i++) {
       var f = F[i];
@@ -7006,7 +7019,8 @@
       var dx0 = f.x - a.x, dy0 = f.y - a.y;
       var d2o = dx0 * dx0 + dy0 * dy0;
       if (d2o <= GR2) gins.push(f);
-      if (d2o <= R2) ins.push(f);
+      var rr0 = R + f.r;
+      if (d2o <= rr0 * rr0) ins.push(f);
     }
     for (i = 0; i < st.clones.length; i++) {
       var c = st.clones[i];
@@ -7014,7 +7028,8 @@
       var dx1 = c.x - a.x, dy1 = c.y - a.y;
       var d2c = dx1 * dx1 + dy1 * dy1;
       if (d2c <= GR2) gins.push(c);
-      if (d2c <= R2) ins.push(c);
+      var rr1 = R + c.r;
+      if (d2c <= rr1 * rr1) ins.push(c);
     }
     // 🪐 PASSIVE GRAVITY FIELD — the always-on pull of the well (Hit Grow
     // raises satGrav on every landed hit, see growHit). v16: only bodies in
