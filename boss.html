@@ -204,6 +204,21 @@
     box-shadow:0 0 0 2px #070b14, 0 4px 0 2px #070b14, inset 0 2px 0 rgba(255,255,255,.18);}
   .cell.onL::after,.cell.onR::after{left:4px;right:4px;bottom:3px;height:5px;background:var(--bright);}
   .cell.onL .nm,.cell.onR .nm{color:#ffffff;}
+  /* v23 — ⏳ CHRONOS (19th fighter, 2026-12-28 sample): 19 cells make a 4th
+     grid row. The tiles step down just enough that the 4th row still clears
+     the hint + actions on every phone the 18-cell screen fit (no scroll,
+     nothing clipped): the height is the room left after the fixed blocks
+     divided by four. Only a body carrying .v19 (CHARS.length > 18) runs
+     these lines — an 18-cell roster keeps its exact old sizes. */
+  body.v19 .cell{height:clamp(46px, calc((100vh - 488px) / 4), 84px);}
+  @media (max-height: 780px){
+    body.v19 .cell{height:clamp(44px, calc((100vh - 389px) / 4), 70px);}
+    body.v2.v19 .cell, body.vm.v19 .cell{height:clamp(44px, calc((100vh - 429px) / 4), 70px);}
+  }
+  @media (max-height: 700px){
+    body.v19 .cell{height:clamp(40px, calc((100vh - 429px) / 4), 60px);}
+    body.v2.v19 .cell, body.vm.v19 .cell{height:clamp(40px, calc((100vh - 469px) / 4), 60px);}
+  }
 
   /* footer: hint + actions */
   .v6spacer{flex:1 1 auto;min-height:6px;}
@@ -721,11 +736,18 @@
     // 🪐 SATURN — 웜 샌드 베이지 (2026-12-25): SPEAR의 채도 높은 로열 골드
     // (#E2AC20)·GAMBLER의 딥 앰버(#D97706)와 겹치지 않는, 탈색된 따뜻한 모래빛
     saturn:  { main:'#D9B074', bright:'#F6DCA8', dark:'#7A5220', rgb:'217,176,116' },    // 웜 샌드 베이지 (매트) · 18번째
+    // ⏳ CHRONOS v4 — 아이보리 문자판 (2026-12-28, 19번째 샘플): 회중시계
+    // 레퍼런스의 오프화이트 다이얼(#F4F1EA) + 차분한 메탈릭 실버 베젤·기어·
+    // 눈금·모래시계. 검정 펜 얼굴(#0a0c10)과 다크 스틸 필리그리 바늘이 아이보리
+    // 위에서도 어두운 아레나(#141824)에서도 또렷이 읽히는 밝은 따뜻한 톤
+    chronos: { main:'#F4F1EA', bright:'#FFFDF8', dark:'#CFC5B2', rgb:'244,241,234' },    // 아이보리 문자판 (매트) · 19번째
     // 🕷️ SPIDER BOSS (RAID 전용, 로스터 아님) — 검보라: main #3A2B57 / bright #7159A8 / dark #150E28
     spider:  { main:'#3A2B57', bright:'#7159A8', dark:'#150E28', rgb:'58,43,87' },
     // 🔺 PYRAMID BOSS (RAID 전용, 로스터 아님) — 지폐의 탁한 금: main #8A7A4A /
     // bright #C9B26A / dark #3D3319 (셋톡 #85 스펙)
-    pyramid: { main:'#8A7A4A', bright:'#C9B26A', dark:'#3D3319', rgb:'138,122,74' }
+    pyramid: { main:'#8A7A4A', bright:'#C9B26A', dark:'#3D3319', rgb:'138,122,74' },
+    // 🌑 HOLLOW MOON BOSS — cratered grey moon / titanium core (settok #132)
+    hollowmoon: { main:'#8E97A8', bright:'#D7DEEB', dark:'#2B303C', rgb:'142,151,168' }
   };
   var MIRROR = { main:'#E4EBF7', bright:'#FFFFFF', dark:'#48536C', rgb:'228,235,247',
                  hair:'rgba(56,66,88,.62)' };
@@ -778,8 +800,12 @@
     // 🪐 GRAVITY PULL — the ring's own sand-gold light: pale sand a, deep gold b,
     // the umber c and a white-warm hot
     saturn:  { a:'#F8E0A6', b:'#D9A441', c:'#7A5220', hot:'#FFF8E6', rgb:'248,224,166' },
+    // ⏳ TIME FREEZE v4 — 쿨 실버/아이스 시간 역장: 밝은 실버-아이스 a(#E2E8F0),
+    // 슬레이트 실버 b(#94A3B8), 짙은 슬레이트 c(#1E293B), 흰서리 hot(#F8FAFC)
+    chronos: { a:'#E2E8F0', b:'#94A3B8', c:'#1E293B', hot:'#F8FAFC', rgb:'226,232,240' },
     spider: { a:'#B9A6E8', b:'#7159A8', c:'#150E28', hot:'#F3EFFF', rgb:'185,166,232' },
-    pyramid:{ a:'#FDE68A', b:'#FACC15', c:'#3D3319', hot:'#FFFBEB', rgb:'250,204,21' }
+    pyramid:{ a:'#FDE68A', b:'#FACC15', c:'#3D3319', hot:'#FFFBEB', rgb:'250,204,21' },
+    hollowmoon:{ a:'#A5F3FC', b:'#22D3EE', c:'#164E63', hot:'#ECFEFF', rgb:'165,243,252' }
   };
   var P = [PAL.sword, PAL.speedy, PAL.sword, PAL.speedy];  // palettes of the current match (2v2: [0..3] = team palettes)
   // Phase 1 — 2v2 TEAM palette: BLACK (idx 0,1) and SILVER (idx 2,3). BLACK's
@@ -802,8 +828,11 @@
     // 🪐 SATURN — the sand body (#D9B074) is a hair dim for 34px names on the dark
     // page, so the HUD wears a brighter sand (#F2D59B) and the cream point light
     saturn: { main:'#F2D59B', bright:'#FCEBC8', dark:'#7A5220', rgb:'242,213,155' },
+    // ⏳ CHRONOS v4 — 아이보리 문자판 바디에 맞춘 쿨 실버 HUD(#CBD5E1) + 아이보리 포인트(#F4F1EA)
+    chronos: { main:'#CBD5E1', bright:'#F4F1EA', dark:'#334155', rgb:'203,213,225' },
     spider: { main:'#8B74C9', bright:'#B9A6E8', dark:'#150E28', rgb:'139,116,201' },
-    pyramid:{ main:'#C9B26A', bright:'#E8D9A8', dark:'#3D3319', rgb:'201,178,106' }
+    pyramid:{ main:'#C9B26A', bright:'#E8D9A8', dark:'#3D3319', rgb:'201,178,106' },
+    hollowmoon:{ main:'#B8C2D4', bright:'#E8EEF8', dark:'#2B303C', rgb:'184,194,212' }
   };
   var U = [P[0], P[1]];                 // the HUD accents of the current match
 
@@ -913,6 +942,8 @@
     S.toroSnd = padSide(S.toroSnd, n, function () { return null; });
     S.rkSlamSnd = padSide(S.rkSlamSnd, n, function () { return null; });
     S.rkSlamSndT = padSide(S.rkSlamSndT, n, function () { return -9; });
+    S.tfTickSnd = padSide(S.tfTickSnd, n, function () { return null; });
+    S.tfTickSndT = padSide(S.tfTickSndT, n, function () { return -9; });
     S.satRingSnd = padSide(S.satRingSnd, n, function () { return null; });
     S.satPullSnd = padSide(S.satPullSnd, n, function () { return null; });
     S.dashLine = padSide(S.dashLine, n, function () { return null; });
@@ -933,7 +964,7 @@
     mode: '1v1', team: [['sword', 'dagger'], ['speedy', 'hammer']], _sideN: 2,
     n: 4, fighters: ['sword', 'clone', 'hammer', 'speedy', 'dagger', 'spear'],
     raid: ['sword', 'dagger', 'speedy'],   // 🕷️ RAID party
-    bossKind: 'spider',                    // RAID boss seat: 'spider' | 'pyramid' (tap BOSS slot to switch)
+    bossKind: 'spider',                    // RAID boss seat: 'spider' | 'pyramid' | 'hollowmoon' (tap BOSS slot to cycle)
     st: null, phase: 'idle', count: 3, countT: 0,
     rec: false, overAt: 0, now: 0,
     // 🧛 the two clips that must END with the move (see sfxHold/vampSndStep):
@@ -1024,6 +1055,10 @@
     // ends — the vampire's held-clip rule). Render-only: the cloth itself is
     // painted from the engine's own Verlet nodes (b.cape).
     matSwings: [], matOles: [], toroSnd: [null, null], rkSlamSnd: [null, null], rkSlamSndT: [-9, -9],
+    // ⏳ CHRONOS — the TIME FREEZE tick loop per side: one sfxHold handle
+    // (ult_chronos_tick) + the cast's page time, closed at 2.00 s (1.80 s
+    // full + 0.20 s fade-out, see tfSndStep) or at once on death / end / reset
+    tfTickSnd: [null, null], tfTickSndT: [-9, -9],
     // 🪐 SATURN — the RING SHRED tick records (drawSaturnTicks reads every cut
     // mark from here, `satring` events push them) and the two held clips per
     // side: the ring hum loop (sfxHold, looped while b.satRingOn) and the
@@ -1110,12 +1145,16 @@
     // and white-hot flash along the WHOLE line (`hookAnchors`), the dust clouds
     // rising along it (`hookDust`) and the rock chips thrown up (`hookDebris`).
     // Render-only; nothing here is ever read back by the engine.
-    hookAnchors: [], hookDust: [], hookDebris: []
+    hookAnchors: [], hookDust: [], hookDebris: [],
+    // 🌑 HOLLOW MOON v2 fx: mortar landing dust puffs + tide/nova bursts
+    // 🌑 v7: queued tide/nova "쾅" (hmBoomAt -> hmSndStep, HM_BOOM_DELAY)
+    hmDust: [], hmBursts: [], hmSndQ: []
   };
 
   function charOf(id) {
     if (id === 'spider') return E.SPIDER_CH;
     if (id === 'pyramid') return E.PYRAMID_CH;
+    if (id === 'hollowmoon') return E.HOLLOWMOON_CH;
     return E.BYID[id] || CHARS[0];
   }
   function isLeft(side) { return side === 0; }
@@ -1252,7 +1291,34 @@
     pyr_pillar: 'pyr_pillar.mp3',
     pyr_ring: 'pyr_ring.mp3',
     pyr_seal: 'pyr_seal.mp3',
-    pyr_death: 'pyr_death.mp3'
+    pyr_death: 'pyr_death.mp3',
+    // ⏳ CHRONOS — the four confirmed raw CC0 takes (김연후 님 측 확정, 2026-12-28):
+    // Freesound HQ preview MP3s copied byte for byte (no re-encode / trim /
+    // gain; md5 kept). The minute hand = the single wall-clock tick (min_1,
+    // 0.180 s); the hour hand = the sword slash (hour_1, 1.348 s); TIME
+    // FREEZE's cast = the falling tremolo power-down (ult_slow_2, 1.762 s)
+    // and its 2.00 s bed = the wall-clock loop (ult_tick_1, 3.963 s = 4 ticks,
+    // held 2.00 s — 1.80 s full + 0.20 s fade, see tfSndStep)
+    chronosmn: 'min_1_wall_clock_tick.mp3',
+    chronoshr: 'hour_1_sword_slash.mp3',
+    ult_chronos: 'ult_slow_2_power_down_tremolo.mp3',
+    ult_chronos_tick: 'ult_tick_1_wall_clock_loop.mp3',
+    // 🌑 HOLLOW MOON BOSS — 연후 님 확정 (2026-12-28, 셋톡 #145/#146):
+    // raw CC0/PD takes byte for byte from hollowmoon-sfx-candidates/
+    // (intro_1 gong, tide_1 rocket whoosh, mortar_3 bass drum,
+    // phase_2 gong scrape = pyr_intro take, gear_2 metal bang,
+    // pull_1 scanner whirl, nova_1 firework boom,
+    // inversion_2 eerie tone = pyr_sweep take, death_1 rocks tumbling).
+    // debris is the existing hit_hammer take reused (셋톡 #146), no file.
+    hollow_intro: 'hollow_intro.mp3',
+    hollow_tide: 'hollow_tide.mp3',
+    hollow_mortar: 'hollow_mortar.mp3',
+    hollow_phase: 'hollow_phase.mp3',
+    hollow_gear: 'hollow_gear.mp3',
+    hollow_pull: 'hollow_pull.mp3',
+    hollow_nova: 'hollow_nova.mp3',
+    hollow_inversion: 'hollow_inversion.mp3',
+    hollow_death: 'hollow_death.mp3'
   };
   // 60 slots (55 + the claw's hit 3 / ultimate 2). The fast weapons get the deepest pools: a dagger flurry or a
   // clone swarm can land three blows inside one clip, and a pool that is full
@@ -1299,6 +1365,11 @@
                  // 🪐 the ring hum is a held LOOP per side (two in a mirror),
                  // the vortex swirl is one held voice per cast (two a mirror)
                  saturn_ring: 2, saturn_pull: 2,
+                 // ⏳ CHRONOS — the minute tick can land three a second (3
+                 // slots), the hour slash is one per hour pass (2), the TIME
+                 // FREEZE cast and its 2.00 s held tick are one per side in a
+                 // mirror (2 each)
+                 chronosmn: 3, chronoshr: 2, ult_chronos: 2, ult_chronos_tick: 2,
                  // 🕷️ boss patterns are one cast at a time; the bite is
                  // a contact blow and can land on several bodies at once
                  boss_intro: 1, boss_bite: 3, boss_web_shot: 2,
@@ -1307,7 +1378,12 @@
                  // 🔺 pyramid patterns are one cast at a time too
                  pyr_intro: 1, pyr_sweep: 1, pyr_gaze: 2,
                  pyr_barrage: 2, pyr_pillar: 2, pyr_ring: 1,
-                 pyr_seal: 1, pyr_death: 1 };
+                 pyr_seal: 1, pyr_death: 1,
+                 // 🌑 hollow moon patterns are one cast at a time;
+                 // mortar landings can overlap (3)
+                 hollow_intro: 1, hollow_tide: 1, hollow_mortar: 3,
+                 hollow_phase: 1, hollow_gear: 1, hollow_pull: 1,
+                 hollow_nova: 1, hollow_inversion: 1, hollow_death: 1 };
   // Each sound's own loudness. A wall bounce sits BELOW every hit: a hit is the
   // event, a bounce is just the room answering it, so a fighter pinned to a
   // wall at full speed can never bury a weapon blow (0.50 → 0.34 with the new
@@ -1453,7 +1529,57 @@
               // 연후 님 "VOL 많이 키워" (eff -15.1, peak +3.7 dBTP —
               // sparse transient, audibility over peak like #103)
               pyr_barrage: 1.05, pyr_pillar: 1.75, pyr_ring: 1.10,
-              pyr_seal: 1.1, pyr_death: 1.35 };
+              pyr_seal: 1.1, pyr_death: 1.35,
+              // ⏳ CHRONOS — the four confirmed CC0 takes (2026-12-28, files
+              // byte-for-byte untouched; gain only). BS.1770 K-weighting at
+              // 48 kHz, measured as the clip is played in stereo (a mono take
+              // goes to both speakers at full gain, as Web Audio up-mixes it):
+              // effective S = mean(K-weighted loudness of the whole clip,
+              // K-weighted loudness of its first 0.12 s) + 20log10(VOL);
+              // effL = K-weighted loudness (ungated, LUFS-like) + gain;
+              // peak = raw sample peak + gain. In-game takes at their own VOL:
+              // hit_sword S -11.1 / L -12.4 / pk -2.4 dBFS, hit_hammer S -7.0 /
+              // L -9.6, hit_dagger S -14.0 / L -15.3, ult_spear S -9.5 /
+              // L -11.2, ult_charge L -11.7, ult_boxer S -9.1 / L -9.7,
+              // ult_berserker L -12.5, ult_vampire (2.4 s) L -13.0, saturn_ring
+              // bed L -15.6, saturn_pull bed L -19.0.
+              //   chronosmn  0.60 — minute-hand tick (0.180 s): S -12.6 /
+              //              L -13.5 / rms -19.6 / peak -5.3 dBFS, true -4.7
+              //              dBTP. A light chip, just under hit_sword and
+              //              beside stick_bomber / hit_dagger.
+              //   chronoshr  0.75 — hour-hand slash: S -10.0 / L -12.0 / rms
+              //              -18.2 / peak -1.9 dBFS, true -0.4 dBTP. The take's
+              //              raw sample peak is +0.6 dBFS (raw mean -15.7 dB),
+              //              so 0.75 keeps the -0.5 dBFS peak ceiling (same
+              //              gain as rook_crossslam's hot raw take) and lands
+              //              the blow a step above hit_sword, in the ult-cast
+              //              band (ult_spear / ult_charge).
+              //   ult_chronos 2.80 — TIME FREEZE cast (ult_slow_2): raw mean
+              //              -26.8 dB / raw peak -10.4 dBFS (the quietest of
+              //              the 4), so +8.9 dB: S -9.8 / L -11.7 / rms -17.9 /
+              //              peak -1.4 dBFS, true -1.0 dBTP, ebur128 -22.9 ->
+              //              -14.0 LUFS. Beside ult_spear (-11.2) / ult_charge
+              //              (-11.7); the iPhone element path clamps >1 gains
+              //              to 1.0 (as with saturn_pull 2.0 / click_bomber 2.0).
+              //   ult_chronos_tick 0.90 — TIME FREEZE tick loop, held 2.00 s
+              //              (1.80 s full + 0.20 s fade, tfSndStep): raw peak
+              //              -0.8 dBFS -> -1.8 dBFS, true -1.0 dBTP; over the
+              //              played 2.00 s L -18.2 — a bed under the cast and
+              //              the blows, beside saturn_ring (-15.6) / saturn_pull
+              //              (-19.0).
+              chronosmn: 0.60, chronoshr: 0.75, ult_chronos: 2.80, ult_chronos_tick: 0.90,
+              // 🌑 hollow moon takes (셋톡 #145/#146, 2026-12-28):
+              // BS.1770 ebur128 balance, VOL only (mp3 untouched).
+              // tide/gear/pull/inversion/phase land -16.9..-18.1 LUFS
+              // effective; intro/nova/death are sparse-peak (integrated
+              // -28.7..-29.2, peak already -1.8 dBTP) so they stop at
+              // +2.3..+2.8 dBTP effective like the #103 crackles;
+              // mortar sits lower (-20.1) for overlapping landings.
+              // Full table: HOLLOWMOON_SFX_MAPPING_2026-12-28.md.
+              hollow_intro: 2.50, hollow_tide: 1.85, hollow_mortar: 2.05,
+              hollow_phase: 2.30, hollow_gear: 1.75, hollow_pull: 1.90,
+              hollow_nova: 2.70, hollow_inversion: 2.30,
+              hollow_death: 2.50 };
   /* ======================================================= THE TWO ENGINES ══
      2026-12-12 — the user's brief: "소리 켜면 렉 걸려서 못 듣겠다". The page
      used to feed 51 <audio> elements, and on a phone every single play meant
@@ -1551,6 +1677,10 @@
   // ♜ (ROOK's wall smash and hit drift like any blow; the gate slam is the
   // cast's own sting and keeps the pitch it was cut at)
   RAND_PITCH.rook_wall = 1; RAND_PITCH.rook_hit = 1;
+  // ⏳ (CHRONOS's minute tick and hour slash drift like any blow; the TIME
+  // FREEZE cast and its held tick are one per cast and keep the pitch they
+  // were cut at)
+  RAND_PITCH.chronosmn = 1; RAND_PITCH.chronoshr = 1;
   // The fixed pitch of each slot on the FALLBACK engine. A pool of n slots gives
   // n pitches inside the same 0.93-1.07 drift the Web Audio path rolls per play,
   // so a dagger flurry still never sounds like one clip looping — for free,
@@ -2008,18 +2138,58 @@
   // 0.93–1.07 drift is not the same thing: the Web Audio path rolls it per play,
   // the fallback engine cannot afford a playbackRate write per play, so there it
   // is the slot's own fixed pitch. Either way the log records what really rang.
+  // v6 (settok #148/#149): playback start offsets into the raw takes
+  // (files untouched) so the audible onset/peak lands on the trigger
+  // frame. Measured onsets: tide 0.30 / pull 0.22 / nova peak 0.22 /
+  // intro 0.07 / death 0.36.
+  var SFX_OFF = { hollow_tide: 0.28, hollow_pull: 0.20, hollow_nova: 0.12,
+                  hollow_intro: 0.05, hollow_death: 0.32 };
+  // 🌑 v7 (2026-12-28, 연후 님 "빨아들인 뒤에 쾅소리가 이번엔 빨라" +
+  // "2페이즈도 같은 쾅소리 넣어줘 또 안들려"): the tide / nova "쾅" is the
+  // tidefling boom take (boom.mp3, rate 1.35, VOL 1.0) — the sound the user
+  // asked to repeat for CORE PULL -> OVERLOAD NOVA. It is queued and rung a
+  // few frames AFTER the burst frame instead of on it:
+  //   v5 recording: boom audible 0.33 s after the burst frame (late), v6:
+  //   8.258 s against the burst frame 8.267-8.283 s + sharpened rate 1.35
+  //   (early). The flash opens the blast at frame F; the shock ring sweeps
+  //   out and reaches the flung party ~0.10-0.15 s later, which is also
+  //   where the nova's own hollow_nova peaks (+0.10 s via SFX_OFF 0.12).
+  //   HM_BOOM_DELAY = 0.08 s (5 frames @60fps) puts the boom attack (env
+  //   peak 15 ms / abs peak 26 ms into the take at 1.35) on that +0.10 s
+  //   beat for BOTH bursts. Tick is S.now, so the live loop and the
+  //   frame-stepped recording (logSfx stamps the frame that really fires)
+  //   ring it at the same moment.
+  var HM_BOOM_DELAY = 0.08;          // s — 5 frames at 60 fps
+  function hmBoomAt(at) {
+    if (!S.hmSndQ) S.hmSndQ = [];
+    S.hmSndQ.push({ due: S.now + HM_BOOM_DELAY,
+                    x: at && at.x !== undefined ? at.x : null,
+                    y: at && at.y !== undefined ? at.y : null });
+  }
+  function hmSndStep() {
+    var q = S.hmSndQ;
+    if (!q || !q.length) return;
+    for (var i = 0; i < q.length; i++) {
+      if (S.now + 1e-6 >= q[i].due) {
+        var e = q.splice(i, 1)[0]; i--;
+        playSfx('boom', { x: e.x, y: e.y }, 1.35);   // same take/rate/VOL as tidefling
+      }
+    }
+  }
   function playSfx(name, at, rate) {
     if (S.muted) return;
     if (!SRC[name]) return;
     var drift = (rate === undefined && RAND_PITCH[name]) ? 0.93 + Math.random() * 0.14 : 0;
     var played = null;
+    var off = SFX_OFF[name] || 0;
     if (AUD.on) {
       if (AUD.eng === 'webaudio') {
-        played = voiceStart(name, rate !== undefined ? rate : (drift || 1));
+        played = off > 0 ? voiceStartAt(name, rate !== undefined ? rate : (drift || 1), off, false)
+                         : voiceStart(name, rate !== undefined ? rate : (drift || 1));
         // a file the decoder refused still has a voice, through its element bank
-        if (played === null && AUD.bad[name]) played = elementPlay(name, rate);
+        if (played === null && AUD.bad[name]) played = off > 0 ? elementPlayAt(name, off, false) : elementPlay(name, rate);
       } else {
-        played = elementPlay(name, rate);
+        played = off > 0 ? elementPlayAt(name, off, false) : elementPlay(name, rate);
       }
       if (played === null) return;      // its pool was full / still decoding: no clip
     } else {
@@ -2030,7 +2200,7 @@
     }
     AUD.plays[name] = (AUD.plays[name] || 0) + 1;
     AUD.nplays++;
-    logSfx(name, at, played);
+    logSfx(name, at, played, off);
   }
 
   // 🔊 THE SOUND LOG — one entry per clip the page actually started, in world
@@ -2038,11 +2208,19 @@
   // clips on the same frames instead of guessing from the picture, and so a
   // headless soak can prove a throttle from the log itself
   // (`window.__arena.S.sounds`). Capped: the log is a session record, not a leak.
-  function logSfx(name, at, rate) {
+  function logSfx(name, at, rate, off) {
+    // v22.7 — playSfx hands over whatever the engine returned: a rate NUMBER on
+    // the normal paths (voiceStart / elementPlay), but voiceStartAt returns the
+    // voice handle {n,r,s,g,loop,end} and elementPlayAt its element slot array
+    // (the v6 HOLLOW MOON offset path). Take the rate out of a handle so the
+    // sound log never calls .toFixed on an object.
+    var rr = rate;
+    if (rr && typeof rr === 'object') rr = (typeof rr.r === 'number') ? rr.r : 1;
     S.sounds.push({ n: name, t: +S.now.toFixed(3),
                     x: at && at.x !== undefined ? +at.x.toFixed(2) : null,
                     y: at && at.y !== undefined ? +at.y.toFixed(2) : null,
-                    r: rate ? +rate.toFixed(3) : 1 });
+                    r: rr ? +rr.toFixed(3) : 1,
+                    o: off ? +off.toFixed(3) : 0 });
     if (S.sounds.length > 4000) S.sounds.splice(0, 1200);
   }
 
@@ -2100,7 +2278,7 @@
     }
     // a looping voice has no own clock end — voiceExpire must never sweep it,
     // only sfxStop closes and frees it
-    var v = { n: name, s: src, g: g, loop: !!loop,
+    var v = { n: name, r: r, s: src, g: g, loop: !!loop,
               end: loop ? Infinity : AUD.ctx.currentTime + (b.duration - o0) / r + 0.01 };
     AUD.voices.push(v);
     AUD.live[name] = (AUD.live[name] || 0) + 1;
@@ -2356,7 +2534,24 @@
       else playSfx('ult_charge');
     } else {
       qt.fired = true;
-      playSfx('ult_' + e.c);
+      // ⏳ CHRONOS — TIME FREEZE is an instant cast: the confirmed CC0
+      // power-down take (ult_chronos = ult_slow_2_power_down_tremolo.mp3,
+      // 1.762 s) rings on the cast frame, and the wall-clock tick loop
+      // (ult_chronos_tick = ult_tick_1_wall_clock_loop.mp3) is HELD on this
+      // side for the field's 2.00 s — 1.80 s full + 0.20 s fade-out = 2.00 s
+      // total (tfSndStep), so its 3rd tick at 2.04 s never sounds; a death,
+      // the match end or a reset fades it at once
+      if (e.c === 'chronos') {
+        playSfx('ult_chronos');
+        if (S.tfTickSnd[e.s]) { sfxStop(S.tfTickSnd[e.s], 0.03); S.tfTickSnd[e.s] = null; }
+        S.tfTickSnd[e.s] = sfxHold('ult_chronos_tick', 0, false);
+        S.tfTickSndT[e.s] = S.now;
+        // the sound log carries HOW LONG the tick rings (2.00 s) so the MP4
+        // mixer cuts/fades it on the same fence as tfSndStep
+        var tfRec = S.sounds[S.sounds.length - 1];
+        if (tfRec && tfRec.n === 'ult_chronos_tick') tfRec.dur = 2.00;
+      }
+      else playSfx('ult_' + e.c);
     }
   }
 
@@ -2390,7 +2585,12 @@
                      rook: 'rook_hit',
                      // 🪐 SATURN — RING SHRED has no one-shot voice: the held
                      // hum loop carries every tick (see satSndStep / hitSoundFor)
-                     saturn: 'saturn_ring' };
+                     saturn: 'saturn_ring',
+                     // ⏳ CHRONOS — the two confirmed CC0 clock-hand takes
+                     // (2026-12-28, raw byte for byte): the minute hand rings
+                     // the wall-clock tick (chronosmn), the heavy hour hand
+                     // the sword slash (chronoshr)
+                     chronos: 'chronosmn', chronoshr: 'chronoshr' };
   function hitSoundFor(e) {
     var k = e.k, c = e.c;
     // 🪐 SATURN — a RING SHRED tick lands every 0.17 s and its voice is the
@@ -2398,6 +2598,10 @@
     // fighter (`ringshred`) or on a CLONE cell (`chip` with w/c saturn)
     if (k === 'ringshred') return null;
     if (k === 'chip' && (e.w === 'saturn' || e.c === 'ringshred')) return null;
+    // ⏳ CHRONOS — a hand landing on a CLONE cell (`chip`, c = hand kind,
+    // w = 'chronos'): minute hand → chronosmn, hour hand → chronoshr
+    if (k === 'chip' && e.c === 'chronoshr') return 'chronoshr';
+    if (k === 'chip' && e.c === 'chronos') return 'chronosmn';
     // v15 — SATURN's ultimate blow carries its own satnova / satring voice; the
     // aggregate `ult` hit must not ring a second clip on top of it
     if (k === 'ult' && c === 'saturn') return null;
@@ -2449,6 +2653,7 @@
       if (c === 'thorn') return 'hit_thorn';           // spike prick
       if (c === 'speedy') return 'hit_speedy';         // ram at speed
       if (c === 'spider') return 'boss_bite';          // 🕷️ fang bite crunch
+      if (c === 'hollowmoon') return 'rook_hit';       // 🌑 moon body thud
       return 'hit_clone';
     }
     if (k === 'clone' && c === 'brood') return 'hit_clone';   // 🕷️ brood bite
@@ -2791,7 +2996,10 @@
                        // gets its own weight: 0.14 s (8-9 frames at 60 fps), one
                        // notch under the boxer uppercut's 0.15 s (the user:
                        // 「평타에 경직 이펙트좀 쎄게 걸어줘 타격감 있게」; see rookHitFeel)
-                       rook: 0.14 };
+                       rook: 0.14,
+                       // ⏳ CHRONOS — the quick minute hand stops a hair, the heavy
+                       // gold hour hand lands like the sword/spear (2.5-3.5 frames)
+                       chronos: 0.030, chronoshr: 0.058 };
   var microT = -9;
 
   // The weapon a blow belongs to, read from the engine's own event: `k` is the
@@ -4726,6 +4934,8 @@
         playSfx('crit');
         if (S.st.boss && S.st.boss.kind === 'pyramid' && S.st.winnerTeam === 0)
           playSfx('pyr_death');      // 🔺 the pyramid crumbles
+        if (S.st.boss && S.st.boss.kind === 'hollowmoon' && S.st.winnerTeam === 0)
+          playSfx('hollow_death');   // 🌑 확정 death_1 rocks tumbling (셋톡 #145)
       } else if (e.k === 'boxerpunch') {
         // 🥊 the engine threw the next punch of the chain: the glove animation
         // (jab, jab, hook, big straight — alternating hands) starts here
@@ -4913,10 +5123,72 @@
       } else if (e.k === 'sweephit' || e.k === 'gazehit' ||
                  e.k === 'barragehit' || e.k === 'pillarhit') {
         if (e.d > 0) { hitFeel(e, false); spark(wx(e.x), wy(e.y), 10, '#FACC15', 140); }
+      } else if (e.k === 'tidetele' || e.k === 'pulltele') {
+        playSfx('saturn_pull', { x: e.x, y: e.y }, 0.8);   // 🌑 gravity wind-up (existing take)
+      } else if (e.k === 'tide') {
+        playSfx('hollow_tide', { x: e.x, y: e.y });        // 🌑 확정 tide_1 whoosh (셋톡 #145)
+        ring(e.x, e.y, '#A5F3FC', 4);
+      } else if (e.k === 'corepull') {
+        playSfx('hollow_pull', { x: e.x, y: e.y });        // 🌑 확정 pull_1 scanner whirl (셋톡 #145)
+        ring(e.x, e.y, '#A5F3FC', 4);
+      } else if (e.k === 'tidefling') {
+        hmBoomAt(e);                                        // 🌑 tide burst (터뜨리기) v7: boom 0.08 s after the flash
+        playSfx('whoosh_hook', { x: e.x, y: e.y }, 0.75);
+        ring(e.x, e.y, '#A5F3FC', 8);
+        spark(wx(e.x), wy(e.y), 30, '#A5F3FC', 240);
+        S.hmBursts.push({ x: e.x, y: e.y, t0: S.now, col: '165,243,252', big: 0 });
+        S.flash = Math.min(0.6, S.flash + 0.12);
+      } else if (e.k === 'mortartele') {
+        playSfx('pyr_gaze', { x: e.x, y: e.y }, 0.6);
+      } else if (e.k === 'mortar') {
+        playSfx('boss_web_shot', { x: e.x, y: e.y }, 0.7); // 🌑 crater launch
+      } else if (e.k === 'mortarland') {
+        playSfx('hollow_mortar', { x: e.x, y: e.y });      // 🌑 확정 mortar_3 bass drum (셋톡 #145)
+        ring(e.x, e.y, '#D7DEEB', 3); spark(wx(e.x), wy(e.y), 12, '#D7DEEB', 140);
+        hmDustBurst(e.x, e.y);   // 🌑 흙먼지: landing dust cloud + crater stain
+      } else if (e.k === 'debrisbreak') {
+        playSfx('hit_hammer', { x: e.x, y: e.y });         // 🌑 debris = 망치 평타 재사용 확정 (셋톡 #146)
+        spark(wx(e.x), wy(e.y), 16, '#A5F3FC', 170); ring(e.x, e.y, '#A5F3FC', 3);
+      } else if (e.k === 'debrischip') {
+        spark(wx(e.x), wy(e.y), 6, '#D7DEEB', 110);
+      } else if (e.k === 'geartele') {
+        playSfx('tick', { x: e.x, y: e.y }, 0.7);
+      } else if (e.k === 'gearsaw') {
+        playSfx('hollow_gear', { x: e.x, y: e.y });        // 🌑 확정 gear_2 metal bang (셋톡 #145)
+        ring(e.x, e.y, '#FACC15', 4);
+      } else if (e.k === 'nova') {
+        playSfx('hollow_nova', { x: e.x, y: e.y });        // 🌑 확정 nova_1 firework boom (셋톡 #145)
+        hmBoomAt(e);                                        // 🌑 v7: same 쾅 as tidefling (boom 1.35) on the nova burst
+        ring(e.x, e.y, '#22D3EE', 10); spark(wx(e.x), wy(e.y), 40, '#A5F3FC', 280);
+        S.hmBursts.push({ x: e.x, y: e.y, t0: S.now, col: '34,211,238', big: 1 });
+        S.flash = Math.min(0.75, S.flash + 0.22);
+      } else if (e.k === 'invtele') {
+        playSfx('pyr_seal', { x: e.x, y: e.y }, 0.8);       // 🌑 bell toll (desk-bell take, reused)
+      } else if (e.k === 'inversion') {
+        playSfx('hollow_inversion', { x: e.x, y: e.y });   // 🌑 확정 inversion_2 eerie tone (셋톡 #145)
+        ring(e.x, e.y, '#A5F3FC', 8);
+      } else if (e.k === 'hmbell') {
+        if (e.d === 0) { playSfx('hollow_phase', { x: e.x, y: e.y }); } // 🌑 확정 phase_2 gong scrape (셋톡 #145)
+      } else if (e.k === 'hmwallfx') {
+        spark(wx(e.x), wy(e.y), 10, '#FFFFFF', 150);
+      } else if (e.k === 'mortarhit' || e.k === 'rockhit' || e.k === 'debrishit' ||
+                 e.k === 'gearhit' || e.k === 'novahit' ||
+                 e.k === 'hmwall') {
+        if (e.d > 0) { hitFeel(e, false); spark(wx(e.x), wy(e.y), 9, '#A5F3FC', 140); }
+      } else if (e.k === 'hmcrack') {
+        playSfx('crack', { x: e.x, y: e.y });   // 🌑 shell starts splitting (HP50%)
+        spark(wx(e.x), wy(e.y), 16, '#D7DEEB', 140);
       } else if (e.k === 'phase2') {
-        // 🕷️🔺 phase 2 has no sound for either boss (연후 님 확정)
-        ring(e.x, e.y, '#E11D48', 8);
-        spark(wx(e.x), wy(e.y), 22, '#E11D48', 170);
+        // 🕷️🔺 phase 2 has no sound for either boss (연후 님 확정);
+        // 🌑 hollow moon v6: transform-complete shockwave — blue ring
+        // expanding across the whole map (phaseR 200) with the knock
+        if (e.c === 'hollowmoon') {
+          if (S.hmBursts) S.hmBursts.push({ x: e.x, y: e.y, t0: S.now, col: '59,130,246', big: 2 });
+          spark(wx(e.x), wy(e.y), 30, '#60A5FA', 260);
+        } else {
+          ring(e.x, e.y, '#E11D48', 8);
+          spark(wx(e.x), wy(e.y), 22, '#E11D48', 170);
+        }
         S.flash = Math.min(0.6, S.flash + 0.14);
       } else if (e.k === 'phase2hit') {
         if (e.d > 0) hitFeel(e, false);
@@ -4924,7 +5196,8 @@
                  e.k === 'sword' || e.k === 'dagger' || e.k === 'hammer' ||
                  e.k === 'spear' || e.k === 'bullet' || e.k === 'reflect' ||
                  e.k === 'claw' || e.k === 'berserk' || e.k === 'bomb' ||
-                 e.k === 'hook' || e.k === 'matador' || e.k === 'rook') {
+                 e.k === 'hook' || e.k === 'matador' || e.k === 'rook' ||
+                 e.k === 'chronos' || e.k === 'chronoshr') {
         // ♜ the ROOK dash blow has its own, heavier feel (0.14 s stop, HEAVY
         // zoom, 3.4 px buzz, white accent, indigo impact burst — rookHitFeel);
         // the other 16 kinds keep the shared hitFeel exactly as it was
@@ -5003,6 +5276,8 @@
     S.hookSlashes.length = 0;                                              // ⛓️ no slash survives a new match
     S.hookTrail[0] = S.hookTrail[1] = null;                                // ⛓️ …and no reel trail
     S.hookAnchors.length = 0; S.hookDust.length = 0; S.hookDebris.length = 0;   // ⚓ a new match, no old slam
+    S.hmDust.length = 0; S.hmBursts.length = 0;           // 🌑 no old moon dust/burst survives
+    if (S.hmSndQ) S.hmSndQ.length = 0;                    // 🌑 v7: no queued boom survives a new match
     S.matSwings.length = 0; S.matOles.length = 0;                           // 🐂 a new match, clean muleta
     S.rkWalls.length = 0; S.rkQ.t0 = -9; S.rkQ.amp = 0;                    // ♜ a new match, no old wall impact
     S.rkHits.length = 0;                                                    // ♜ no old dash-blow impact
@@ -5012,6 +5287,8 @@
       if (S.toroSnd[ts0]) { sfxStop(S.toroSnd[ts0], 0.02); S.toroSnd[ts0] = null; }
       if (S.rkSlamSnd[ts0]) { sfxStop(S.rkSlamSnd[ts0], 0.02); S.rkSlamSnd[ts0] = null; }
       S.rkSlamSndT[ts0] = -9;
+      if (S.tfTickSnd[ts0]) { sfxStop(S.tfTickSnd[ts0], 0.02); S.tfTickSnd[ts0] = null; }
+      S.tfTickSndT[ts0] = -9;
       if (S.satRingSnd[ts0]) { sfxStop(S.satRingSnd[ts0], 0.02); S.satRingSnd[ts0] = null; }
       if (S.satPullSnd[ts0]) { sfxStop(S.satPullSnd[ts0], 0.02); S.satPullSnd[ts0] = null; }
     }
@@ -5036,6 +5313,7 @@
     vampSndStep();                       // 🧛 close a held clip the moment its move ends
     toroSndStep();                       // 🐂 the bull's charge clip ends with toroOn
     rkSlamSndStep();                     // ♜ the CROSS SLAM take ends at 2.00 s (1.80 + 0.20 fade) or on death/end/reset
+    tfSndStep();                         // ⏳ the TIME FREEZE tick loop ends at 2.00 s (1.80 + 0.20 fade) or on death/end/reset
     satSndStep();                        // 🪐 the ring hum rides satRingOn, the GRAVITY PULL swirl rides the cast
     if (sfxBudget < 9) sfxBudget = Math.min(9, sfxBudget + dt * 14);
     if (S.hintT > 0) S.hintT -= dt;
@@ -5050,7 +5328,7 @@
       if (S.countT >= 1.95) {
         S.phase = 'fight';
         playSfx(S.mode === 'raid'
-          ? (S.bossKind === 'pyramid' ? 'pyr_intro' : 'boss_intro')
+          ? (S.bossKind === 'pyramid' ? 'pyr_intro' : S.bossKind === 'hollowmoon' ? 'hollow_intro' : 'boss_intro') // 🌑 확정 intro_1 gong (셋톡 #145)
           : 'go');                   // boss entrance
       }
     } else if (S.phase === 'fight') {
@@ -5076,6 +5354,7 @@
         toroSndStep();                 // 🐂 the bull may have hit the far wall on this
                                        // very step — close the clip on the same frame
         rkSlamSndStep();               // ♜ the CROSS SLAM take stops at 2.00 s (1.80 + 0.20 fade) or on death/end/reset
+        tfSndStep();                   // ⏳ the TIME FREEZE tick loop stops at 2.00 s (1.80 + 0.20 fade) or on death/end/reset
         satSndStep();                  // 🪐 the ring hum opens/closes on the engine's own satRingOn
       }
       if (S.st.over) {
@@ -5090,6 +5369,7 @@
       var elOv = S.now - S.overAt;
       if (S.rec && elOv >= 2.0) returnToSelect();   // v6 — back to SELECT FIGHTERS 2 s after K.O.
     }
+    hmSndStep();                       // 🌑 v7: ring the queued tide/nova "쾅" once its 0.08 s beat is up
 
     // ghost hp bars trail the real value — 🩸 read off the DISPLAYED HP
     // (sideHpUI), so the vampire's bar keeps its trail while the price it paid
@@ -5549,6 +5829,7 @@
       }
       drawBarTint();
       drawScorch();         // 💣 the soot every blast left, on the mat, under everything
+      drawTimeField();      // ⏳ CHRONOS: the TIME FREEZE blue time field, under the bodies
       drawVenomTint();
       drawVenomBloom();
       drawVenomSmoke(0);   // 🐾 the venom cloud: under the bodies, with the bloom
@@ -5572,6 +5853,7 @@
       drawBossFx();     // 🕷️ web binds over the bodies
       drawGSFront();         // ⚔️ the swinging blade, over the bodies
       drawHookFront();       // ⛓️ the chain scythe, over the bodies (it lands on them)
+      drawChronosFront();    // ⏳ CHRONOS: its two clock hands + centre hub over the body
       drawToroBull();        // 🦬 EL TORO!'s bull, mid-charge (read off b.toroX/Y)
       drawBoxerArms();       // 🥊 the red gloves over the body (HP numbers land on top)
       drawBombs();           // 💣 the C4 packs: in flight, on a body, on a wall
@@ -5597,6 +5879,7 @@
       drawMatFx();           // 🐂 the muleta's sweep, the EL TORO! line and OLÉ!
       drawRookFx();          // ♜ ROOK's dash speed lines, telegraph, wall cracks
       drawSaturnFx();        // 🪐 SATURN: RING SHRED tick cuts + GRAVITY PULL vortex
+      drawChronosFx();       // ⏳ CHRONOS: TIME FREEZE frost rings + caster halo
       drawVenomSmoke(1);     // 🐾 the few puffs that drift in front of the body
     }
     drawParticles();
@@ -8801,6 +9084,25 @@
         continue;
       }
 
+      // ⏳ CHRONOS — the 19th fighter (2026-12-28 sample, v4 colours): ivory
+      // dial sphere + muted metallic silver bezel / gear ticks / hourglass
+      // emblem; the two clock hands are painted over the bodies
+      if (b.ch.id === 'chronos') {
+        drawChronosSphere(x, y, r, b, side, pal);
+        if (sq) ctx.restore();
+        ctx.globalAlpha = 1;
+        var ufchr = b.ult || 0;
+        if (ufchr > 0.62 || b.ultAct > 0) {
+          var rdyChr = b.ultAct > 0 || ufchr >= 0.999;
+          ctx.beginPath();
+          ctx.arc(x, y, r + 5.2, 0, Math.PI * 2);
+          ctx.strokeStyle = rdyChr ? rgba(pal, 0.95) : rgba(pal, 0.38);
+          ctx.lineWidth = rdyChr ? 2.2 : 1.3;
+          ctx.stroke();
+        }
+        continue;
+      }
+
       // 🔺 PYRAMID — the fixed turret: truncated pyramid body + the detached
       // capstone with the all-seeing eye inside it (셋톡 #85, $1-bill layout).
       // No face, no weapon: the eye IS the face. Gauge ring as the balls wear.
@@ -8814,6 +9116,22 @@
           ctx.arc(x, y, r + 5.2, 0, Math.PI * 2);
           ctx.strokeStyle = ufpyr >= 0.999 ? 'rgba(250,204,21,.95)' : 'rgba(250,204,21,.38)';
           ctx.lineWidth = ufpyr >= 0.999 ? 2.2 : 1.3;
+          ctx.stroke();
+        }
+        continue;
+      }
+
+      // 🌑 HOLLOW MOON — cratered sphere, then titanium core + gear ring
+      if (b.ch.id === 'hollowmoon') {
+        drawHollowMoonBody(x, y, r, b, side, pal);
+        if (sq) ctx.restore();
+        ctx.globalAlpha = 1;
+        var ufhm = b.ult || 0;
+        if (ufhm > 0.62 || b.ultAct > 0) {
+          ctx.beginPath();
+          ctx.arc(x, y, r + 8.2, 0, Math.PI * 2);
+          ctx.strokeStyle = ufhm >= 0.999 ? 'rgba(165,243,252,.95)' : 'rgba(165,243,252,.38)';
+          ctx.lineWidth = ufhm >= 0.999 ? 2.2 : 1.3;
           ctx.stroke();
         }
         continue;
@@ -11049,10 +11367,15 @@
       var b = S.st.b[side], ch = b.ch;
       if (!(b.hp > 0)) continue;
       var pal = P[side], tint = pal.main;
+      // ⏳ CHRONOS — its TWO clock hands are painted OVER the bodies (they turn
+      // on the centre hub: drawChronosFront, next to drawHookFront); nothing
+      // here in the under-body weapon pass, and no generic branch below is
+      // entered for this body
+      if (ch.id === 'chronos') { }
       // THE ULTIMATE WEAPON — the three reworked casts are drawn as their own
       // weapon (golden greatsword / Mjölnir / crimson lance) on top of the
       // engine's hit shape, so the picture and the hitbox stay one thing
-      if (ultVis(b) && b.ultLen > 0 && ch.shape) {
+      else if (ultVis(b) && b.ultLen > 0 && ch.shape) {
         if (ch.id === 'sword') { paintExcalibur(b); }
         else if (ch.id === 'hammer') { paintMjolnir(b); }
         else if (ch.id === 'spear') { paintCrimsonSpear(b); }
@@ -11705,6 +12028,24 @@
       var live = !!(fighting && b && b.ch && b.ch.id === 'rook' && b.hp > 0);
       if (!live) { sfxStop(h, 0.06); S.rkSlamSnd[s] = null; }
       else if (S.now - S.rkSlamSndT[s] >= 1.80) { sfxStop(h, 0.20); S.rkSlamSnd[s] = null; }   // 2.00 s total: 1.80 s full + 0.20 s fade-out
+    }
+  }
+
+  // ⏳ every frame: the TIME FREEZE tick loop (ult_chronos_tick) is HELD from
+  // the cast frame for the field's 2.00 s — 1.80 s full + 0.20 s fade-out =
+  // 2.00 s total, the CROSS SLAM rule above. The confirmed take is 3.963 s
+  // (ticks at 0.04 / 1.04 / 2.04 / 3.04 s), so closing it on the 2.00 s
+  // fence finishes it before the 3rd tick; a death, the match end or a
+  // reset fades it at once.
+  function tfSndStep() {
+    var fighting = !!(S.st && !S.st.over && S.phase === 'fight');
+    for (var s = 0; s < nSide(); s++) {
+      var h = S.tfTickSnd[s];
+      if (!h) continue;
+      var b = S.st && S.st.b ? S.st.b[s] : null;
+      var live = !!(fighting && b && b.ch && b.ch.id === 'chronos' && b.hp > 0);
+      if (!live) { sfxStop(h, 0.06); S.tfTickSnd[s] = null; }
+      else if (S.now - S.tfTickSndT[s] >= 1.80) { sfxStop(h, 0.20); S.tfTickSnd[s] = null; }   // 2.00 s total: 1.80 s full + 0.20 s fade-out
     }
   }
 
@@ -15398,6 +15739,13 @@
                rule: (S.st.boss && S.st.boss.phase >= 2)
                  ? 'PHASE 2 · two-beam sweep' : 'Sweep · Gaze · Seal · Pillars' };
     }
+    if (ch.id === 'hollowmoon') {
+      var hcfg = (S.st.boss && S.st.boss.cfg) || {};
+      return { lab: 'GEAR DMG', val: fmtDmg((hcfg.gearDmg || 5) * mul),
+               unit: 'NOVA ' + fmtDmg((hcfg.novaDmg || 10) * mul),
+               rule: (S.st.boss && S.st.boss.phase >= 2)
+                 ? 'PHASE 2 · core exposed' : 'Tide · Mortar · Debris' };
+    }
     if (ch.id === 'sword') {
       var swd = castUlt ? ch.ultDmg : ch.dmg * (1 + ch.growDmg * b.hits);
       return { lab: 'DMG', val: fmtDmg(swd * mul),
@@ -15712,6 +16060,21 @@
                key: 'SAT' + fmtDmg(satDps) + '/' + satGravV.toFixed(1),
                rule: 'Hit → +GRAV · ULT: SINGULARITY' };
     }
+    if (ch.id === 'chronos') {
+      // ⏳ CHRONOS — the two hands' blows right now (x globalDmg x pw, exactly
+      // what hurt() takes): the heavy slow HOUR hand and the weak quick
+      // MINUTE hand (12:1 clock ratio). During TIME FREEZE the card speaks
+      // for the field (enemies 0.3x, self 1.4x) and the hits each hand landed.
+      var chrHr = ch.hrDmg * mul, chrMn = ch.mnDmg * mul;
+      if (b.ultAct > 0 && ch.ultKind === 'timefreeze') {
+        return { lab: 'TIME', val: '0.3×', unit: 'SELF 1.4×',
+                 key: 'TF' + (b.hrN || 0) + '/' + (b.mnN || 0),
+                 rule: 'TIME FREEZE · FOES 0.3× · SELF 1.4×' };
+      }
+      return { lab: 'HOUR', val: fmtDmg(chrHr), unit: 'MIN ' + fmtDmg(chrMn),
+               key: 'CLK' + fmtDmg(chrHr) + '/' + fmtDmg(chrMn) + '/' + (b.hrN || 0) + '/' + (b.mnN || 0),
+               rule: 'Hour heavy · Minute chip · ULT: TIME FREEZE' };
+    }
     // 1 / (interval / (1 + rateGain * shots)) — the fireTick rate. While MEGA
     // LASER is up the card speaks for the beam instead, exactly like the
     // spear's does for CRIMSON THRUST: that IS the next blow the engine lands
@@ -15979,6 +16342,301 @@
         ctx.fillText(o.rule, ax, y + 142);
       }
     }
+  }
+
+  /* ===================================================== ⏳ CHRONOS — 19th FIGHTER
+     The page half of the CHRONOS confirmation sample (2026-12-28,
+     work/chronos-sample/). Reads only what the engine already holds on the
+     body: b.hrA / b.mnA (hand angles), b.ultAct / b.ultOn (cast clock),
+     b.ts (time scale: 0.30 frozen enemy / 1.40 caster) and the CHARS numbers.
+     · drawChronosSphere — v4 ivory matte dial (#F4F1EA) + muted metallic
+       silver bezel / chapter ring / 12-hour ticks / hourglass emblem, shared
+       black pen faceDef, black rim, silver inner rim (faceDef reads on ivory)
+     · drawChronosHands  — OVER the bodies: the two pocket-watch filigree
+       hands painted straight from the engine's own parts
+       (E.chronosHandParts, bars + wire loops): dark steel body (#111827 /
+       #1E293B) with a bright silver edge (#CBD5E1) — HOUR 3-loop clover +
+       barbed needle, MINUTE base scroll loop chain + spear nose — on a
+       plain dark steel hub with a silver pin (drawChronosFront)
+     · drawTimeField     — the arena-wide translucent cool-silver time field
+       (under the bodies) with the v4 GOTHIC CLOCK RING of the reference
+       (2026-12-28 18:15): 24 silver markers on a thin ring line — 4 large
+       concave diamonds with a radial oval eye (12/3/6/9), 8 medium ones
+       (other hours), 12 small solid diamonds (half hours); no centre hand
+     · drawChronosFx     — over the bodies: frost rings on every frozen
+       hostile body, the caster's fast halo
+     No shadowBlur anywhere; flat strokes and one radial gradient per frame.
+     ====================================================================== */
+  // v4 dial body tones live in PAL.chronos (#F4F1EA ivory / #FFFDF8 / #CFC5B2)
+  var CHR_SILVER = '#CBD5E1', CHR_SILVER_HI = '#F1F5F9';        // muted metallic silver (bezel, emblem)
+  var CHR_SILVER_MID = '#94A3B8', CHR_SILVER_DK = '#5B6B80';    // silver slate / dark lip, tick base
+  var CHR_STEEL_EDGE = '#CBD5E1', CHR_STEEL_SLATE = '#94A3B8';   // bright silver / slate outline
+  var CHR_STEEL_BLK = '#111827', CHR_STEEL_DK = '#1E293B';       // black / dark steel body
+
+  function drawChronosSphere(x, y, r, b, side, pal) {
+    // v4 — the IVORY dial: the off-white matte body (pal = ivory) wears the
+    // pocket-watch reference's materials: a muted METALLIC SILVER bezel, the
+    // silver gear/chapter ring, twelve turning silver hour ticks and the top
+    // silver hourglass emblem. Values are kept a step below the ivory so the
+    // markings never fight the black pen face (faceDef, INK #0a0c10) and the
+    // dark steel filigree hands (#111827 / #1E293B) that cross the dial.
+    matteBody(x, y, r, pal);
+    var rd = r - EDGE;                       // dial edge, just inside the black pen
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - EDGE * 0.5), 0, Math.PI * 2); ctx.clip();
+    // the chapter ring (the watch's inner dial circle) behind the ticks
+    ctx.beginPath(); ctx.arc(x, y, rd * 0.80, 0, Math.PI * 2);
+    ctx.strokeStyle = hexA(CHR_SILVER_MID, 0.70); ctx.lineWidth = Math.max(1.4, r * 0.048); ctx.stroke();
+    // twelve hour ticks, turning slowly with the hour hand: a muted silver
+    // base with a pale brushed edge, 12 / 3 / 6 / 9 a size heavier
+    for (var gi = 0; gi < 12; gi++) {
+      var ga = (b.hrA || 0) * 0.35 + gi * Math.PI * 2 / 12;
+      var cg = Math.cos(ga), sg = Math.sin(ga);
+      var big = (gi % 3 === 0);
+      var rg0 = rd * 0.80, rg1 = Math.min(rd, rd * (big ? 1.00 : 0.93));
+      var tw = big ? Math.max(2.4, r * 0.105) : Math.max(1.6, r * 0.072);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x + cg * rg0, y + sg * rg0);
+      ctx.lineTo(x + cg * rg1, y + sg * rg1);
+      ctx.strokeStyle = big ? CHR_SILVER_DK : CHR_SILVER_MID;
+      ctx.lineWidth = tw; ctx.stroke();
+      // the light edge of the metal: a thinner pale stroke riding the side
+      // that faces the top-left key light
+      var ox = sg * tw * 0.26, oy = -cg * tw * 0.26;
+      ctx.beginPath();
+      ctx.moveTo(x + cg * rg0 + ox, y + sg * rg0 + oy);
+      ctx.lineTo(x + cg * rg1 + ox, y + sg * rg1 + oy);
+      ctx.strokeStyle = hexA(CHR_SILVER_HI, big ? 0.88 : 0.60);
+      ctx.lineWidth = tw * 0.40; ctx.stroke();
+    }
+    // the hourglass emblem (top centre, clear of the eyes under the face):
+    // silver glass with the dark slate pen so it reads on the ivory dial
+    var hy = y - r * 0.62, hw = r * 0.13, hh = r * 0.14;
+    ctx.beginPath();
+    ctx.moveTo(x - hw, hy - hh); ctx.lineTo(x + hw, hy - hh); ctx.lineTo(x, hy); ctx.closePath();
+    ctx.moveTo(x - hw, hy + hh); ctx.lineTo(x + hw, hy + hh); ctx.lineTo(x, hy); ctx.closePath();
+    ctx.fillStyle = CHR_SILVER; ctx.fill();
+    ctx.strokeStyle = CHR_SILVER_DK; ctx.lineWidth = Math.max(1.4, r * 0.062); ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.restore();
+    if (b.flash > 0.02) {
+      ctx.beginPath(); ctx.arc(x, y, r - EDGE * 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.26, b.flash * 0.40) + ')'; ctx.fill();
+    }
+    paintFace(x, y, r * 0.96, b);
+    recoilFlash(S.hitrec[side], x, y, Math.max(1, r - EDGE * 0.5));
+    blackRim(x, y, r);
+    // the metallic silver bezel just inside the black pen: a band of muted
+    // silver, a pale top-left highlight and a darker outer lip (brushed steel)
+    var br = Math.max(1, r - EDGE - 1.4), bw = Math.max(2.2, r * 0.080);
+    ctx.beginPath(); ctx.arc(x, y, br, 0, Math.PI * 2);
+    ctx.strokeStyle = CHR_SILVER_MID; ctx.lineWidth = bw; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, br - bw * 0.30, Math.PI * 0.86, Math.PI * 1.66);
+    ctx.strokeStyle = CHR_SILVER_HI; ctx.lineWidth = Math.max(1.0, bw * 0.40); ctx.lineCap = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, br + bw * 0.34, 0, Math.PI * 2);
+    ctx.strokeStyle = hexA(CHR_SILVER_DK, 0.70); ctx.lineWidth = Math.max(0.8, bw * 0.24); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+
+  function drawChronosHands(b, side, pal) {
+    var ch = b.ch;
+    if (!E.chronosHandParts) return;
+    var hr = E.chronosHandParts(b, b.hrA, ch.hrLen, ch.hrW0, ch.hrW1, ch.hrTip, ch.hrTipW, 'hr');
+    var mn = E.chronosHandParts(b, b.mnA, ch.mnLen, ch.mnW0, ch.mnW1, ch.mnTip, ch.mnTipW, 'mn');
+    var frz = b.ultAct > 0 && ch.ultKind === 'timefreeze';
+    var glow = 'rgba(226,232,240,' + (0.30 + 0.10 * Math.sin(S.now * 22)).toFixed(3) + ')';
+    var cx = wx(b.x), cy = wy(b.y), ur = b.r * unitPx;
+    // each hand is the engine's own filigree parts (steel bars + wire loops):
+    // the dark steel painted here IS the steel that bites. v3 — a bright
+    // silver edge holds the black hand off the dark arena (#141824):
+    // two passes, edge first (thick) then the dark steel core on top.
+    // v4 — the same dark steel core also holds the hand against the ivory
+    // dial (#F4F1EA) it crosses; the hands themselves are unchanged.
+
+    // ---- MINUTE hand (long, slim, weak chip): black steel + bright edge
+    if (frz) paintParts(mn, glow, 34, true);
+    paintParts(mn, CHR_STEEL_EDGE, 2.8, true);
+    paintParts(mn, CHR_STEEL_BLK, 0, false);
+
+    // ---- HOUR hand (short, heavy blow): dark steel + bright edge
+    if (frz) paintParts(hr, glow, 34, true);
+    paintParts(hr, CHR_STEEL_EDGE, 3.0, true);
+    paintParts(hr, CHR_STEEL_DK, 0, false);
+
+    // ---- the centre hub: plain dark steel disc, slate inner ring and the
+    // bright silver pin that joins both hands
+    var rr = Math.max(3.0, ur * 0.20);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+    ctx.fillStyle = CHR_STEEL_DK; ctx.fill();
+    ctx.strokeStyle = CHR_STEEL_EDGE; ctx.lineWidth = Math.max(2.0, ur * 0.060); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, rr * 0.64, 0, Math.PI * 2);
+    ctx.strokeStyle = hexA(CHR_STEEL_SLATE, 0.75); ctx.lineWidth = Math.max(1.4, ur * 0.042); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, rr * 0.36, 0, Math.PI * 2);
+    ctx.fillStyle = '#E2E8F0'; ctx.fill();
+    ctx.strokeStyle = CHR_STEEL_BLK; ctx.lineWidth = Math.max(1.2, ur * 0.038); ctx.stroke();
+    ctx.restore();
+  }
+
+  // ⏳ the two clock hands over the bodies (they start at the centre hub, 0.24 r,
+  // so they must be painted after drawBodies; clipped to the mat like a blade)
+  function drawChronosFront() {
+    if (!S.st) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    for (var side = 0; side < nSide(); side++) {
+      var b = S.st.b[side];
+      if (!b || !b.ch || b.ch.id !== 'chronos' || !(b.hp > 0)) continue;
+      drawChronosHands(b, side, P[side]);
+    }
+    ctx.restore();
+  }
+
+  // ⏳ TIME FREEZE v4 — the GOTHIC CLOCK RING (김연후 님 reference image,
+  // 2026-12-28 18:15): pure Canvas vectors, no shadowBlur, no image. 24
+  // markers joined by one thin ring line, in the v4 cool silver / ivory light:
+  //   · 12 / 3 / 6 / 9 o'clock — 4 LARGE concave four-cusp diamonds, long
+  //     sharp outer cusp (1.37 Rr out, 0.745 Rr in), radial oval eye
+  //   · the other 8 hours — 8 MEDIUM concave four-cusp diamonds, oval eye
+  //   · the half hours (15 deg offset, every 30 deg) — 12 SMALL solid
+  //     slim diamonds, no eye
+  // The reference's centre hour hand is deliberately left out — only the
+  // outer ring ornament is drawn. Clock angle a: 0 = 12 o'clock, clockwise.
+  function gothMarker(px, py, a, ro, ri, wt, ck, hru, hrt) {
+    // local axes: u = radial out, t = tangential; concave sides pull to the
+    // centre by ck, the eye is a radial oval (even-odd hole when filled)
+    var ux = Math.sin(a), uy = -Math.cos(a), tx = Math.cos(a), ty = Math.sin(a);
+    var ax = px + ux * ro, ay = py + uy * ro;
+    var bx = px + tx * wt, by = py + ty * wt;
+    var dx = px - ux * ri, dy = py - uy * ri;
+    var ex = px - tx * wt, ey = py - ty * wt;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo(px + (ux * ro + tx * wt) * ck, py + (uy * ro + ty * wt) * ck, bx, by);
+    ctx.quadraticCurveTo(px + (-ux * ri + tx * wt) * ck, py + (-uy * ri + ty * wt) * ck, dx, dy);
+    ctx.quadraticCurveTo(px + (-ux * ri - tx * wt) * ck, py + (-uy * ri - ty * wt) * ck, ex, ey);
+    ctx.quadraticCurveTo(px + (ux * ro - tx * wt) * ck, py + (uy * ro - ty * wt) * ck, ax, ay);
+    ctx.closePath();
+    if (hru > 0) {
+      var rot = a - Math.PI / 2;
+      ctx.moveTo(px + Math.cos(rot) * hru, py + Math.sin(rot) * hru);
+      ctx.ellipse(px, py, hru, hrt, rot, 0, Math.PI * 2);
+    }
+  }
+
+  function drawChronosGothicRing(Rr, k, rot) {
+    var lw = Math.max(1.6, Rr * 0.013);
+    // the thin ring line all 24 markers sit on (drawn first, behind them)
+    ctx.beginPath(); ctx.arc(0, 0, Rr, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(203,213,225,' + (0.52 * k).toFixed(3) + ')';
+    ctx.lineWidth = lw; ctx.stroke();
+    ctx.lineJoin = 'round';
+    for (var i = 0; i < 24; i++) {
+      var a = rot + i * Math.PI / 12;          // 15 deg apart
+      var px = Math.sin(a) * Rr, py = -Math.cos(a) * Rr;
+      if (i % 2) {
+        // half hour — small solid slim diamond, long axis radial
+        gothMarker(px, py, a, Rr * 0.105, Rr * 0.115, Rr * 0.046, 0.12, 0, 0);
+        ctx.strokeStyle = 'rgba(203,213,225,' + (0.20 * k).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(2.0, Rr * 0.030); ctx.stroke();
+        ctx.fillStyle = 'rgba(203,213,225,' + (0.88 * k).toFixed(3) + ')';
+        ctx.fill('evenodd');
+      } else if ((i / 2) % 3 === 0) {
+        // 12 / 3 / 6 / 9 — LARGE concave diamond with the radial oval eye
+        gothMarker(px, py, a, Rr * 0.37, Rr * 0.255, Rr * 0.19, 0.30, Rr * 0.070, Rr * 0.040);
+        ctx.strokeStyle = 'rgba(226,232,240,' + (0.22 * k).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(3.0, Rr * 0.040); ctx.stroke();
+        ctx.fillStyle = 'rgba(241,245,249,' + (0.94 * k).toFixed(3) + ')';
+        ctx.fill('evenodd');
+      } else {
+        // the other 8 hours — MEDIUM concave diamond with an oval eye
+        gothMarker(px, py, a, Rr * 0.150, Rr * 0.155, Rr * 0.095, 0.26, Rr * 0.058, Rr * 0.031);
+        ctx.strokeStyle = 'rgba(226,232,240,' + (0.20 * k).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(2.4, Rr * 0.030); ctx.stroke();
+        ctx.fillStyle = 'rgba(226,232,240,' + (0.90 * k).toFixed(3) + ')';
+        ctx.fill('evenodd');
+      }
+    }
+  }
+
+  // ⏳ TIME FREEZE — the arena-wide translucent cool-silver time field (UNDER
+  // bodies) with the v4 gothic clock ring (drawChronosGothicRing)
+  function drawTimeField() {
+    if (!S.st || !S.st.b) return;
+    for (var i = 0; i < nSide(); i++) {
+      var b = S.st.b[i];
+      if (!b || !b.ch || b.ch.ultKind !== 'timefreeze' || !(b.hp > 0)) continue;
+      if (!(b.ultOn && b.ultAct > 0)) continue;
+      var ch = b.ch, dur = ch.ultDur || 1.2;
+      var age = dur - b.ultAct;
+      var k = Math.min(1, age / 0.10) * Math.min(1, b.ultAct / 0.16);
+      if (k <= 0.01) continue;
+      var cx = AR.x + AR.s / 2, cy = AR.y + AR.s / 2, R = AR.s * 0.5;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+      var g = ctx.createRadialGradient(cx, cy, R * 0.08, cx, cy, R * 1.05);
+      g.addColorStop(0, 'rgba(226,232,240,' + (0.20 * k).toFixed(3) + ')');
+      g.addColorStop(0.55, 'rgba(148,163,184,' + (0.15 * k).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(51,65,85,' + (0.42 * k).toFixed(3) + ')');
+      ctx.fillStyle = g; ctx.fillRect(AR.x, AR.y, AR.s, AR.s);
+      ctx.translate(cx, cy);
+      // v4 — the gothic clock ring replaces the 60-tick dial: 24 silver
+      // markers on one thin ring line, slowly turning (the 15 deg start
+      // offset keeps the cast strap off a big diamond as the field opens)
+      drawChronosGothicRing(R * 0.72, k, 0.261799 + age * 0.22);
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = 'rgba(226,232,240,' + (0.85 * k).toFixed(3) + ')';
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(AR.x + 2, AR.y + 2, AR.s - 4, AR.s - 4);
+      ctx.restore();
+    }
+  }
+
+  // ⏳ TIME FREEZE — the top layer (over the bodies, with the other fx)
+  function drawChronosFx() {
+    if (!S.st || !S.st.b) return;
+    var c = null;
+    for (var i = 0; i < nSide(); i++) {
+      var b = S.st.b[i];
+      if (b && b.ch && b.ch.ultKind === 'timefreeze' && b.hp > 0 && b.ultOn && b.ultAct > 0) { c = b; break; }
+    }
+    if (!c) return;
+    var ch = c.ch, dur = ch.ultDur || 1.2;
+    var age = dur - c.ultAct;
+    var k = Math.min(1, age / 0.10) * Math.min(1, c.ultAct / 0.16);
+    // frost ring + frozen ticks on every hostile body running on 0.3x time
+    for (var j = 0; j < nSide(); j++) {
+      var f = S.st.b[j];
+      if (!f || !(f.hp > 0) || f === c) continue;
+      if (!(f.ts < 1)) continue;
+      var fx = wx(f.x), fy = wy(f.y), fr = f.r * unitPx;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(fx, fy, fr + 4.5, 0, Math.PI * 2);
+      ctx.setLineDash([5, 7]); ctx.lineDashOffset = -S.now * 26;
+      ctx.strokeStyle = 'rgba(226,232,240,' + (0.88 * k).toFixed(3) + ')';
+      ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.setLineDash([]);
+      for (var q = 0; q < 4; q++) {
+        var qa = S.now * 0.8 + q * Math.PI / 2;
+        var qx = fx + Math.cos(qa) * (fr + 8.5), qy = fy + Math.sin(qa) * (fr + 8.5);
+        ctx.beginPath(); ctx.moveTo(qx - 2.6, qy); ctx.lineTo(qx + 2.6, qy);
+        ctx.moveTo(qx, qy - 2.6); ctx.lineTo(qx, qy + 2.6);
+        ctx.strokeStyle = 'rgba(241,245,249,' + (0.78 * k).toFixed(3) + ')';
+        ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // the caster: bright silver-white ring and a fast spin arc (1.4x speed)
+    var cx = wx(c.x), cy = wy(c.y), cr = c.r * unitPx;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, cr + 6.5 + 1.5 * Math.sin(S.now * 24), 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(248,250,252,' + (0.92 * k).toFixed(3) + ')';
+    ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, cr + 11, -S.now * 9, -S.now * 9 + Math.PI * 1.15);
+    ctx.strokeStyle = 'rgba(203,213,225,' + (0.85 * k).toFixed(3) + ')';
+    ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.restore();
   }
 
   /* ===================================================== 🪐 SATURN — 18th FIGHTER
@@ -17166,6 +17824,8 @@
     var grid = document.getElementById('grid');
     grid.innerHTML = '';
     SEL.cells = {};
+    // ⏳ CHRONOS — the 19th cell adds a 4th grid row: switch the tile CSS on
+    if (CHARS.length > 18) document.body.classList.add('v19');
     for (var i = 0; i < CHARS.length; i++) {
       (function (ch) {
         var b = document.createElement('button');
@@ -17377,12 +18037,12 @@
     var pips = document.getElementById('sumPips');
     if (sum && lab && tt && dd) {
       if (S.mode === 'raid') {
-        var pyrSel = S.bossKind === 'pyramid';
-        sum.style.setProperty('--accent', pyrSel ? '#C9B26A' : '#7159A8');
+        var pyrSel = S.bossKind === 'pyramid', hmSel = S.bossKind === 'hollowmoon';
+        sum.style.setProperty('--accent', hmSel ? '#A5F3FC' : pyrSel ? '#C9B26A' : '#7159A8');
         lab.textContent = 'SELECTED MODE · 4 OF 4';
         tt.innerHTML = 'RAID <em>BOSS</em>';
-        dd.textContent = '3 fighters vs ' + (pyrSel ? 'PYRAMID' : 'SPIDER') +
-          ' · HP ' + ((pyrSel ? SIMCFG.pyramidCfg.hp : SIMCFG.bossCfg.hp) || 850);
+        dd.textContent = '3 fighters vs ' + (hmSel ? 'HOLLOW MOON' : pyrSel ? 'PYRAMID' : 'SPIDER') +
+          ' · HP ' + ((hmSel ? SIMCFG.hollowmoonCfg.hp : pyrSel ? SIMCFG.pyramidCfg.hp : SIMCFG.bossCfg.hp) || 850);
       } else if (S.mode === 'ffa') {
         sum.style.setProperty('--accent', '#b471f5');
         lab.textContent = 'SELECTED MODE · 3 OF 4';
@@ -17455,12 +18115,13 @@
     layoutT2 = setTimeout(layout, 260);
   }
 
-  // close every held/looping clip (bull, saturn hum, vampire charge/jet, rook slam, venom pool)
+  // close every held/looping clip (bull, saturn hum, vampire charge/jet, rook slam, chronos tick, venom pool)
   // without touching the audio context itself (v5 iOS unlock stays intact)
   function stopHeldSfx(fade) {
     for (var i = 0; i < nSide(); i++) {
       if (S.toroSnd[i]) { sfxStop(S.toroSnd[i], fade); S.toroSnd[i] = null; }
       if (S.rkSlamSnd[i]) { sfxStop(S.rkSlamSnd[i], fade); S.rkSlamSnd[i] = null; }
+      if (S.tfTickSnd[i]) { sfxStop(S.tfTickSnd[i], fade); S.tfTickSnd[i] = null; }
       if (S.satRingSnd[i]) { sfxStop(S.satRingSnd[i], fade); S.satRingSnd[i] = null; }
       if (S.satPullSnd[i]) { sfxStop(S.satPullSnd[i], fade); S.satPullSnd[i] = null; }
     }
@@ -17566,7 +18227,7 @@
     var sm = storeGet(KEY.mode);
     if (sm === '1v1' || sm === '2v2' || sm === 'ffa' || sm === 'raid') S.mode = sm;
     var bk0 = storeGet(KEY.boss);
-    if (bk0 === 'spider' || bk0 === 'pyramid') S.bossKind = bk0;
+    if (bk0 === 'spider' || bk0 === 'pyramid' || bk0 === 'hollowmoon') S.bossKind = bk0;
     try {
       var rd0 = JSON.parse(storeGet(KEY.raid) || 'null');
       if (rd0 && rd0.length === 3 && rd0.every(function (id) { return E.BYID[id]; })) S.raid = rd0;
@@ -17747,6 +18408,8 @@
     bossDmgMul: 1.0,
     // 🔺 PYRAMID tuning (sim.json pyramid.pyramidCfg; baked fallback)
     pyramidCfg: {"hp": 520, "hitCap": 6, "webVuln": 1, "eyeY": -6.0, "pupilOff": 1.1, "sweepFirst": 4, "sweepCd": 8, "sweepCd2": 7, "sweepTele": 0.7, "sweepDur": 2.4, "sweepDmg": 4.57, "sweepKnock": 0, "sweepHalfW": 0.75, "sweepTick": 0.07, "gazeFirst": 1.0, "gazeCd": 4.2, "gazeCd2": 3.6, "gazeTele": 0.55, "gazeDur": 0.35, "gazeDmg": 11.04, "gazeKnock": 0, "gazeHalfW": 0.55, "barFirst": 6, "barCd": 7, "barCd2": 6, "barTele": 0.45, "barN": 5, "barN2": 7, "barSpeed": 42, "barR": 1.6, "barLife": 3.5, "barBounce": 2, "barDmg": 7.89, "barKnock": 35, "ringFirst": 3, "ringCd": 8, "ringCd2": 6.5, "ringTele": 0.6, "ringR0": 8, "ringRMax": 48, "ringSpeed": 65, "ringBand": 2.4, "ringDmg": 9.46, "ringKnock": 85, "pillarFirst": 5.5, "pillarCd": 9, "pillarCd2": 7.5, "pillarTele": 0.8, "pillarLock": 0.28, "pillarR": 5.4, "pillarR2": 6.0, "pillarDur": 0.42, "pillarDmg": 12.62, "pillarKnock": 75, "phaseAt": 0.5, "phaseR": 15.7, "phaseDmg": 9.46, "phaseKnock": 85},
+    // 🌑 HOLLOW MOON v2 tuning (sim.json hollowmoon.hollowmoonCfg; baked fallback)
+    hollowmoonCfg: {"hp": 370, "hitCap": 6, "webVuln": 1, "biteDmg": 3.8, "biteMul2": 1, "homeY": 15.5, "driftAmp": 6.5, "driftSpd": 0.22, "tideFirst": 2.5, "tideCd": 9, "tideTele": 0.7, "tidePull": 1.9, "tideSpd": 105, "tideHold": 6, "tideFling": 170, "tideWallDmg": 6.31, "mortarFirst": 4.5, "mortarCd": 9.5, "mortarTele": 0.85, "mortarLock": 0.28, "mortarR": 6, "mortarDmg": 11.04, "mortarKnock": 70, "rockR": 3, "rockDur": 6, "rockDmg": 4.73, "debrisN": 5, "debrisHp": 16, "debrisRespawn": 4, "debrisBonus": 6, "debrisDmg": 9.46, "debrisKnock": 0, "phaseAt": 0.5, "phaseR": 200, "phaseDmg": 6.31, "phaseKnock": 95, "crackDur": 1.1, "coreR": 8.5, "gearFirst": 3, "gearCd": 7, "gearTeeth": 10, "gearDmg": 5, "gearKnock": 0, "pullFirst": 5, "pullCd": 12, "pullTele": 0.7, "pullDur": 1.6, "pullSpd": 120, "novaDmg": 10, "novaKnock": 215, "novaWallDmg": 6.31, "invAt": 0.2, "invTele": 0.8, "invDur": 2.4, "invWallDmg": 7.89},
     watermark: 'blackpepper'
   };
   function isMulti() { return S.mode === 'ffa' || S.mode === 'raid'; }
@@ -17756,7 +18419,7 @@
   // switches SPIDER <-> PYRAMID)
   function multiRoster() { return S.mode === 'raid' ? S.raid.concat([S.bossKind]) : S.fighters; }
   function toggleBossKind() {
-    S.bossKind = S.bossKind === 'pyramid' ? 'spider' : 'pyramid';
+    S.bossKind = S.bossKind === 'spider' ? 'pyramid' : S.bossKind === 'pyramid' ? 'hollowmoon' : 'spider';
     storeSet(KEY.boss, S.bossKind);
     refreshPal(); paintModeSel(); paintSelect(); unlockAudio();
   }
@@ -17767,7 +18430,7 @@
       for (i = 0; i < 3; i++) fs.push({ id: S.raid[i], team: 0, hp: 100 });
       fs.push({ id: S.bossKind, team: 1, boss: true });
       return { fighters: fs, seed: seed, dmgMul: SIMCFG.bossDmgMul,
-               bossCfg: S.bossKind === 'pyramid' ? SIMCFG.pyramidCfg : SIMCFG.bossCfg };
+               bossCfg: S.bossKind === 'pyramid' ? SIMCFG.pyramidCfg : S.bossKind === 'hollowmoon' ? SIMCFG.hollowmoonCfg : SIMCFG.bossCfg };
     }
     for (i = 0; i < S.n; i++) fs.push({ id: S.fighters[i], team: i, hp: SIMCFG.ffaHp });
     return { fighters: fs, seed: seed, dmgMul: SIMCFG.dmgMul[S.n] || 1 };
@@ -17782,6 +18445,7 @@
         if (j.boss && j.boss.bossCfg) SIMCFG.bossCfg = j.boss.bossCfg;
         if (j.boss && j.boss.dmgMul > 0) SIMCFG.bossDmgMul = j.boss.dmgMul;
         if (j.pyramid && j.pyramid.pyramidCfg) SIMCFG.pyramidCfg = j.pyramid.pyramidCfg;
+        if (j.hollowmoon && j.hollowmoon.hollowmoonCfg) SIMCFG.hollowmoonCfg = j.hollowmoon.hollowmoonCfg;
         paintModeSel(); paintSelect();
       }).catch(function () {});
     } catch (e) {}
@@ -17867,7 +18531,8 @@
       }
       nmEl.style.maxWidth = '';
       el.className = 'slot' + (id === 'spider' ? ' boss'
-        : id === 'pyramid' ? ' boss pyr' : (SEL.slot === i ? ' on' : ''));
+        : id === 'pyramid' ? ' boss pyr'
+        : id === 'hollowmoon' ? ' boss' : (SEL.slot === i ? ' on' : ''));
       el.style.setProperty('--main', palOf(id).main);
       el.style.setProperty('--txt', uiPalOf(id).bright);
     }
@@ -17881,7 +18546,9 @@
     var mm = document.getElementById('micro');
     if (mm) mm.innerHTML = S.mode === 'raid'
       ? '<b>TAP</b> P' + (SEL.slot + 1) + ' · PARTY HP 100 · ' +
-        (S.bossKind === 'pyramid'
+        (S.bossKind === 'hollowmoon'
+          ? 'HOLLOW MOON HP ' + (SIMCFG.hollowmoonCfg.hp || 370)
+          : S.bossKind === 'pyramid'
           ? 'PYRAMID HP ' + (SIMCFG.pyramidCfg.hp || 520)
           : 'SPIDER HP ' + (SIMCFG.bossCfg.hp || 850)) +
         ' · <b>TAP BOSS</b> TO SWITCH'
@@ -17919,7 +18586,7 @@
     var w = (AR.s - gap * (cols - 1)) / cols;      // 298 (4P) / 198.67 (6P)
     for (var i = 0; i < n; i++) {
       var b = S.st.b[i], ch = b.ch;
-      if (ch.id === 'spider' || ch.id === 'pyramid') continue;   // no bottom boss card (top HP bar only)
+      if (ch.id === 'spider' || ch.id === 'pyramid' || ch.id === 'hollowmoon') continue;   // no bottom boss card (top HP bar only)
       var col = i % cols, row = Math.floor(i / cols);
       var x = AR.x + col * (w + gap);
       if (S.st.boss && i === 2) x = AR.x + (AR.s - w) / 2;   // centre 3rd party card
@@ -18586,6 +19253,347 @@
       ctx.fillStyle = 'rgba(255,251,235,' + (0.65 * pfrac).toFixed(3) + ')'; ctx.fill();
     }
   }
+  /* ---- 🌑 RAID (HOLLOW MOON BOSS) drawing — same matte/ink grammar -------
+     Phase 1: cratered grey sphere (matte body + crater discs + ink rim).
+     Transition: glowing cracks split the shell open (no fragments left
+     behind, settok #136). Phase 2: titanium armor disc + machine core (concentric
+     rings, spokes, pulsing cyan heart) inside a rotating gear-tooth ring
+     whose gaps are the only full-damage angles (engine approximation). */
+  function hmCrater(x, y, r) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(43,48,60,.55)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 0.15, Math.PI * 1.05);
+    ctx.strokeStyle = 'rgba(232,238,248,.75)'; ctx.lineWidth = Math.max(1.6, r * 0.16); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(43,48,60,.35)'; ctx.fill();
+  }
+  function hmCracks(x, y, r, glow) {
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var i = 0; i < 7; i++) {
+      var a = i * Math.PI * 2 / 7 + 0.4;
+      var px = x, py = y;
+      ctx.beginPath(); ctx.moveTo(px, py);
+      for (var seg = 1; seg <= 4; seg++) {
+        var rr = r * seg / 4;
+        var aa = a + (awHash(i * 13 + seg * 7) - 0.5) * 0.55;
+        px = x + Math.cos(aa) * rr; py = y + Math.sin(aa) * rr;
+        ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = glow ? 'rgba(34,211,238,.95)' : 'rgba(20,24,34,.8)';
+      ctx.lineWidth = glow ? 3.2 : 2.2; ctx.stroke();
+      if (glow) {
+        ctx.strokeStyle = 'rgba(236,254,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function drawHollowMoonBody(x, y, r, b, side, pal) {
+    var st = S.st, B = st.boss;
+    var phase2 = B && B.phase >= 2;
+    var cracking = B && B.crackT > 0;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    ctx.lineJoin = 'round';
+    // floor shadow (it floats: soft ellipse under the sphere)
+    ctx.beginPath();
+    ctx.ellipse(x, y + r * 1.12, r * 0.82, r * 0.20, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(4,7,14,.42)'; ctx.fill();
+    if (!phase2 || cracking) {
+      var mr = cracking ? r * 1.32 : r;   // shell still moon-sized while splitting
+      matteBody(x, y, mr, pal);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, mr, 0, Math.PI * 2); ctx.clip();
+      var craters = [[-0.42,-0.30,0.20],[0.30,-0.48,0.15],[0.52,0.18,0.24],
+                     [-0.18,0.42,0.17],[0.08,0.05,0.11],[-0.62,0.28,0.12],[0.62,-0.22,0.10]];
+      for (var i = 0; i < craters.length; i++)
+        hmCrater(x + craters[i][0] * mr, y + craters[i][1] * mr, craters[i][2] * mr);
+      ctx.restore();
+      blackRim(x, y, mr);
+      var hpFrac = b.hp / (b.maxHp || 1);
+      if (cracking || hpFrac < 0.68) hmCracks(x, y, mr * 0.96, cracking);
+      if (cracking) {
+        // the core heart already burning through the split
+        var pulse = 0.30 + 0.08 * Math.sin(S.now * 14);
+        ctx.beginPath(); ctx.arc(x, y, mr * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(34,211,238,.9)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, mr * pulse * 0.55, 0, Math.PI * 2);
+        ctx.fillStyle = '#ECFEFF'; ctx.fill();
+      }
+    }
+    if (phase2 && !cracking) {
+      // gear-tooth ring (teeth = shield, gaps = full damage)
+      var gearR = r + 2.6 * unitPx;
+      var teeth = B.cfg.gearTeeth || 10, pitch = Math.PI * 2 / teeth;
+      for (var ti = 0; ti < teeth; ti++) {
+        var a0 = B.gearAng + ti * pitch, a1 = a0 + pitch * 0.55;
+        var rIn = gearR - 1.5 * unitPx, rOut = gearR + 1.7 * unitPx;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a0) * rIn, y + Math.sin(a0) * rIn);
+        ctx.lineTo(x + Math.cos(a0 + pitch * 0.08) * rOut, y + Math.sin(a0 + pitch * 0.08) * rOut);
+        ctx.lineTo(x + Math.cos(a1 - pitch * 0.08) * rOut, y + Math.sin(a1 - pitch * 0.08) * rOut);
+        ctx.lineTo(x + Math.cos(a1) * rIn, y + Math.sin(a1) * rIn);
+        ctx.closePath();
+        ctx.fillStyle = '#4B5568'; ctx.fill();
+        ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a0 + pitch * 0.10) * (rOut - 3), y + Math.sin(a0 + pitch * 0.10) * (rOut - 3));
+        ctx.lineTo(x + Math.cos(a1 - pitch * 0.10) * (rOut - 3), y + Math.sin(a1 - pitch * 0.10) * (rOut - 3));
+        ctx.strokeStyle = 'rgba(215,222,235,.65)'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(x, y, gearR - 1.5 * unitPx, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(75,85,104,.9)'; ctx.lineWidth = 3; ctx.stroke();
+      // titanium armor disc
+      matteBody(x, y, r, { main: '#5B6577', bright: '#9AA7BC', dark: '#232833', rgb: '91,101,119' });
+      // armor plate seams
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+      for (var pi = 0; pi < 6; pi++) {
+        var pa = pi * Math.PI / 3 + 0.35;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(pa) * r * 0.45, y + Math.sin(pa) * r * 0.45);
+        ctx.lineTo(x + Math.cos(pa) * r, y + Math.sin(pa) * r);
+        ctx.strokeStyle = 'rgba(16,20,28,.65)'; ctx.lineWidth = 2.4; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(x, y, r * 0.78, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(16,20,28,.55)'; ctx.lineWidth = 2.4; ctx.stroke();
+      // rivets
+      for (var ri = 0; ri < 12; ri++) {
+        var ra = ri * Math.PI / 6;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(ra) * r * 0.88, y + Math.sin(ra) * r * 0.88, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#C8D2E2'; ctx.fill();
+      }
+      ctx.restore();
+      blackRim(x, y, r);
+      // machine core: rings + spokes + pulsing heart (red in inversion)
+      var inv = B.invT > 0 || (B.cast && B.cast.kind === 'inversion');
+      var heart = inv ? '#E11D48' : '#22D3EE';
+      ctx.beginPath(); ctx.arc(x, y, r * 0.52, 0, Math.PI * 2);
+      ctx.fillStyle = '#141A24'; ctx.fill();
+      ctx.strokeStyle = heart; ctx.lineWidth = 3; ctx.stroke();
+      for (var si2 = 0; si2 < 6; si2++) {
+        var sa2 = si2 * Math.PI / 3 + S.now * (inv ? -1.6 : 0.7);
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(sa2) * r * 0.20, y + Math.sin(sa2) * r * 0.20);
+        ctx.lineTo(x + Math.cos(sa2) * r * 0.50, y + Math.sin(sa2) * r * 0.50);
+        ctx.strokeStyle = 'rgba(165,243,252,.8)'; ctx.lineWidth = 3; ctx.stroke();
+      }
+      var hp2 = r * (0.30 + 0.035 * Math.sin(S.now * 6));
+      ctx.beginPath(); ctx.arc(x, y, hp2, 0, Math.PI * 2);
+      ctx.fillStyle = heart; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, hp2 * 0.52, 0, Math.PI * 2);
+      ctx.fillStyle = '#ECFEFF'; ctx.fill();
+    }
+    ctx.restore();
+  }
+  function hmRockDraw(x, y, r, seed) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    for (var i = 0; i < 7; i++) {
+      var a = i * Math.PI * 2 / 7 + seed;
+      var rr = r * (0.78 + awHash(seed * 10 + i) * 0.34);
+      if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#7C8698'; ctx.fill();
+    ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 2.2; ctx.stroke();
+    hmCrater(-r * 0.2, -r * 0.15, r * 0.34);
+    ctx.restore();
+  }
+  // 🌑 CRATER MORTAR landing dust (settok #136): tan/grey puffs billow
+  // outward and settle, leaving a fading crater stain. Page-side only.
+  function hmDustBurst(x, y) {
+    for (var i = 0; i < 26; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var v = 2.2 + Math.random() * 6.5;
+      S.hmDust.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.62 - 1.6,
+                      t0: S.now, life: 0.65 + Math.random() * 0.55,
+                      r: 1.1 + Math.random() * 1.9,
+                      col: i % 3 ? '196,178,150' : '150,158,172' });
+    }
+    S.hmDust.push({ x: x, y: y, vx: 0, vy: 0, t0: S.now, life: 2.6, r: 5.6,
+                    col: '90,84,74', stain: 1 });
+    if (S.hmDust.length > 220) S.hmDust.splice(0, S.hmDust.length - 220);
+  }
+  function drawHmDust() {
+    for (var i = S.hmDust.length - 1; i >= 0; i--) {
+      var d = S.hmDust[i], age = S.now - d.t0;
+      if (age >= d.life) { S.hmDust.splice(i, 1); continue; }
+      var p = age / d.life;
+      if (d.stain) {
+        ctx.beginPath();
+        ctx.ellipse(wx(d.x), wy(d.y), d.r * unitPx, d.r * unitPx * 0.42, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(' + d.col + ',' + (0.34 * (1 - p)).toFixed(3) + ')';
+        ctx.fill();
+        continue;
+      }
+      var drag = 1 - Math.exp(-age * 3.2);
+      var px = d.x + d.vx * drag / 3.2, py = d.y + d.vy * drag / 3.2 + age * age * 2.4;
+      var rr = d.r * (0.55 + p * 1.5) * unitPx;
+      ctx.beginPath(); ctx.arc(wx(px), wy(py), rr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(' + d.col + ',' + (0.42 * (1 - p) * Math.min(1, age * 9)).toFixed(3) + ')';
+      ctx.fill();
+    }
+  }
+  // 🌑 tide/nova burst: twin expanding shock rings + radial streaks
+  function drawHmBursts() {
+    for (var i = S.hmBursts.length - 1; i >= 0; i--) {
+      var b = S.hmBursts[i], age = S.now - b.t0, life = b.big === 2 ? 1.15 : b.big ? 0.72 : 0.58;
+      if (age >= life) { S.hmBursts.splice(i, 1); continue; }
+      var p = age / life, ease = 1 - Math.pow(1 - p, 3);
+      var cx = wx(b.x), cy = wy(b.y), R = (b.big === 2 ? 110 : b.big ? 46 : 34) * unitPx;
+      for (var k = 0; k < 2; k++) {
+        var rp = Math.max(0, Math.min(1, ease - k * 0.16));
+        if (rp <= 0) continue;
+        ctx.beginPath(); ctx.arc(cx, cy, R * rp, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(' + b.col + ',' + ((1 - p) * (k ? 0.45 : 0.9)).toFixed(3) + ')';
+        ctx.lineWidth = (k ? 3 : 6) * (1 - p) + 1; ctx.stroke();
+      }
+      ctx.lineCap = 'round';
+      for (var j = 0; j < 18; j++) {
+        var a = j * Math.PI / 9 + (b.big ? 0.17 : 0);
+        var r0 = R * ease * 0.82, r1 = R * ease;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+        ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        ctx.strokeStyle = 'rgba(236,254,255,' + ((1 - p) * 0.85).toFixed(3) + ')';
+        ctx.lineWidth = 3.2 * (1 - p) + 0.8; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(cx, cy, R * 0.30 * (1 - p), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(236,254,255,' + ((1 - p) * 0.8).toFixed(3) + ')'; ctx.fill();
+    }
+  }
+  function drawHmFloor(st, B) {
+    var boss = st.b[B.side], i;
+    var cast = B.cast;
+    drawHmDust();
+    // rolling / arcing mortar rocks: shadow + body on the floor layer
+    for (i = 0; i < B.rocks.length; i++) {
+      var rk = B.rocks[i];
+      if (rk.mode === 'arc') {
+        var tx = wx(rk.tx), ty = wy(rk.ty);
+        ctx.beginPath(); ctx.ellipse(tx, ty, rk.r * unitPx * 0.9, rk.r * unitPx * 0.36, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(4,7,14,.5)'; ctx.fill();
+      } else {
+        var rx = wx(rk.x), ry = wy(rk.y), rr = rk.r * unitPx;
+        ctx.beginPath(); ctx.ellipse(rx, ry + rr * 0.72, rr * 0.9, rr * 0.3, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(4,7,14,.45)'; ctx.fill();
+        hmRockDraw(rx, ry, rr, i * 1.7 + 0.6);
+      }
+    }
+    if (B.invT > 0) {
+      ctx.fillStyle = 'rgba(34,211,238,.07)';
+      ctx.fillRect(AR.x, AR.y, AR.s, AR.s);
+      ctx.strokeStyle = 'rgba(165,243,252,.75)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (i = 0; i < 7; i++) {
+        var cx = AR.x + AR.s * (0.12 + i * 0.127);
+        var cy = AR.y + AR.s - ((S.now * 260 + i * 97) % AR.s);
+        ctx.beginPath();
+        ctx.moveTo(cx - 13, cy + 10); ctx.lineTo(cx, cy - 8); ctx.lineTo(cx + 13, cy + 10);
+        ctx.stroke();
+      }
+    }
+    if (!cast) return;
+    var prog = 1 - Math.max(0, cast.t) / (cast.dur || 1);
+    var bx = wx(boss.x), by = wy(boss.y);
+    if (cast.kind === 'mortar') {
+      var locked = cast.t <= B.cfg.mortarLock;
+      for (i = 0; i < cast.marks.length; i++) {
+        var mkx = wx(cast.marks[i].x), mky = wy(cast.marks[i].y);
+        var mr = B.cfg.mortarR * unitPx;
+        ctx.beginPath(); ctx.arc(mkx, mky, mr, 0, Math.PI * 2);
+        ctx.fillStyle = locked ? 'rgba(225,29,72,.20)' : 'rgba(165,243,252,.13)'; ctx.fill();
+        ctx.setLineDash([10, 8]);
+        ctx.strokeStyle = locked ? 'rgba(225,29,72,.95)' : 'rgba(165,243,252,.9)';
+        ctx.lineWidth = locked ? 3.2 : 2.4; ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(mkx, mky, mr * Math.max(0, cast.t) / (cast.dur || 1), 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.stroke();
+      }
+    } else if (cast.kind === 'tide' || cast.kind === 'pull') {
+      var active = cast.stage === 1;
+      var holdR = (boss.r + (cast.kind === 'pull' ? 5.5 : 11)) * unitPx;
+      // SATURN SINGULARITY-grade vortex: converging rings + inward
+      // streaks spiralling into the moon while the drag is active
+      if (active) {
+        for (var vr = 0; vr < 3; vr++) {
+          var vp = ((S.now * 0.85 + vr / 3) % 1);
+          var vrad = holdR + (1 - vp) * 30 * unitPx;
+          ctx.beginPath(); ctx.arc(bx, by, vrad, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(165,243,252,' + (0.12 + vp * 0.55).toFixed(3) + ')';
+          ctx.lineWidth = 2 + vp * 3.4; ctx.stroke();
+        }
+        ctx.lineCap = 'round';
+        for (var vs = 0; vs < 36; vs++) {
+          var sp = ((S.now * 1.15 + awHash(vs * 7 + 3)) % 1);
+          var sr2 = holdR + (1 - sp) * 34 * unitPx;
+          var sa3 = awHash(vs * 13 + 5) * Math.PI * 2 + S.now * 2.6 + sp * 1.9;
+          var sx2 = bx + Math.cos(sa3) * sr2, sy2 = by + Math.sin(sa3) * sr2;
+          var tx3 = -Math.sin(sa3) * 0.55 - Math.cos(sa3);
+          var ty3 = Math.cos(sa3) * 0.55 - Math.sin(sa3);
+          var sl = (10 + sp * 26);
+          ctx.beginPath(); ctx.moveTo(sx2, sy2);
+          ctx.lineTo(sx2 + tx3 * sl, sy2 + ty3 * sl);
+          ctx.strokeStyle = 'rgba(207,250,254,' + (0.18 + sp * 0.62).toFixed(3) + ')';
+          ctx.lineWidth = 1.6 + sp * 2.2; ctx.stroke();
+        }
+        // accretion glow tightening on the moon as the burst nears
+        var glowR = boss.r * unitPx * (1.55 - prog * 0.45);
+        var grad2 = ctx.createRadialGradient(bx, by, boss.r * unitPx * 0.4, bx, by, glowR);
+        grad2.addColorStop(0, 'rgba(165,243,252,' + (0.20 + prog * 0.30).toFixed(3) + ')');
+        grad2.addColorStop(1, 'rgba(165,243,252,0)');
+        ctx.beginPath(); ctx.arc(bx, by, glowR, 0, Math.PI * 2);
+        ctx.fillStyle = grad2; ctx.fill();
+      }
+      ctx.setLineDash(active ? [] : [12, 9]);
+      ctx.beginPath(); ctx.arc(bx, by, holdR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(165,243,252,' + (active ? 0.9 : 0.45 + 0.35 * Math.sin(S.now * 18)).toFixed(3) + ')';
+      ctx.lineWidth = active ? 3.6 : 2.6; ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(165,243,252,.9)'; ctx.fillStyle = 'rgba(165,243,252,.9)';
+      ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (i = 0; i < 8; i++) {
+        var aa = i * Math.PI / 4 + (active ? S.now * 3.2 : 0);
+        var ax = bx + Math.cos(aa) * holdR * 1.22, ay = by + Math.sin(aa) * holdR * 1.22;
+        var dirA = aa + Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ax + Math.cos(dirA) * 22, ay + Math.sin(dirA) * 22);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ax + Math.cos(dirA) * 25, ay + Math.sin(dirA) * 25, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (cast.kind === 'inversion') {
+      ctx.strokeStyle = 'rgba(225,29,72,' + (0.5 + 0.4 * Math.sin(S.now * 20)).toFixed(3) + ')';
+      ctx.lineWidth = 4; ctx.setLineDash([16, 10]);
+      ctx.strokeRect(AR.x + 6, AR.y + 6, AR.s - 12, AR.s - 12);
+      ctx.setLineDash([]);
+    }
+  }
+  function drawHmFx(st, B) {
+    var boss = st.b[B.side], i;
+    // debris orbit rocks (orbit only; respawn pops back in)
+    for (i = 0; i < B.debris.length; i++) {
+      var db = B.debris[i];
+      if (db.state === 'gone') continue;
+      var pop = db.spawnT > 0 ? 1 - db.spawnT / 0.45 : 1;
+      if (pop < 1) {
+        ctx.beginPath(); ctx.arc(wx(db.x), wy(db.y), db.r * unitPx * (1.7 - pop * 0.7), 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(165,243,252,' + (0.75 * (1 - pop)).toFixed(3) + ')';
+        ctx.lineWidth = 2.4; ctx.stroke();
+      }
+      hmRockDraw(wx(db.x), wy(db.y), db.r * unitPx * (0.35 + 0.65 * pop), i * 2.3 + 1.1);
+    }
+    drawHmBursts();
+    // arcing mortar rocks (lifted by z, with a short trail)
+    for (i = 0; i < B.rocks.length; i++) {
+      var rk = B.rocks[i];
+      if (rk.mode !== 'arc' || rk.at < 0) continue;
+      hmRockDraw(wx(rk.x), wy(rk.y) - (rk.z || 0) * unitPx, rk.r * unitPx * 1.05, i * 1.3 + 2.2);
+    }
+  }
   function drawBossFloor() {           // pools + telegraphs, under the bodies
     var st = S.st;
     if (!st || !st.boss) return;
@@ -18593,6 +19601,7 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
     if (B.kind === 'pyramid') { drawPyrFloor(st, B); ctx.restore(); return; }
+    if (B.kind === 'hollowmoon') { drawHmFloor(st, B); ctx.restore(); return; }
     for (i = 0; i < B.pools.length; i++) {
       var pool = B.pools[i], px = wx(pool.x), py = wy(pool.y), pr = pool.r * unitPx;
       var fade = Math.min(1, pool.t / 1.2);
@@ -18665,6 +19674,7 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
     if (B.kind === 'pyramid') { drawPyrFx(st, B); ctx.restore(); return; }
+    if (B.kind === 'hollowmoon') { drawHmFx(st, B); ctx.restore(); return; }
     if (B.hidden && B.cast && B.cast.kind === 'tele' && B.cast.stage === 0) {
       ctx.beginPath(); ctx.moveTo(wx(boss.x), AR.y); ctx.lineTo(wx(boss.x), wy(boss.y));
       ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.6; ctx.stroke();
@@ -18735,7 +19745,7 @@
     ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillRect(bx, by, bw * ghost, bh);
     ctx.fillStyle = B.phase >= 2 ? '#E11D48'
-      : (boss.ch.id === 'pyramid' ? '#C9B26A' : '#7159A8');
+      : (boss.ch.id === 'hollowmoon' ? '#B8C2D4' : boss.ch.id === 'pyramid' ? '#C9B26A' : '#7159A8');
     ctx.fillRect(bx, by, bw * frac, bh);
     ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx, by, bw * frac, 3);
     ctx.strokeStyle = 'rgba(7,11,20,.92)'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
@@ -18801,7 +19811,7 @@
     var mode = (qs && qs.get('mode')) || PAGE_MODE;
     if (mode && mode !== S.mode) { S.mode = mode; }
     var bossQ = qs && qs.get('boss');
-    if (bossQ === 'spider' || bossQ === 'pyramid') S.bossKind = bossQ;
+    if (bossQ === 'spider' || bossQ === 'pyramid' || bossQ === 'hollowmoon') S.bossKind = bossQ;
     if (S.mode === 'ffa' || S.mode === 'raid') {
       document.body.classList.toggle('vm', true);
       buildMultiSelect();

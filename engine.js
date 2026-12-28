@@ -285,7 +285,16 @@
     // ULT — SPINNING SLASH: the body becomes a twin-blade vortex (spin x3.4)
     // and dashes at the opponent, biting on its own fast ultimate cooldown for
     // the whole cast instead of one decisive blow.
-    { id: 'dagger', en: 'DAGGERS', ko: '쌍단검', icon: '🗡️', r: 4.5, speed: 58, pw: 1.5030,
+    //
+    // 2026-12-28 BALANCE PATCH (19-character full league on the CHRONOS v5 engine,
+    // see work/balance-19-chronos-v5/REPORT.md):
+    // pw 1.5030 -> 1.4750 — a -1.9 % cut of every DAGGER blow (the regular
+    // twin daggers, SPINNING SLASH and the hit ramp all ride pw). On v5
+    // DAGGERS read 53.82 % (block 2026122801) / 54.88 % (block 2026122901),
+    // pooled 54.35 % — the block-2 ceiling-touching character; 1.4750 brings
+    // it to ~52.8 %. blades 2, omega 10.5, len 6.2, dmg 2.20, cd 0.11,
+    // growCd/growDmg/growSpin and the whole SPINNING SLASH kit are untouched.
+    { id: 'dagger', en: 'DAGGERS', ko: '쌍단검', icon: '🗡️', r: 4.5, speed: 58, pw: 1.4750,
       blades: 2, omega: 10.5, len: 6.2, dmg: 2.20, cd: 0.11, knock: 3.2,
       // 2026-12-13 SPIN-GROWTH pass (the user's ask, "때릴수록 ... 칼 회전 속도
       // 자체도 같이 빨라지게"), kept in the 2026-12-14 moon build: growSpin /
@@ -484,7 +493,16 @@
     // thorn takes 0 and the attacker takes the blow's FULL value back. The
     // barrier breaks on that first blow, so a barrier is worth exactly one
     // answer, and a thorn that nobody touches keeps it until the clock runs out.
-    { id: 'thorn', en: 'THORN', ko: '가시', icon: '🦔', r: 4.3, speed: 61, pw: 0.8285,
+    //
+    // 2026-12-28 BALANCE PATCH (19-character full league on the CHRONOS v5 engine,
+    // see work/balance-19-chronos-v5/REPORT.md):
+    // pw 0.8285 -> 0.8380 — a +1.1 % step on THORN's own power multiplier (the
+    // contact bump and the reflected share alike). On v5 THORN sat on the 45 %
+    // floor: 46.32 % (block 2026122801) / 45.21 % (2026122901), pooled 45.76 %,
+    // the lowest block-2 reader after the GAMBLER breach; 0.8380 lifts it to
+    // ~48.4 %. dmg 6.00, contactCd 0.30, reflect 0.20, reflectGrow 0.006,
+    // spikeCount 8 and the whole SPIKE BARRIER kit are untouched.
+    { id: 'thorn', en: 'THORN', ko: '가시', icon: '🦔', r: 4.3, speed: 61, pw: 0.8380,
       dmg: 6.00, contactCd: 0.30,
       reflect: 0.20, reflectGrow: 0.006, spikeCount: 8,
       ultName: 'SPIKE BARRIER', ultKind: 'aura', ultR: 10.7,
@@ -652,7 +670,15 @@
     // 49.8 %, pooled 50.0 %, every character 46.8-53.0 %. Timeouts 0 % in
     // every pairing but the thorn mirror (57.5 % of those, which is the shipped
     // build's own long mirror — 54-59 % before this patch — and unchanged).
-    { id: 'vampire', en: 'VAMPIRE', ko: '흡혈', icon: '🧛', r: 4.6, speed: 59, pw: 0.9900,
+    //
+    // 2026-12-28 BALANCE PATCH (19-character full league on the CHRONOS v5 engine,
+    // see work/balance-19-chronos-v5/REPORT.md):
+    // pw 0.9900 -> 0.9800 — a -1.0 % cut of every VAMPIRE blow (the scythe swing
+    // and PIERCING BLOOD alike). On v5 VAMPIRE read 54.05 % (block 2026122801)
+    // / 53.29 % (block 2026122901), pooled 53.67 % — the second ceiling-side
+    // character; 0.9800 brings it to ~52.7 %. cd 2.15, dmg 6.20, lifesteal 0.42,
+    // bloodMax 1.65, frail 0.98 and the whole PIERCING BLOOD kit are untouched.
+    { id: 'vampire', en: 'VAMPIRE', ko: '흡혈', icon: '🧛', r: 4.6, speed: 59, pw: 0.9800,
       omega: 0, len: 12.0, dmg: 6.20, cd: 2.15, knock: 7,
       swingWind: 0.13, swingDur: 0.20, swingArc: 3.80, swingReach: 1.20,
       swingRest: 1.25,
@@ -1262,7 +1288,17 @@
     // 1.50 s active window, chipDmg 1.60, diceDmg 1x..8x) were kept from the
     // v1 walk; every rule above is the same for both seats and never reads
     // the opponent's identity.
-    { id: 'gambler', en: 'GAMBLER', ko: '겜블러', icon: '🎲', r: 4.6, speed: 56, pw: 0.6150,
+    //
+    // 2026-12-28 BALANCE PATCH (19-character full league on the CHRONOS v5 engine,
+    // see work/balance-19-chronos-v5/REPORT.md):
+    // pw 0.6150 -> 0.6450 — a +4.9 % step on GAMBLER's own power multiplier
+    // (every armed chip hit rides it: chipDmg x diceDmg[face] x globalDmg x pw).
+    // On v5 GAMBLER was the ONLY out-of-range character: 47.27 % (block
+    // 2026122801) / 42.82 % (2026122901), pooled 45.05 % — below the floor on
+    // block 2. 0.6450 lifts it to ~49.9 %. omega 4.6, chipCd 0.42, chipSpeed 64,
+    // chipR 1.45, chipMax 15, chipGain 0.10, chipTurn 6.5, chipDmg 1.60,
+    // diceDmg 1x..8x and the whole DICE ROLL kit are untouched.
+    { id: 'gambler', en: 'GAMBLER', ko: '겜블러', icon: '🎲', r: 4.6, speed: 56, pw: 0.6450,
       omega: 4.6,
       chipCd: 0.42, chipSpeed: 64, chipR: 1.45, chipMax: 15, chipGain: 0.10,
       chipTurn: 6.5, chipDmg: 1.60,
@@ -1445,8 +1481,15 @@
     // untouched. Pooled 44.09 -> 46.54 % (block 2026122501, with the other three
     // patches) and 46.64 % on the fresh block 2026122601 (see
     // work/balance-17-patch/REPORT.md).
+    //
+    // 2026-12-28 BALANCE PATCH (19-character full league on the CHRONOS v5 engine,
+    // see work/balance-19-chronos-v5/REPORT.md):
+    // dashDmg 14.35 -> 14.52 — on v5 ROOK read 46.94 % (block 2026122801) /
+    // 45.00 % (block 2026122901), pooled 45.97 % (exact floor touch on block 2);
+    // 14.52 brings it to ~48.4 %. dashCd 1.60, dashKnock 16, dashV0/Vmax/Pow,
+    // growDmg 0.015, pw 0.9500 and CROSS SLAM are untouched.
     { id: 'rook', en: 'ROOK', ko: '체스 룩', icon: '♜', r: 4.6, speed: 56, pw: 0.9500,
-      dashCd: 1.60, dashDmg: 14.35, dashKnock: 16, dashAlign: 0.5,
+      dashCd: 1.60, dashDmg: 14.52, dashKnock: 16, dashAlign: 0.5,
       dashV0: 1.20, dashVmax: 4.5, dashPow: 2.0, dashWind: 0, dashRecover: 0.18,
       growLen: 0, growDmg: 0.015,
       ultName: 'CROSS SLAM', ultKind: 'crossslam',
@@ -1535,6 +1578,49 @@
       ultName: 'SINGULARITY', ultKind: 'gravity',
       ultDur: 1.45, ultWind: 0.30, ultDmg: 5.2, ultKnock: 240, ultLinger: 0.35,
       pullSpd: 120, pullHold: 0.25, pullR: 30, burstR: 20, burstHold: 0.50 },
+
+    // ⏳ CHRONOS — CLOCKHAND SLASH / TIME FREEZE (19th fighter; 2026-12-28
+    // sample build v3, work/chronos-sample/). No single weapon and no `omega`:
+    // the page draws a deep-indigo / gold-gear sphere and the engine turns
+    // TWO pocket-watch clock hands of its own (chronosTick) — a short HOUR
+    // hand with a 3-loop clover filigree and a long MINUTE hand with a base
+    // scroll loop chain, both thin dark steel with a bright silver edge —
+    // each with its own angle, spin, reach, blow, knock and cooldown clock.
+    //
+    // CLOCKHAND SLASH — the hands run at the REAL 12:1 clock ratio:
+    // `hrOmega` 0.80 rad/s (a 7.85 s turn) and `mnOmega` = hrOmega x 12 =
+    // 9.60 rad/s (a 0.65 s turn). The minute hand is the weak chip prick
+    // (mnDmg 0.80 per touch); the hour hand is the heavy blow (hrDmg 9.80),
+    // so a full minute turn only nicks while one slow hour pass lands hard.
+    // Each hand is a filigree silhouette built by chronosHandParts() — the
+    // very parts the page paints (thin steel bars + round wire loops):
+    // HOUR reaches r + hrLen + hrTip = 4.8 + 7.2 + 2.7 = 14.7 u (clover
+    // half-width hrTipW 2.10, needle half-width hrW1 0.42), MINUTE reaches
+    // r + mnLen + mnTip = 4.8 + 13.5 + 2.3 = 20.6 u (base scroll half-width
+    // mnW0 1.45, fishtail barb half-width mnTipW 1.15). Bites
+    // independently: one blow per hand per cooldown — hrCd 1.10 s (longer
+    // than a slow hour pass, so it bites once per pass), mnCd 0.30 s. Every
+    // landed hand feeds the ultimate gauge by `hitUlt` 0.010 on top of the
+    // usual damage share (hurt() already banks d x ultGain).
+    //
+    // TIME FREEZE (`ultKind 'timefreeze'`, instant, 2.00 s = 120 frames): the
+    // arena-wide translucent blue time field of chronosScales() — every
+    // living hostile body (1v1, 2v2, FFA, the RAID boss included) and every
+    // hostile projectile / swarm cell / cast / cooldown / status clock runs
+    // on 0.30x its own local time, while CHRONOS runs on 1.40x and hammers
+    // both hands at that speed. The cast holds the clock itself; no wind-up,
+    // no damage.
+    //
+    // BALANCE — `pw` 1.6600 (work/chronos-sample/REPORT.md carries the v3 walk;
+    // two independent seed pools read ... in 48-52 %). The card's numbers are
+    // hrDmg/mnDmg x globalDmg x pw = 10.1 / 0.8 HP at the shipped table.
+    { id: 'chronos', en: 'CHRONOS', ko: '크로노스', icon: '⏳', r: 4.8, speed: 55, pw: 1.6600,
+      growLen: 0, growDmg: 0,
+      hrLen: 7.2, hrW0: 0.50, hrW1: 0.42, hrTip: 2.7, hrTipW: 2.10, hrDmg: 9.80, hrCd: 1.10, hrKnock: 30, hrOmega: 0.80,
+      mnLen: 13.5, mnW0: 1.45, mnW1: 0.38, mnTip: 2.3, mnTipW: 1.15, mnDmg: 0.80, mnCd: 0.30, mnKnock: 8, mnOmega: 9.60,
+      hitUlt: 0.010,
+      ultName: 'TIME FREEZE', ultKind: 'timefreeze',
+      ultDur: 2.00, ultWind: 0, ultSlow: 0.30, ultFast: 1.40 },
   ];
 
   var BYID = {};
@@ -1775,6 +1861,17 @@
       satRingT: 0, satRingHot: 0, satRingOn: false, satRingN: 0,
       satUltSpd: (ch && ch.ultSpdBase) || 1, satPull: 0,
       satGrav: (ch && ch.gravBase) || 0, satGravOn: false, satBurst: 0,
+      // ⏳ CHRONOS — the two CLOCK HANDS (see chronosTick): hrA/mnA their own
+      // angles, hrVel/mnVel their own spins, hrLast/mnLast their own hit
+      // stamps on the body's local clock, hrN/mnN the blows each has landed
+      // (`clkInit` lazily seats the hands on the random opening facing).
+      // `lt` / `ts` are the body's LOCAL TIME and time scale: lt advances by
+      // dt x ts every step (ts 1.00 for everyone unless a TIME FREEZE is up —
+      // 0.30 for the frozen enemies, 1.40 for the caster) and lt is bit-for-
+      // bit equal to st.t in every match no freeze has touched.
+      hrA: 0, mnA: 0, hrVel: (ch && ch.hrOmega) || 0, mnVel: (ch && ch.mnOmega) || 0,
+      hrLast: -9, mnLast: -9, hrN: 0, mnN: 0, clkInit: false,
+      lt: 0, ts: 1, _tf: false,
       killed: false
     };
   }
@@ -2416,6 +2513,24 @@
     // 🕷️ RAID shell: burst kits (hammer/dagger ults into a giant body) are
     // capped per blow so party composition does not decide the raid alone
     if (vic.boss && st.boss && st.boss.cfg.hitCap > 0 && d > st.boss.cfg.hitCap) d = st.boss.cfg.hitCap;
+    // 🌑 HOLLOW MOON shield approximation: a blow whose hit point lands on a
+    // gear tooth (phase 2) / orbiting debris rock (phase 1) is mostly
+    // eaten; only the gaps bill full. Hit points at the core centre skip it.
+    if (vic.boss && st.boss && st.boss.kind === 'hollowmoon' && x !== undefined) {
+      var hdx = x - vic.x, hdy = y - vic.y, hd = len2(hdx, hdy);
+      if (hd > 2.5) {
+        var hang = Math.atan2(hdy, hdx), hmul = 1, hi2;
+        if (st.boss.phase >= 2) {
+          if (hmToothAt(st.boss, hang)) hmul = 0.35;
+        } else {
+          for (hi2 = 0; hi2 < st.boss.debris.length; hi2++) {
+            var hdb = st.boss.debris[hi2];
+            if (hdb.state === 'orbit' && Math.abs(hmAngDiff(hang, hdb.ang)) < 0.26) { hmul = 0.75; break; }
+          }
+        }
+        d *= hmul;
+      }
+    }
     if (!(d > 0) || !isFinite(d)) return;
     // SPIKE BARRIER — the thorn's ultimate shield eats the FIRST blow whole
     // (any blow: a blade, a bump, a swarm bite, a bolt, an enemy ultimate) and
@@ -2748,11 +2863,11 @@
     a.wep.angVel = 0;
 
     // TRIGGER — anything inside the chain's reach, once `cd` has passed
-    if (st.t - a.swLast < (ch.cd || 0.4)) return;
+    if (a.lt - a.swLast < (ch.cd || 0.4)) return;
     var reach = a.r + hookLen(a) * (ch.swingReach === undefined ? 1.0 : ch.swingReach);
     var pick = vampPick(st, a, o, reach);
     if (!pick) return;
-    a.swLast = st.t; a.swT = 0; a.swN = (a.swN || 0) + 1;
+    a.swLast = a.lt; a.swT = 0; a.swN = (a.swN || 0) + 1;
     a.swAim = Math.atan2(pick.y - a.y, pick.x - a.x);
     a.swSign = (a.swN & 1) ? 1 : -1;
     a.chLead = a.swSign;
@@ -2812,7 +2927,7 @@
           if (!knockImmune(ent)) { ent.kvx += ux * kn; ent.kvy += uy * kn; }
         }
         growHit(a);
-        a.wep.last = st.t;
+        a.wep.last = a.lt;
         if (a.hp <= 0) return;
       }
     }
@@ -3654,8 +3769,8 @@
     // often, and the burst is spent after ultN contacts
     var ultRam = a.ultAct > 0 && ch.ultKind === 'contact';
     if (ultRam) { amt = ch.ultDmg; cd = ch.ultCd; }
-    if (st.t - a.lastContact < cd) return;
-    a.lastContact = st.t;
+    if (a.lt - a.lastContact < cd) return;
+    a.lastContact = a.lt;
     // the ram rides the speed it has earned (boostK is the speedy's own share —
     // see its CHARS entry); OVERDRIVE reads the same line, so the burst's ticks
     // grow with the wall count exactly like the plain ram does
@@ -3743,12 +3858,12 @@
     // pounce, and none during its planted charge
     if (a.ultAct > 0) return;
     var cd = (ch.cd || 0.5) / (1 + (ch.growCd || 0) * a.hits);
-    if (st.t - a.clawLast < cd) return;
+    if (a.lt - a.clawLast < cd) return;
     // OUT OF REACH = NO WEAPON AT ALL. The drawn ball simply stays bare; the
     // talon trails only ever exist on a frame something is inside the reach.
     var pick = clawPick(st, a, o);
     if (!pick) return;
-    a.clawLast = st.t;
+    a.clawLast = a.lt;
     clawSwipe(st, a, pick.t, pick.d, o);
   }
 
@@ -3931,17 +4046,19 @@
       if (vic.barrier) continue;
       // the body in the slot first (the only one in a 1v1), then every living
       // daughter of the swarm, each on its own stacks
-      var tot = venomOn(st, v, vic, bite, interval, dt), i;
+      // ⏳ CHRONOS — the poisoned side's own local clock
+      var vdt = dt * ((vic && vic.ts) || 1);
+      var tot = venomOn(st, v, vic, bite, interval, vdt), i;
       for (i = 0; i < st.clones.length; i++) {
         var c = st.clones[i];
         if (c.side !== v || c === vic || c.dead || !(c.hp > 0)) continue;
-        tot += venomOn(st, v, c, bite, interval, dt);
+        tot += venomOn(st, v, c, bite, interval, vdt);
       }
       p.n = venomCount(st, v);
       var snum = src ? src.side : (NV === 2 ? 1 - v : v);
       chargeUlt(st, snum, tot * STATS.ultGain);
       chargeUlt(st, v, tot * STATS.ultTake);
-      p.acc += tot; p.emitT += dt;
+      p.acc += tot; p.emitT += vdt;
       if (p.emitT >= 0.20 || vic.hp <= 0) {
         // the bubbles rise off the body carrying the most venom (on a single
         // fighter that is the fighter itself, as it always was)
@@ -4123,11 +4240,11 @@
     a.wep.angVel = 0;
 
     // TRIGGER — anything inside the crescent's reach, once `cd` has passed
-    if (st.t - a.swLast < (ch.cd || 0.5)) return;
+    if (a.lt - a.swLast < (ch.cd || 0.5)) return;
     var reach = a.r + (ch.len || 0) * (ch.swingReach === undefined ? 1.2 : ch.swingReach);
     var pick = vampPick(st, a, o, reach);
     if (!pick) return;
-    a.swLast = st.t; a.swT = 0; a.swN = (a.swN || 0) + 1;
+    a.swLast = a.lt; a.swT = 0; a.swN = (a.swN || 0) + 1;
     a.swAim = Math.atan2(pick.y - a.y, pick.x - a.x);
     a.swSign = (a.swN & 1) ? 1 : -1;
     a.swZero = a.wep.ang;
@@ -4193,7 +4310,7 @@
           if (!knockImmune(ent)) { ent.kvx += ux * kn; ent.kvy += uy * kn; }
         }
         growHit(a);
-        a.wep.last = st.t;
+        a.wep.last = a.lt;
         if (a.hp <= 0) return;
       }
     }
@@ -4265,11 +4382,11 @@
 
     // TRIGGER — anything inside the blade's reach, once `cd` (Fury-adjusted) has
     // passed. The reach is the drawn point: a.r + len x swingReach.
-    if (st.t - a.swLast < (ch.cd || 0.5) / atk) return;
+    if (a.lt - a.swLast < (ch.cd || 0.5) / atk) return;
     var reach = a.r + (ch.len || 0) * (ch.swingReach === undefined ? 1.0 : ch.swingReach);
     var pick = vampPick(st, a, o, reach);
     if (!pick) return;
-    a.swLast = st.t; a.swT = 0; a.swN = (a.swN || 0) + 1;
+    a.swLast = a.lt; a.swT = 0; a.swN = (a.swN || 0) + 1;
     a.swAim = Math.atan2(pick.y - a.y, pick.x - a.x);
     a.swSign = (a.swN & 1) ? 1 : -1;
     a.swZero = a.wep.ang;
@@ -4332,7 +4449,7 @@
           if (!knockImmune(ent)) { ent.kvx += ux * kn; ent.kvy += uy * kn; }
         }
         growHit(a);
-        a.wep.last = st.t;
+        a.wep.last = a.lt;
         if (a.hp <= 0) return;
       }
     }
@@ -4885,7 +5002,7 @@
             if (!knockImmune(ent)) { ent.kvx += ux * kn; ent.kvy += uy * kn; }
           }
           ent.ultCut = cut;
-          a.wep.last = st.t;
+          a.wep.last = a.lt;
           growHit(a);
           hitAny = true;
           if (!(a.hp > 0)) return true;        // a reflected blow downed the sword
@@ -4967,7 +5084,7 @@
               hurtCell(st, cc, base * STATS.globalDmg * a.pw, hc.x, hc.y, a.side,
                        uc ? 'ult' : a.id, uc ? a.id : undefined, uc);
               if (ch.lifesteal) vampHeal(st, a, base * STATS.globalDmg * a.pw * dmgScale(st), hc.x, hc.y);
-              a.wep.last = st.t;
+              a.wep.last = a.lt;
               growHit(a);                     // a cell hit is a real hit
               // A CELL IS A BODY: it takes the same knock a main body would
               // (it used to be the one victim with no launch at all, so a
@@ -5031,7 +5148,7 @@
             o.kvx += ux * kn;
             o.kvy += uy * kn;
           }
-          a.wep.last = st.t;
+          a.wep.last = a.lt;
           return true;
         }
         // the opponent's clones: chipped down, never a wind-up hit for the
@@ -5047,7 +5164,7 @@
             hurtCell(st, cl, base * STATS.globalDmg * a.pw, h2.x, h2.y, a.side,
                      ud ? 'ult' : a.id, ud ? a.id : undefined, ud);
             if (ch.lifesteal) vampHeal(st, a, base * STATS.globalDmg * a.pw * dmgScale(st), h2.x, h2.y);
-            a.wep.last = st.t;
+            a.wep.last = a.lt;
             growHit(a);
             // same knock as any body (see the leader-cell branch above): a
             // daughter cell is thrown exactly as far as the cell in the slot
@@ -5114,7 +5231,7 @@
     // never be cut (the per-cell `ultCut` mark already stops repeats)
     var sweeping = a.ultAct > 0 && ch.ultSweepCells &&
                    (a.ultT - (ch.ultWind || 0)) < (ch.ultSweep || 0.42);
-    if (!sweeping && st.t - a.wep.last < cd) return;
+    if (!sweeping && a.lt - a.wep.last < cd) return;
     wepHit(st, a, o);
   }
 
@@ -5202,9 +5319,9 @@
       }
       growHit(a);
       a.bxC = stg;
-      a.bxLast = st.t;
+      a.bxLast = a.lt;
     }
-    a.bxNext = st.t + (P0.cd || 0.30);
+    a.bxNext = a.lt + (P0.cd || 0.30);
   }
 
   /* 🥊 THE FINISHER, IN TWO HALVES (2026-12-16, the user: 「4타가 뭔가 타격이
@@ -5239,7 +5356,7 @@
     // the recovery runs from the THROW, so the cock is not free time: the
     // glove is back on guard a full `cd` after the blow that lands at the end
     // of this wind (strike-to-strike cadence stays the table's 0.78 s)
-    a.bxNext = st.t + wind + (P0.cd || 0.78);
+    a.bxNext = a.lt + wind + (P0.cd || 0.78);
     pushEv(st, { k: 'boxerpunch', x: a.x, y: a.y, s: a.side, c: 'boxer',
                  st: 4, a: aim, tx: tgt.x, ty: tgt.y, tr: tgt.r, d: dist,
                  hand: 1, ev: 1,
@@ -5322,7 +5439,7 @@
       }
       growHit(a);
       a.bxC = 0;                                // the finisher spends the chain
-      a.bxLast = st.t;
+      a.bxLast = a.lt;
     }
   }
 
@@ -5336,10 +5453,10 @@
     if (a.pin && !(a.webT > 0)) return;                         // ⛓️ held by the hook's grab
     // the chain's own clock: 2.0 s after the last landed punch with no
     // follow-up and the count is back at 0 (the next punch is a JAB)
-    if (a.bxC > 0 && st.t - a.bxLast > (ch.comboKeep || 2.0)) a.bxC = 0;
+    if (a.bxC > 0 && a.lt - a.bxLast > (ch.comboKeep || 2.0)) a.bxC = 0;
     if (a.stunT > 0) return;                   // 🥊 stunned by the other boxer
     if (a.ultAct > 0) return;                  // the weave owns the body
-    if (st.t < a.bxNext) return;               // recovery of the last punch
+    if (a.lt < a.bxNext) return;               // recovery of the last punch
     var pick = boxerPick(st, a, o);
     if (!pick) return;
     boxerPunch(st, a, pick.t, pick.d);
@@ -5618,6 +5735,10 @@
         continue;
       }
       var o = foeOf(st, cl);
+      // ⏳ CHRONOS — a swarm cell runs on its own side's local clock
+      // (st.b[cl.side].ts: 0.30 while a TIME FREEZE has it frozen)
+      var clt = (st.b[cl.side] && st.b[cl.side].lt !== undefined) ? st.b[cl.side].lt : st.t;
+      var dz = dt * ((st.b[cl.side] && st.b[cl.side].ts) || 1);
       var srg = surge[cl.side];
       cl.surge = srg;
       cl.dmg = cellDmg(cl.ch, Math.max(1, count[cl.side])) * (srg ? cl.ch.ultDmg : 1);
@@ -5640,24 +5761,24 @@
       // and bounces off the walls instead of sliding a couple of units. kHold
       // is 0 for every other hit in the game.
       var ckd = cl.kHold > 0 ? STATS.launchDecay : STATS.knockDecay;
-      if (cl.kHold > 0) cl.kHold = Math.max(0, cl.kHold - dt);
+      if (cl.kHold > 0) cl.kHold = Math.max(0, cl.kHold - dz);
       // ♜ STUN — a CLONE cell struck by the CROSS SLAM carries the same
       // `stunT` a body does (1.0 s): the line moveBody runs for a stunned body
-      // — the clock drains, the cell's own velocity dies fast (factor 1 - 7 dt).
+      // — the clock drains, the cell's own velocity dies fast (factor 1 - 7 dz).
       // Every cell no CROSS SLAM has hit carries no stunT (undefined > 0 is
       // false), so no other match changes a single frame.
       if (cl.stunT > 0) {
-        cl.stunT = Math.max(0, cl.stunT - dt);
-        var stfC = 1 - Math.min(1, dt * 7);
+        cl.stunT = Math.max(0, cl.stunT - dz);
+        var stfC = 1 - Math.min(1, dz * 7);
         cl.vx *= stfC; cl.vy *= stfC;
       }
       // 🌙 a cell is a body like any other: the same fall, the same rule that
       // it bends the line and never the speed
-      moonPull(cl, dt);
-      cl.x += (cl.vx + cl.kvx) * dt;
-      cl.y += (cl.vy + cl.kvy) * dt;
-      cl.kvx *= 1 - Math.min(1, ckd * dt);
-      cl.kvy *= 1 - Math.min(1, ckd * dt);
+      moonPull(cl, dz);
+      cl.x += (cl.vx + cl.kvx) * dz;
+      cl.y += (cl.vy + cl.kvy) * dz;
+      cl.kvx *= 1 - Math.min(1, ckd * dz);
+      cl.kvy *= 1 - Math.min(1, ckd * dz);
       // the walls reflect the knock channel too, at full speed (STATS.rest is
       // 1.00), so a launched cell ricochets like a launched body — and the
       // clamp itself keeps a fast cell inside the arena
@@ -5674,7 +5795,7 @@
       // a cell obeys exactly the speed rule its own leader does: one rule for
       // every body, so no cell is secretly faster than the fighter
       clampSpeed(cl);
-      if (cl.flash > 0) cl.flash = Math.max(0, cl.flash - dt * 4);
+      if (cl.flash > 0) cl.flash = Math.max(0, cl.flash - dz * 4);
 
       // the enemy: its leader cell, or its main body (which may have a weapon)
       var dd = len2(o.x - cl.x, o.y - cl.y);
@@ -5693,26 +5814,26 @@
         if (o.id === 'clone') {
           // the enemy leader is a cell too: its own contact bites this cell, on
           // the same cooldown the leader uses against a main body
-          if (o.hp > 0 && st.t - o.lastContact >= o.ch.ccd) {
-            o.lastContact = st.t;
+          if (o.hp > 0 && o.lt - o.lastContact >= o.ch.ccd) {
+            o.lastContact = o.lt;
             hurtCell(st, cl, (o.dmg || cellDmg(o.ch, count[o.side])) * mul * o.pw, px, py, o.side, 'clone');
           }
         } else if ((st.fighters.length <= 2 || o.hp > 0) &&
                    (o.ch.contactDmg || o.id === 'thorn') &&
-                   st.t - o.lastContactCl >= o.ch.contactCd) {
+                   o.lt - o.lastContactCl >= o.ch.contactCd) {
           // the enemy's own contact ability bites the cell (speedy's ram,
           // thorn's fixed spike bump) — its cooldown is kept apart from its
           // body one. 🧹 v17.1 — 2v2 only: a DOWNED body no longer bumps a
           // cell (a dead THORN's contact was the last line of dead damage).
-          o.lastContactCl = st.t;
+          o.lastContactCl = o.lt;
           var cAmt = o.id === 'thorn' ? o.ch.dmg : o.ch.contactDmg;
           if (o.id === 'speedy') cAmt *= 1 + (o.spdBoost - 1) * o.ch.boostK;
           hurtCell(st, cl, cAmt * o.pw * STATS.globalDmg, cl.x, cl.y, o.side, o.id);
         }
         // ...and the cell bites back
         var biteCd = cl.ch.ccd * (srg ? (cl.ch.ultBite || 1) : 1);
-        if (st.t - cl.lastContact >= biteCd) {
-          cl.lastContact = st.t;
+        if (clt - cl.lastContact >= biteCd) {
+          cl.lastContact = clt;
           hurtBody(st, cl, o, cl.dmg, px, py, 'clone');
           shove(o, (o.x - cl.x) / (dd || 1) * 2, (o.y - cl.y) / (dd || 1) * 2);
         }
@@ -5739,12 +5860,14 @@
           separatePair(A2, B2, 0.5, 0.5, 0.9);
           if (touch) {
             var mx = (A2.x + B2.x) / 2, my = (A2.y + B2.y) / 2;
-            if (st.t - A2.lastContact >= A2.ch.ccd) {
-              A2.lastContact = st.t;
+            var A2t = (st.b[A2.side] && st.b[A2.side].lt !== undefined) ? st.b[A2.side].lt : st.t;
+            var B2t = (st.b[B2.side] && st.b[B2.side].lt !== undefined) ? st.b[B2.side].lt : st.t;
+            if (A2t - A2.lastContact >= A2.ch.ccd) {
+              A2.lastContact = A2t;
               hurtCell(st, B2, A2.dmg * mul * A2.pw, mx, my, A2.side, 'clone');
             }
-            if (st.t - B2.lastContact >= B2.ch.ccd) {
-              B2.lastContact = st.t;
+            if (B2t - B2.lastContact >= B2.ch.ccd) {
+              B2.lastContact = B2t;
               hurtCell(st, A2, B2.dmg * mul * B2.pw, mx, my, B2.side, 'clone');
             }
           }
@@ -5873,6 +5996,8 @@
       var bm = st.bombs[i];
       // 🧹 v17 — 2v2: a downed bomber's C4 pack leaves the floor with it
       if (st.fighters.length > 2 && !(st.b[bm.side] && st.b[bm.side].hp > 0)) continue;
+      // ⏳ CHRONOS — a hostile pack runs on its owner's time scale
+      var mdt = dt * ((st.b[bm.side] && st.b[bm.side].ts) || 1);
       if (bm.stuck) {
         if (bm.host) {
           var h = bm.host;
@@ -5890,7 +6015,7 @@
             bm.y = h.y + Math.sin(aa) * bm.offR;
           }
         }
-        bm.n += dt;
+        bm.n += mdt;
         keep.push(bm);
         continue;
       }
@@ -5900,9 +6025,9 @@
       // drag, no spin, no bounce: a pack that reaches a wall or a body still
       // sticks there for good (the user's rule: 무제한 점착, no bomb-vs-bomb
       // collision)
-      bm.vy += STATS.bombGrav * dt;
-      bm.x += bm.vx * dt;
-      bm.y += bm.vy * dt;
+      bm.vy += STATS.bombGrav * mdt;
+      bm.x += bm.vx * mdt;
+      bm.y += bm.vy * mdt;
       // 1 · an enemy body on the way — the fighter, or any living cell of a
       //     swarm (a pack sticks to the cell it actually met)
       var bpF = st.fighters, bpAtk = st.b[bm.side];
@@ -6200,6 +6325,8 @@
       var ch = c.ch;
       // 🧹 v17 — 2v2: a downed gambler's chips leave the floor with it
       if (st.fighters.length > 2 && !(st.b[c.side] && st.b[c.side].hp > 0)) continue;
+      // ⏳ CHRONOS — a hostile chip runs on its owner's time scale
+      var cdt = dt * ((st.b[c.side] && st.b[c.side].ts) || 1);
       // HOMING — the velocity direction turns toward the target at
       // `chipTurn` rad/s, the speed magnitude kept as it is. 5 / 6 chase the
       // enemy; 1 BUST chases the CASTER ITSELF (self homing only).
@@ -6211,14 +6338,14 @@
           var da = ta - ca;
           while (da > Math.PI) da -= TAU;
           while (da < -Math.PI) da += TAU;
-          var mt = (ch.chipTurn || 6.5) * dt;
+          var mt = (ch.chipTurn || 6.5) * cdt;
           if (da > mt) da = mt; else if (da < -mt) da = -mt;
           var na = ca + da;
           var sp = len2(c.vx, c.vy) || ch.chipSpeed;
           c.vx = Math.cos(na) * sp; c.vy = Math.sin(na) * sp;
         }
       }
-      c.x += c.vx * dt; c.y += c.vy * dt;
+      c.x += c.vx * cdt; c.y += c.vy * cdt;
       // NO GRAVITY — straight lines that reflect off every wall forever
       var bounced = false;
       if (c.x < c.r) { c.x = c.r; c.vx = Math.abs(c.vx); bounced = true; }
@@ -6419,11 +6546,11 @@
     a.wep.angVel = 0;
 
     // TRIGGER — anything inside the cloth's reach, once `cd` has passed
-    if (st.t - a.swLast < (ch.cd || 0.55)) return;
+    if (a.lt - a.swLast < (ch.cd || 0.55)) return;
     var reach = a.r + (ch.len || 0) * (ch.swingReach === undefined ? 1.0 : ch.swingReach);
     var pick = vampPick(st, a, o, reach);
     if (!pick) return;
-    a.swLast = st.t; a.swT = 0; a.swN = (a.swN || 0) + 1;
+    a.swLast = a.lt; a.swT = 0; a.swN = (a.swN || 0) + 1;
     a.swAim = Math.atan2(pick.y - a.y, pick.x - a.x);
     a.swSign = (a.swN & 1) ? 1 : -1;
     a.swZero = a.wep.ang;
@@ -6482,7 +6609,7 @@
           if (!knockImmune(ent)) { ent.kvx += ux * kn; ent.kvy += uy * kn; }
         }
         growHit(a);
-        a.wep.last = st.t;
+        a.wep.last = a.lt;
         if (a.hp <= 0) return;
       }
     }
@@ -6854,7 +6981,7 @@
     var adx = Math.abs(dx), ady = Math.abs(dy);
     var tol = (ch.dashAlign === undefined ? 0.5 : ch.dashAlign) * a.r;
     var cd = ch.dashCd === undefined ? 1.05 : ch.dashCd;
-    var ready = (st.t - a.rkLast) >= cd;
+    var ready = (a.lt - a.rkLast) >= cd;
     // THE ALIGNED CHARGE — the opponent stands on this rook's row or column:
     // lock that axis/sign and start the dash at once. The old 0.20 s wind-up
     // (`dashWind`) is 0 since 2026-12-22 (「선딜은 없애자 그럼」): the charge
@@ -6909,7 +7036,7 @@
     // ♜ the charge leaves with a clean knock channel (SUPER ARMOR, see
     // knockImmune): a shove taken on the frame before cannot ride along
     a.kvx = 0; a.kvy = 0; a.kHold = 0;
-    a.rkLast = st.t; a.rkN = (a.rkN || 0) + 1;
+    a.rkLast = a.lt; a.rkN = (a.rkN || 0) + 1;
     var v0 = a.base * (ch.dashV0 === undefined ? 1.2 : ch.dashV0);
     a.vx = dx * v0; a.vy = dy * v0;
     pushEv(st, { k: 'rookdash', x: a.x, y: a.y, s: a.side, c: 'rook',
@@ -6957,7 +7084,7 @@
     a.rkSign = -1 * (a.rkAxis === 0 ? (a.rkDashX >= 0 ? 1 : -1) : (a.rkDashY >= 0 ? 1 : -1));
     a.kvx = 0; a.kvy = 0; a.kHold = 0;
     a.rkRecover = 0;
-    a.rkLast = st.t;
+    a.rkLast = a.lt;
     st.shake = Math.min(1.2, st.shake + 0.55);
     pushEv(st, { k: 'rookwall', x: a.x, y: a.y, s: a.side, c: 'rook',
                  dx: a.rkDashX, dy: a.rkDashY, ult: 0 });
@@ -7372,6 +7499,282 @@
   }
 
   /* ------------------------------------------------------------ projectiles */
+
+  /* --------------------------------------------------------- ⏳ CHRONOS
+     The 19th fighter (sample build 2026-12-28 — work/chronos-sample/). The
+     whole kit lives here and in chronosScales(); every function returns on
+     its first line for a body that is not a chronos, so every match without
+     one is the exact frame-for-frame path it always was.
+     ------------------------------------------------------------------------ */
+  // TIME SCALES — who runs on what clock this step. Nobody is scaled (b.ts
+  // stays exactly 1, so dt x ts === dt and b.lt === st.t bit for bit) unless a
+  // TIME FREEZE cast is up: then the caster runs at ultFast 1.40 and every
+  // living hostile body runs at ultSlow 0.30 for the rest of the 2.00 s. A
+  // caster that is itself frozen by an enemy chronos keeps its own 1.40x
+  // (its own field beats the slow); teammates are never touched.
+  function chronosScales(st) {
+    var F = st.fighters || st.b, i, j, any = false;
+    if (!F) return;
+    for (i = 0; i < F.length; i++) {
+      var b = F[i];
+      if (!b) continue;
+      b.ts = 1; b._tf = false;
+      if (b.ch && b.ch.ultKind === 'timefreeze' && b.ultOn && b.ultAct > 0 && b.hp > 0) {
+        b._tf = true; any = true;
+      }
+    }
+    if (!any) return;
+    for (i = 0; i < F.length; i++) {
+      var f = F[i];
+      if (f && f._tf) f.ts = f.ch.ultFast || 1.4;
+    }
+    for (i = 0; i < F.length; i++) {
+      var c = F[i];
+      if (!c || !c._tf) continue;
+      for (j = 0; j < F.length; j++) {
+        var e = F[j];
+        if (!e || e === c || e._tf || !(e.hp > 0)) continue;
+        if (e.team === c.team) continue;
+        e.ts = c.ch.ultSlow || 0.3;
+      }
+    }
+  }
+
+  // one clock hand — the SAME parts the page paints (exported as
+  // ArenaEngine.chronosHandParts), so the steel on screen is the steel that
+  // bites. v3: the filigree hands of a silver pocket watch, laid along the
+  // hand's unit vector u (side p) from the centre hub out to r + len + tip:
+  //   · HOUR   (kind 'hr')  stem -> base curl -> 3-loop clover (a long
+  //            centre loop + two side loops whose outer edge is tipW) ->
+  //            collar knob -> swept barbs -> long thin needle to the point
+  //   · MINUTE (kind 'mn')  stem -> base scroll loop (+ inner curl) -> cloud
+  //            loop -> oval loop -> fishtail barbs (half-width tipW) ->
+  //            neck -> collar -> slim spear point
+  // Every part is a convex polygon ('poly') or a round wire capsule ('cap'),
+  // so polyDist / partDist read them exactly (no approximation) and
+  // partDist / partBodyDist need no special case. The returned array also
+  // carries the hand's envelope — r0 / r1 along the hand, hw across — so
+  // chronosHandHit() drops a far target in one axis test before it walks
+  // the parts.
+  function chronosHandParts(a, ang, len, w0, w1, tip, tipW, kind) {
+    var ux = Math.cos(ang), uy = Math.sin(ang);
+    var px = -uy, py = ux;
+    var s0 = a.r * 0.15, s1 = a.r + len, s2 = s1 + tip;
+    var tw = (tipW === undefined ? w1 : tipW);
+    var hr = (kind === 'hr') || (kind === undefined && len < 9);
+    function at(d, w) { return [a.x + ux * d + px * w, a.y + uy * d + py * w]; }
+    var out = [];
+    function bar(d0, wa, d1, wb) {
+      var A = at(d0, wa), B = at(d1, wb), C = at(d1, -wb), D = at(d0, -wa);
+      out.push({ t: 'poly', p: [A[0], A[1], B[0], B[1], C[0], C[1], D[0], D[1]] });
+    }
+    function tri(p0, p1, p2) {
+      var A = at(p0[0], p0[1]), B = at(p1[0], p1[1]), C = at(p2[0], p2[1]);
+      out.push({ t: 'poly', p: [A[0], A[1], B[0], B[1], C[0], C[1]] });
+    }
+    function hex6(q) {                       // convex hexagon from six [d, w]
+      var o = [], i, P;
+      for (i = 0; i < 6; i++) { P = at(q[i][0], q[i][1]); o.push(P[0], P[1]); }
+      out.push({ t: 'poly', p: o });
+    }
+    function loop(cd, rl, rp, rb, n, ph, off) {   // one round wire loop
+      var i, o0 = off || 0;
+      for (i = 0; i < n; i++) {
+        var t0 = ph + i * TAU / n, t1 = ph + (i + 1) * TAU / n;
+        var A = at(cd + Math.cos(t0) * rl, o0 + Math.sin(t0) * rp);
+        var B = at(cd + Math.cos(t1) * rl, o0 + Math.sin(t1) * rp);
+        out.push({ t: 'cap', x1: A[0], y1: A[1], x2: B[0], y2: B[1], r: rb });
+      }
+    }
+    if (hr) {
+      // ---- HOUR: short hand — stem, 3-loop clover filigree, barbed needle
+      bar(s0, w0 * 1.05, 2.30, w0 * 0.92);                    // stem
+      loop(1.72, 0.58, 0.46, 0.15, 8, 0.25, 0);               // base curl
+      loop(5.25, 2.85, 0.98, 0.18, 14, 0, 0);                 // centre long loop
+      var rho = 0.86, off = tw - rho - 0.18;                  // side loops: outer edge = tipW
+      loop(4.95, rho, rho, 0.18, 10, 0, off);
+      loop(4.95, rho, rho, 0.18, 10, 0, -off);
+      hex6([[8.02, 0.40], [8.34, 0.70], [8.72, 0.44], [8.72, -0.44], [8.34, -0.70], [8.02, -0.40]]);   // collar knob
+      tri([8.72, 0.30], [9.22, 1.52], [10.12, 0.34]);         // swept barbs
+      tri([8.72, -0.30], [9.22, -1.52], [10.12, -0.34]);
+      tri([8.72, w1], [s2, 0], [8.72, -w1]);                  // long thin needle to the point
+    } else {
+      // ---- MINUTE: long hand — base scroll loop chain, fishtail, spear nose
+      bar(s0, w1 * 0.95, 2.05, w1 * 0.85);                    // stem
+      loop(4.40, 2.60, w0 - 0.17, 0.17, 14, 0, 0);            // base scroll loop
+      loop(3.30, 1.05, 0.60, 0.14, 9, 0.35, 0);               // inner curl
+      loop(8.75, 2.25, 1.10, 0.16, 12, 0, 0);                 // cloud loop
+      loop(12.35, 1.20, 0.64, 0.15, 10, 0, 0);                // oval loop
+      tri([13.65, 0.30], [14.15, tw], [15.05, 0.34]);         // fishtail barbs
+      tri([13.65, -0.30], [14.15, -tw], [15.05, -0.34]);
+      bar(14.85, w1, s1 - 0.10, w1 * 0.90);                   // neck
+      hex6([[s1 - 0.28, 0.34], [s1 + 0.05, 0.80], [s1 + 0.36, 0.34], [s1 + 0.36, -0.34], [s1 + 0.05, -0.80], [s1 - 0.28, -0.34]]);   // nose collar
+      tri([s1, 0.82], [s2, 0], [s1, -0.82]);                  // slim spear nose
+    }
+    out.r0 = s0; out.r1 = s2;
+    out.hw = hr ? Math.max(tw, 1.52, w0 * 1.05) : Math.max(w0, tw, 0.82);
+    return out;
+  }
+
+  // nearest point of a hand (any of its parts) to (x, y) — the hand is shaft +
+  // tip, so every touch test walks all parts and keeps the closest.
+  function chronosPartsNear(parts, x, y) {
+    var best = null, i;
+    for (i = 0; i < parts.length; i++) {
+      var h = partDist(parts[i], x, y);
+      if (!best || h.d < best.d) best = h;
+    }
+    return best;
+  }
+
+  // the hand's envelope without building its parts (r0 / r1 along the hand,
+  // hw across): chronosTick gates the parts build on this axis box.
+  function chronosHandEnv(a, len, tip, w0, w1, tipW, kind) {
+    var hr = (kind === 'hr') || (kind === undefined && len < 9);
+    var tw = (tipW === undefined ? w1 : tipW);
+    return [a.r * 0.15, a.r + len + tip, hr ? Math.max(tw, 1.52, w0 * 1.05) : Math.max(w0, tw, 0.82)];
+  }
+
+  // true when a body at (ex, ey) with radius er can touch the hand's envelope
+  function chronosInBox(a, ux, uy, env, ex, ey, er) {
+    var dx = ex - a.x, dy = ey - a.y;
+    var al = dx * ux + dy * uy, pe = dy * ux - dx * uy;
+    return al + er >= env[0] && al - er <= env[1] && pe <= env[2] + er && pe >= -env[2] - er;
+  }
+
+  // does ANY target of this hand (the opponent, a CLONE's cells, the hostile
+  // swarm / RAID brood on the floor) sit inside the hand's envelope this
+  // frame? A filigree hand is ~40 parts, so nothing is built or walked until
+  // one of them is in its box.
+  function chronosHandAny(st, a, o, ang, env) {
+    var ux = Math.cos(ang), uy = Math.sin(ang), i;
+    if (o && o.hp > 0) {
+      if (o.id === 'clone') {
+        var cs = cloneCells(st, o.side);
+        for (i = 0; i < cs.length; i++) if (chronosInBox(a, ux, uy, env, cs[i].x, cs[i].y, cs[i].r)) return true;
+        return false;
+      }
+      if (chronosInBox(a, ux, uy, env, o.x, o.y, isPyrBody(o) ? o.r * 1.25 : o.r)) return true;
+    }
+    for (i = 0; i < st.clones.length; i++) {
+      var cl = st.clones[i];
+      if (cl.team === a.team || cl.dead || !(cl.hp > 0)) continue;
+      if (chronosInBox(a, ux, uy, env, cl.x, cl.y, cl.r)) return true;
+    }
+    return false;
+  }
+
+  // one axis test against the built hand (parts.r0 / r1 / hw): true when a
+  // body at (ex, ey) with radius er can touch any of its parts at all.
+  function chronosHandNear(a, ux, uy, parts, ex, ey, er) {
+    var dx = ex - a.x, dy = ey - a.y;
+    var al = dx * ux + dy * uy, pe = dy * ux - dx * uy;
+    return al + er >= parts.r0 && al - er <= parts.r1 && pe <= parts.hw + er && pe >= -parts.hw - er;
+  }
+
+  // ONE HAND's bite for this frame. Tests the opponent body `o` (a CLONE is
+  // only its cells), then every hostile swarm cell / RAID brood on the floor —
+  // the exact target set wepHit() walks — and books through hurt()/hurtCell()
+  // with the hand's own kind ('chronoshr' hour / 'chronos' minute), so the
+  // barrier, the reflect, both gauges and the page's hit feel behave as
+  // everywhere else. Returns the contact point when it landed, else null.
+  function chronosHandHit(st, a, o, hand, ang, parts, base, kn) {
+    var ux = Math.cos(ang), uy = Math.sin(ang), i;
+    if (o && o.hp > 0) {
+      if (o.id === 'clone') {
+        var cs = cloneCells(st, o.side);
+        for (i = 0; i < cs.length; i++) {
+          var cc = cs[i];
+          if (!chronosHandNear(a, ux, uy, parts, cc.x, cc.y, cc.r)) continue;
+          var hc = chronosPartsNear(parts, cc.x, cc.y);
+          if (hc.d <= cc.r) {
+            hurtCell(st, cc, base * STATS.globalDmg * a.pw, hc.x, hc.y, a.side, hand, 'chronos');
+            cc.kvx += ux * kn; cc.kvy += uy * kn;
+            return hc;
+          }
+        }
+        return null;
+      }
+      if (chronosHandNear(a, ux, uy, parts, o.x, o.y, isPyrBody(o) ? o.r * 1.25 : o.r)) {
+        var hit = null, k;
+        for (k = 0; k < parts.length; k++) {
+          var pb = partBodyDist(parts[k], o);
+          if (!hit || pb.d < hit.d) hit = pb;
+        }
+        if (hit.d <= 0) {
+          if (ghosted(o)) return null;
+          hurt(st, a, o, base, hit.x, hit.y, hand, false);
+          if (!knockImmune(o)) { o.kvx += ux * kn; o.kvy += uy * kn; }
+          return hit;
+        }
+      }
+    }
+    for (i = 0; i < st.clones.length; i++) {
+      var cl = st.clones[i];
+      if (cl.team === a.team || cl.dead || !(cl.hp > 0)) continue;
+      if (!chronosHandNear(a, ux, uy, parts, cl.x, cl.y, cl.r)) continue;
+      var h2 = chronosPartsNear(parts, cl.x, cl.y);
+      if (h2.d <= cl.r) {
+        hurtCell(st, cl, base * STATS.globalDmg * a.pw, h2.x, h2.y, a.side, hand, 'chronos');
+        cl.kvx += ux * kn; cl.kvy += uy * kn;
+        return h2;
+      }
+    }
+    return null;
+  }
+
+  // CLOCKHAND SLASH — the two hands turn independently on the body's own clock
+  // (`a.lt`, which runs at 1.40x during the chronos's TIME FREEZE), each with
+  // its own cooldown stamp: the hour hand heavy and slow, the minute hand
+  // light and quick. A landed hand stamps its own clock and banks `hitUlt` on
+  // the ultimate gauge beside the damage share hurt() already takes.
+  function chronosTick(st, a, o, dt) {
+    var ch = a.ch;
+    if (ch.id !== 'chronos') return;
+    if (!(a.hp > 0)) return;
+    if (a.stunT > 0) return;                    // 🥊 stunned by the boxer's uppercut
+    if (a.pin && !(a.webT > 0)) return;         // ⛓️ held by the hook's grab
+    if (!a.clkInit) {
+      // seat the hands on the random opening facing (no rng drawn: the ±4 %
+      // spin jitter is a deterministic function of that facing, and it is ONE
+      // factor for both hands so the clock stays exactly 12:1 — mnVel = 12 x
+      // hrVel on every step, in and out of TIME FREEZE)
+      a.clkInit = true;
+      a.hrA = normA(a.wep.ang);
+      a.mnA = normA(a.wep.ang + Math.PI * 0.5);
+      var jit = 1 + 0.04 * Math.sin(a.wep.ang * 3.7 + 0.3);
+      a.hrVel = ch.hrOmega * jit;
+      a.mnVel = ch.mnOmega * jit;
+      a.hrLast = -9; a.mnLast = -9;
+    }
+    a.hrA = normA(a.hrA + a.hrVel * dt);
+    a.mnA = normA(a.mnA + a.mnVel * dt);
+    // the body faces its hour hand (the page's shared face reads a.ang)
+    a.wep.ang = a.hrA; a.ang = a.hrA;
+    // HOUR hand — short, heavy, slow: the clover filigree + needle
+    if (a.lt - a.hrLast >= ch.hrCd) {
+      var hEnv = chronosHandEnv(a, ch.hrLen, ch.hrTip, ch.hrW0, ch.hrW1, ch.hrTipW, 'hr');
+      if (chronosHandAny(st, a, o, a.hrA, hEnv)) {
+        var hp1 = chronosHandParts(a, a.hrA, ch.hrLen, ch.hrW0, ch.hrW1, ch.hrTip, ch.hrTipW, 'hr');
+        if (chronosHandHit(st, a, o, 'chronoshr', a.hrA, hp1, ch.hrDmg, ch.hrKnock || 0)) {
+          a.hrLast = a.lt; a.hrN++; a.hits++;
+          if (ch.hitUlt) chargeUlt(st, a.side, ch.hitUlt);
+        }
+      }
+    }
+    // MINUTE hand — long, light, quick: the scroll loop chain + spear nose
+    if (a.lt - a.mnLast >= ch.mnCd) {
+      var mEnv = chronosHandEnv(a, ch.mnLen, ch.mnTip, ch.mnW0, ch.mnW1, ch.mnTipW, 'mn');
+      if (chronosHandAny(st, a, o, a.mnA, mEnv)) {
+        var hp2 = chronosHandParts(a, a.mnA, ch.mnLen, ch.mnW0, ch.mnW1, ch.mnTip, ch.mnTipW, 'mn');
+        if (chronosHandHit(st, a, o, 'chronos', a.mnA, hp2, ch.mnDmg, ch.mnKnock || 0)) {
+          a.mnLast = a.lt; a.mnN++; a.hits++;
+          if (ch.hitUlt) chargeUlt(st, a.side, ch.hitUlt);
+        }
+      }
+    }
+  }
+
   function fireTick(st, a, o, dt) {
     var ch = a.ch;
     // 🧹 v17 — 2v2: a downed shooter fires nothing
@@ -7403,8 +7806,10 @@
     var keep = [];
     for (var i = 0; i < st.bullets.length; i++) {
       var bl = st.bullets[i];
-      bl.x += bl.vx * dt; bl.y += bl.vy * dt;
-      bl.life -= dt;
+      // ⏳ CHRONOS — a hostile bolt runs on its owner's time scale
+      var bdt = dt * ((st.b[bl.side] && st.b[bl.side].ts) || 1);
+      bl.x += bl.vx * bdt; bl.y += bl.vy * bdt;
+      bl.life -= bdt;
       var dead = bl.life <= 0;
       var e3 = 0;
       if (bl.x < e3 + bl.r || bl.x > W - e3 - bl.r || bl.y < e3 + bl.r || bl.y > H - e3 - bl.r) dead = true;
@@ -7523,6 +7928,9 @@
     if (ch.ultKind === 'gravity') {
       a.satPull = 0; a.satBurst = 0; a.satGravOn = false;
     }
+    // ⏳ TIME FREEZE — the field closes with the cast (chronosScales reads
+    // ultOn false on the next step: every body is back on x1.00 time)
+    if (ch.ultKind === 'timefreeze') { a.ts = 1; a._tf = false; }
     // 🎲 DICE ROLL — the active window is over: every chip that did not hit
     // goes back to the 0-damage bouncing state (size / speed / homing undone)
     if (ch.ultKind === 'dice' && a.diceOn) diceEnd(st, a);
@@ -7811,8 +8219,15 @@
       a.ult = Math.min(1, a.ult + STATS.ultRate * dt);
       return;
     }
+    // ⏳ TIME FREEZE — the 2.00 s field is measured in REAL time: the caster's
+    // own 1.40x clock must not eat its own cast, so the cast clock runs on dt / ts
+    // (exactly 120 steps of the 60 Hz step whatever the scale). The snap to 0
+    // inside 1e-6 s drops the float residue of 120 subtractions of 1/60, so the
+    // field closes ON the 120th scaled frame (not one frame later).
+    if (ch.ultKind === 'timefreeze') dt = dt / ((a.ts || 1) || 1);
     a.ultT += dt;
     a.ultAct = Math.max(0, a.ultAct - dt);
+    if (ch.ultKind === 'timefreeze' && a.ultAct < 1e-6) a.ultAct = 0;
     var t = a.ultT, wind = ch.ultWind || 0;
 
     // THE CHARGE IS A STANDSTILL — for the whole wind-up the caster stays
@@ -7851,8 +8266,8 @@
         var du = aimAt(a, o, 0.05);
         a.vx = Math.cos(du) * ch.speed * ch.ultDash;
         a.vy = Math.sin(du) * ch.speed * ch.ultDash;
-        if (st.t - a.ultTick >= ch.ultCd) {
-          a.ultTick = st.t;
+        if (a.lt - a.ultTick >= ch.ultCd) {
+          a.ultTick = a.lt;
           var ddx = o.x - a.x, ddy = o.y - a.y, dl = len2(ddx, ddy) || 1;
           if (dl <= a.r + o.r + 2.2) {
             hurtBody(st, a, o, ch.ultDmg, a.x + ddx / dl * a.r, a.y + ddy / dl * a.r, 'ult');
@@ -8128,6 +8543,12 @@
     } else if (ch.ultKind === 'gravity') {
       // 🪐 SINGULARITY — accretion pull, then the supernova burst
       satGravityStep(st, a, o, dt, t, wind);
+    } else if (ch.ultKind === 'timefreeze') {
+      // ⏳ TIME FREEZE — the field IS the cast clock: chronosScales() reads
+      // ultOn + ultAct > 0 and runs the caster at `ultFast` 1.40, every
+      // living hostile body and its projectiles at `ultSlow` 0.30 for the
+      // whole 2.00 s. No wind-up and no blow of its own — the caster's two
+      // hands (sped to 1.40x) do the damage. The cast ends at ultAct 0.
     }
     if (a.ultAct <= 0) endUlt(st, a);
   }
@@ -8180,11 +8601,15 @@
     if (dt === undefined) dt = DT;
     st.t += dt;
     var F = st.fighters, N = F.length, i, j, k, a, o;
+    // ⏳ CHRONOS — the local clocks: b.lt += dt x b.ts (1.00 for everyone
+    // unless a TIME FREEZE is up — see chronosScales)
+    chronosScales(st);
+    for (i = 0; i < N; i++) { if (F[i]) F[i].lt += dt * (F[i].ts || 1); }
     if (multi) promoteAllMulti(st);
     st.order = (st.order + 1) % N;
     var start = st.order;
     // 🧹 v17 — 2v2: a downed body no longer walks, drifts or bounces
-    for (i = 0; i < N; i++) if (F[i].hp > 0) moveBody(st, F[i], dt);
+    for (i = 0; i < N; i++) if (F[i].hp > 0) moveBody(st, F[i], dt * (F[i].ts || 1));
     for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
       var A0 = F[i], B0 = F[j];
       if (!(A0.hp > 0) || !(B0.hp > 0)) continue;
@@ -8193,36 +8618,38 @@
     }
     if (multi) { cleanupDeadMulti(st); if (checkMultiEnd(st)) return; }
     for (i = 0; i < N; i++) berserkTick(st, F[i]);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) berserkChase(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) berserkChase(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) weapon(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) weapon(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) clawTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) clawTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) vampSwing(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) vampSwing(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) greatSwing(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) greatSwing(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) hookSwing(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) hookSwing(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) matSwing(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) matSwing(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) rookTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) rookTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) satTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) satTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) bombTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) chronosTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) boxerTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) bombTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) chipTick(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) boxerTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) ultStep(st, a, o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) chipTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
-    for (i = 0; i < N; i++) if (F[i].id === 'hook' && (!multi || F[i].hp > 0)) hookChainStep(st, F[i], dt);
-    for (i = 0; i < N; i++) if (F[i].id === 'matador' && (!multi || F[i].hp > 0)) capeStep(st, F[i], dt);
-    for (i = 0; i < N; i++) if (F[i].id === 'clone' && (!multi || F[i].hp > 0)) mitosisTick(st, F[i], dt);
-    for (i = 0; i < N; i++) if (F[i].id === 'shooter' && (!multi || F[i].hp > 0)) { o = foeOf(st, F[i]); if (o) fireTick(st, F[i], o, dt); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) ultStep(st, a, o, dt * (a.ts || 1)); }
+    if (multi) promoteAllMulti(st);
+    for (i = 0; i < N; i++) if (F[i].id === 'hook' && (!multi || F[i].hp > 0)) hookChainStep(st, F[i], dt * (F[i].ts || 1));
+    for (i = 0; i < N; i++) if (F[i].id === 'matador' && (!multi || F[i].hp > 0)) capeStep(st, F[i], dt * (F[i].ts || 1));
+    for (i = 0; i < N; i++) if (F[i].id === 'clone' && (!multi || F[i].hp > 0)) mitosisTick(st, F[i], dt * (F[i].ts || 1));
+    for (i = 0; i < N; i++) if (F[i].id === 'shooter' && (!multi || F[i].hp > 0)) { o = foeOf(st, F[i]); if (o) fireTick(st, F[i], o, dt * (F[i].ts || 1)); }
     clonesStep(st, dt);
     bulletsStep(st, dt);
     bombsStep(st, dt);
@@ -8316,6 +8743,9 @@
     if (dt === undefined) dt = DT;
     st.t += dt;
     var A = st.b[0], B = st.b[1];
+    // ⏳ CHRONOS — the local clocks (see chronosScales)
+    chronosScales(st);
+    A.lt += dt * (A.ts || 1); B.lt += dt * (B.ts || 1);
 
     // Both fighters are identical in a mirror match, so whichever one is
     // resolved first in a frame would always win the race for a simultaneous
@@ -8323,83 +8753,87 @@
     st.order = (st.order + 1) & 1;
     var first = st.order === 0 ? A : B;
     var second = st.order === 0 ? B : A;
-    moveBody(st, A, dt);
-    moveBody(st, B, dt);
+    moveBody(st, A, dt * (A.ts || 1));
+    moveBody(st, B, dt * (B.ts || 1));
     collide(st, A, B, dt);
 
     // ⚔️ BERSERKER — PASSIVE ② is stamped off the bar first, then its pursuit
     // runs the same frame (a body that just crossed awakeAt already chases)
     berserkTick(st, A);
     berserkTick(st, B);
-    berserkChase(st, A, B, dt);
-    berserkChase(st, B, A, dt);
+    berserkChase(st, A, B, dt * (A.ts || 1));
+    berserkChase(st, B, A, dt * (B.ts || 1));
 
-    weapon(st, first, second, dt);
-    weapon(st, second, first, dt);
+    weapon(st, first, second, dt * (first.ts || 1));
+    weapon(st, second, first, dt * (second.ts || 1));
 
     // 🐾 CLAW's own 3-fanged swipe: a ranged ability on the same alternating
     // order as the weapons, so neither seat owns the first cut
-    clawTick(st, first, second, dt);
-    clawTick(st, second, first, dt);
+    clawTick(st, first, second, dt * (first.ts || 1));
+    clawTick(st, second, first, dt * (second.ts || 1));
 
     // 🧛 the vampire's scythe: a rest pose and one committed swing at a time
     // (the claw's pattern, on the same alternating order)
-    vampSwing(st, first, second, dt);
-    vampSwing(st, second, first, dt);
+    vampSwing(st, first, second, dt * (first.ts || 1));
+    vampSwing(st, second, first, dt * (second.ts || 1));
 
     // ⚔️ the berserker's greatsword: the same pattern in a heavier hand
-    greatSwing(st, first, second, dt);
-    greatSwing(st, second, first, dt);
+    greatSwing(st, first, second, dt * (first.ts || 1));
+    greatSwing(st, second, first, dt * (second.ts || 1));
 
     // ⛓️ the hook's chain scythe: a rest pose and one committed swing at a
     // time, the vampire's pattern in a chain hand (v2)
-    hookSwing(st, first, second, dt);
-    hookSwing(st, second, first, dt);
+    hookSwing(st, first, second, dt * (first.ts || 1));
+    hookSwing(st, second, first, dt * (second.ts || 1));
 
     // 🐂 the matador's muleta: the same committed swing in a cloth hand
-    matSwing(st, first, second, dt);
-    matSwing(st, second, first, dt);
+    matSwing(st, first, second, dt * (first.ts || 1));
+    matSwing(st, second, first, dt * (second.ts || 1));
 
     // ♜ the rook's axis walk and the aligned ACCEL DASH
-    rookTick(st, first, second, dt);
-    rookTick(st, second, first, dt);
+    rookTick(st, first, second, dt * (first.ts || 1));
+    rookTick(st, second, first, dt * (second.ts || 1));
 
     // 🪐 the saturn's ring field and its RING SHRED ticks
-    satTick(st, first, second, dt);
-    satTick(st, second, first, dt);
+    satTick(st, first, second, dt * (first.ts || 1));
+    satTick(st, second, first, dt * (second.ts || 1));
+
+    // ⏳ the chronos's two clock hands (a no-op for every other fighter)
+    chronosTick(st, first, second, dt * (first.ts || 1));
+    chronosTick(st, second, first, dt * (second.ts || 1));
 
     // 💣 the bomber's throw clock: one C4 pack a `bombCd` (the blaster's
     // fireTick in a heavier hand, on the same alternating order)
-    bombTick(st, first, second, dt);
-    bombTick(st, second, first, dt);
+    bombTick(st, first, second, dt * (first.ts || 1));
+    bombTick(st, second, first, dt * (second.ts || 1));
 
     // 🥊 the boxer's 4-hit combo: one punch at a time on the alternating order
-    boxerTick(st, first, second, dt);
-    boxerTick(st, second, first, dt);
+    boxerTick(st, first, second, dt * (first.ts || 1));
+    boxerTick(st, second, first, dt * (second.ts || 1));
 
     // 🎲 the gambler's chip throw clock: one chip along the spinning arm every
     // `chipCd` (a no-op for every other fighter)
-    chipTick(st, first, second, dt);
-    chipTick(st, second, first, dt);
+    chipTick(st, first, second, dt * (first.ts || 1));
+    chipTick(st, second, first, dt * (second.ts || 1));
 
     // ULTIMATES — the gauge and whatever cast it is running, one per side
-    ultStep(st, A, B, dt);
-    ultStep(st, B, A, dt);
+    ultStep(st, A, B, dt * (A.ts || 1));
+    ultStep(st, B, A, dt * (B.ts || 1));
 
     // ⛓️ the hook's chain moves AFTER the frame's swing / grab wrote its own
     // angle, so the fist and the pinned steel are always this frame's numbers
-    if (A.id === 'hook') hookChainStep(st, A, dt);
-    if (B.id === 'hook') hookChainStep(st, B, dt);
+    if (A.id === 'hook') hookChainStep(st, A, dt * (A.ts || 1));
+    if (B.id === 'hook') hookChainStep(st, B, dt * (B.ts || 1));
 
     // 🐂 the matador's cloth moves after the frame's swing / cast wrote its
     // hand angle (fixed step, no rng — the page paints these nodes)
-    if (A.id === 'matador') capeStep(st, A, dt);
-    if (B.id === 'matador') capeStep(st, B, dt);
+    if (A.id === 'matador') capeStep(st, A, dt * (A.ts || 1));
+    if (B.id === 'matador') capeStep(st, B, dt * (B.ts || 1));
 
-    if (A.id === 'clone') mitosisTick(st, A, dt);
-    if (B.id === 'clone') mitosisTick(st, B, dt);
-    if (A.id === 'shooter') fireTick(st, A, B, dt);
-    if (B.id === 'shooter') fireTick(st, B, A, dt);
+    if (A.id === 'clone') mitosisTick(st, A, dt * (A.ts || 1));
+    if (B.id === 'clone') mitosisTick(st, B, dt * (B.ts || 1));
+    if (A.id === 'shooter') fireTick(st, A, B, dt * (A.ts || 1));
+    if (B.id === 'shooter') fireTick(st, B, A, dt * (B.ts || 1));
 
     clonesStep(st, dt);
     bulletsStep(st, dt);
@@ -8619,7 +9053,7 @@
           var interval = src.ch.poisonTick || 0.90;
           var bite = src.ch.poisonDps * STATS.globalDmg * src.pw * interval;
           if (!(bite > 0) || !isFinite(bite)) continue;
-          sk.t += dt;
+          sk.t += dt * ((vic && vic.ts) || 1);   // ⏳ CHRONOS — the poisoned side's clock
           while (sk.ticks > 0 && sk.t >= interval) {
             sk.t -= interval; sk.ticks--;
             var dealt = biteBody(st, v, ent, bite);
@@ -8634,7 +9068,7 @@
       p.n = venomCount(st, v);
       for (var sk2 in totBySrc) chargeUlt(st, +sk2, totBySrc[sk2] * STATS.ultGain);
       chargeUlt(st, v, tot * STATS.ultTake);
-      p.acc += tot; p.emitT += dt;
+      p.acc += tot; p.emitT += dt * ((vic && vic.ts) || 1);
       if (tot > 0 && (p.emitT >= 0.20 || !fighterAlive(st, vic))) {
         var at = venomWorst(st, v, vic);
         pushEv(st, { k: 'poison', x: at.x, y: at.y, s: lastSrc, v: v, d: p.acc });
@@ -8861,6 +9295,11 @@
   }
   function bossTick(st, dt) {
     var B = st.boss, c = B.cfg, boss = st.b[B.side], i;
+    // ⏳ CHRONOS — the boss's own clock (its ts: 0.30 while a TIME FREEZE
+    // of the party is up): casts, webs, pools, cooldowns and its crawl
+    // all run on the scaled dt; the party's own web timers keep real time
+    var dtR = dt;
+    dt = dt * ((boss && boss.ts) || 1);
     if (B.invuln > 0) B.invuln = Math.max(0, B.invuln - dt);
     // web balls in flight: straight line, wall bounce, first party fighter
     // touched is trapped on the spot (the spider holds nothing)
@@ -8893,7 +9332,7 @@
     for (i = 0; i < st.b.length; i++) {
       var f = st.b[i];
       if (!(f.webT > 0)) continue;
-      f.webT -= dt;
+      f.webT -= dtR;
       if (f.webT <= 0) {
         f.webT = 0;
         if (f.pin && f.pinBy === B.side) {
@@ -9247,6 +9686,8 @@
   }
   function pyrTick(st, dt) {
     var B = st.boss, c = B.cfg, boss = st.b[B.side], i, j;
+    // ⏳ CHRONOS — the fixed pyramid's own clock (see bossTick)
+    dt = dt * ((boss && boss.ts) || 1);
     // FIXED: re-seat the pyramid dead centre every tick — knockback, pin,
     // pull, stun and throws all die here (position plays do not exist)
     boss.x = W * 0.5; boss.y = H * 0.5;
@@ -9431,6 +9872,410 @@
     boss.ult = B.cast ? 1 : clamp(1 - Math.max(0, nextIn) / nextCd, 0, 1);
   }
 
+
+  /* ========================================================================
+     RAID — HOLLOW MOON BOSS (3 vs boss, settok #132/#136, isolated sample v2)
+     ------------------------------------------------------------------------
+     A cratered moon sphere drifting slowly at the top centre; at 50% HP
+     the shell cracks (bell, no shell fragments left behind) and a
+     titanium armor / gear ring / machine core is exposed. Phase 1:
+     GRAVITY TIDE, CRATER MORTAR, DEBRIS ORBIT (orbit only, respawns).
+     Phase 2: GEAR SAW (always-on ring; cast reverses + spins up),
+     CORE PULL -> OVERLOAD NOVA. No armor shards / fragments in phase 2
+     (settok #136). HP<=20%: GRAVITY
+     INVERSION once. fixed:true reuses the pyramid wall-collision branch;
+     hmTick re-seats the drifting position every tick. Damage cfg fields
+     are RAW (x globalDmg), the spider/pyramid convention.
+     Tuning: HOLLOWMOON_CFG, overridable via createMulti({bossCfg}).
+     ====================================================================== */
+  var HOLLOWMOON_CH = {
+    id: 'hollowmoon', en: 'HOLLOW MOON', ko: '할로우 문', icon: '🌑',
+    r: 11.5, speed: 0, pw: 1.0,
+    contactDmg: 5.0, contactCd: 1.0, knock: 45,
+    ultName: 'GRAVITY PATTERNS', ultKind: 'boss'
+  };
+  var HOLLOWMOON_CFG = {
+    hp: 370, hitCap: 6, webVuln: 1, biteDmg: 3.8, biteMul2: 1.0,
+    homeY: 15.5, driftAmp: 6.5, driftSpd: 0.22,
+    // 1 GRAVITY TIDE — SATURN-ult grade drag (positional, tideSpd u/s)
+    //    into a tight hold ring, then a radial burst fling; wall = dmg
+    tideFirst: 2.5, tideCd: 9, tideTele: 0.7, tidePull: 1.9,
+    tideSpd: 105, tideHold: 6.0,
+    tideFling: 170, tideWallDmg: 6.31,                 // 실차감 4
+    // 2 CRATER MORTAR — telegraphed arcs, rocks stay as rolling obstacles
+    mortarFirst: 4.5, mortarCd: 9.5, mortarTele: 0.85, mortarLock: 0.28,
+    mortarR: 6.0, mortarDmg: 11.04, mortarKnock: 70,   // 실차감 7
+    rockR: 3.0, rockDur: 6, rockDmg: 4.73,             // 실차감 3
+    // 3 DEBRIS ORBIT — orbiting shield rocks only (settok #136: no
+    //    launch); breaking a rock bills the boss bonus damage (direct
+    //    HP) and it respawns into orbit after debrisRespawn seconds
+    debrisN: 5, debrisHp: 16, debrisRespawn: 4.0,
+    debrisBonus: 6, debrisDmg: 9.46, debrisKnock: 0,   // v3: contact knock removed (user 2026-12-28)
+    // transition at 50%: crack + bell + shell split, brief invuln, shock
+    phaseAt: 0.5, phaseR: 200, phaseDmg: 6.31, phaseKnock: 95, crackDur: 1.1, // v4: 맵 전체 (아레나 65x65 대각선 91.9 초과)
+    coreR: 8.5,
+    // 4 GEAR SAW — always-on rotating tooth ring in phase 2; cast reverses
+    //    and spins it up; teeth eat blows (hurt() gap approximation)
+    gearFirst: 3, gearCd: 7, gearTeeth: 10, gearDmg: 5.0, gearKnock: 0, // v3: tooth knock removed
+    // 5 CORE PULL -> OVERLOAD NOVA — SATURN-ult grade drag (pullSpd,
+    //    same 120 u/s as SINGULARITY) onto the core, then radial blast
+    pullFirst: 5, pullCd: 12, pullTele: 0.7, pullDur: 1.6, pullSpd: 120,
+    novaDmg: 10.0, novaKnock: 215, novaWallDmg: 6.31,  // 실차감 6.3 / 4
+    // 발악 HP<=20%: GRAVITY INVERSION once — party falls to the ceiling
+    invAt: 0.20, invTele: 0.8, invDur: 2.4, invWallDmg: 7.89
+  };
+  function hmAngDiff(a, b) {
+    var d = a - b;
+    while (d > Math.PI) d -= TAU;
+    while (d < -Math.PI) d += TAU;
+    return d;
+  }
+  function hmToothAt(B, ang) {
+    var pitch = TAU / (B.cfg.gearTeeth || 10);
+    var f = ((ang - B.gearAng) % pitch + pitch) % pitch;
+    return f < pitch * 0.55;
+  }
+  function hmWallArm(st, v, rawDmg) {
+    st.boss.wall[v.side] = { t: st.t + 1.6, armAt: st.t + 0.15, dmg: rawDmg };
+  }
+  function hmFling(st, v, dx, dy, power, wallRaw) {
+    if (v.pin || knockImmune(v)) return;
+    var d = len2(dx, dy) || 1;
+    v.kvx += dx / d * power; v.kvy += dy / d * power;
+    v.kHold = Math.max(v.kHold || 0, 0.55);
+    if (wallRaw > 0) hmWallArm(st, v, wallRaw);
+  }
+  // SATURN SINGULARITY-grade drag (satPullOne's rule, boss centre):
+  // position steps toward (cx,cy) at spd u/s, never past hold radius;
+  // walk velocity folds onto the pull line (+ optional swirl share);
+  // inside the hold ring the outward velocity share is removed so the
+  // body stays caught. Super armor / ghost / pin / knock-immune exempt.
+  function hmDrag(st, v, cx, cy, hold, spd, swirl, dt) {
+    if (!v || v.dead || !(v.hp > 0) || v.pin) return false;
+    if (ghosted(v) || superArmor(v) || knockImmune(v)) return false;
+    var dx = cx - v.x, dy = cy - v.y;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (!(d > 1e-6)) return false;
+    var ux = dx / d, uy = dy / d;
+    if (d > hold) {
+      var step = Math.min(d - hold, spd * dt);
+      v.x += ux * step; v.y += uy * step;
+      v.vx = (ux - uy * swirl) * spd * 0.80;
+      v.vy = (uy + ux * swirl) * spd * 0.80;
+    } else {
+      var vr = v.vx * ux + v.vy * uy;
+      if (vr < 0) { v.vx -= vr * ux; v.vy -= vr * uy; }
+      v.vx += -uy * swirl * spd * 0.35 * dt * 3;
+      v.vy += ux * swirl * spd * 0.35 * dt * 3;
+    }
+    return true;
+  }
+  function hmCastStart(st, kind) {
+    var B = st.boss, c = B.cfg, boss = st.b[B.side], party = bossParty(st), i;
+    if (!party.length) return false;
+    if (kind === 'tide') {
+      B.cast = { kind: kind, stage: 0, t: c.tideTele, dur: c.tideTele, x: boss.x, y: boss.y };
+      pushEv(st, { k: 'tidetele', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
+    } else if (kind === 'mortar') {
+      var marks = [];
+      for (i = 0; i < party.length; i++)
+        marks.push({ side: party[i].side, x: party[i].x, y: party[i].y });
+      B.cast = { kind: kind, stage: 0, t: c.mortarTele, dur: c.mortarTele,
+                 x: boss.x, y: boss.y, marks: marks };
+      pushEv(st, { k: 'mortartele', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: marks.length });
+    } else if (kind === 'gear') {
+      B.cast = { kind: kind, stage: 0, t: 0.5, dur: 0.5, x: boss.x, y: boss.y };
+      pushEv(st, { k: 'geartele', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: B.gearDir });
+    } else if (kind === 'pull') {
+      B.cast = { kind: kind, stage: 0, t: c.pullTele, dur: c.pullTele, x: boss.x, y: boss.y };
+      pushEv(st, { k: 'pulltele', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
+    } else if (kind === 'inversion') {
+      B.cast = { kind: kind, stage: 0, t: c.invTele, dur: c.invTele, x: boss.x, y: boss.y };
+      pushEv(st, { k: 'invtele', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
+    }
+    B.stats.cast[kind]++;
+    return true;
+  }
+  function hmTick(st, dt) {
+    var B = st.boss, c = B.cfg, boss = st.b[B.side], i, j;
+    // slow drift at the top centre; fixed branch keeps knock/pin out
+    boss.x = W * 0.5 + Math.sin(st.t * c.driftSpd * TAU * 0.16 + B.driftPh) * c.driftAmp;
+    boss.y = c.homeY + Math.sin(st.t * 0.55 + B.driftPh) * 1.1;
+    boss.vx = 0; boss.vy = 0; boss.kvx = 0; boss.kvy = 0; boss.kHold = 0;
+    boss.pin = false; boss.pinBy = -1; boss.stunT = 0; boss.webT = 0;
+    if (B.invuln > 0) B.invuln = Math.max(0, B.invuln - dt);
+    if (B.crackT > 0) B.crackT = Math.max(0, B.crackT - dt);
+    // v6 (settok #148/#149): the phase-2 shockwave fires when the shell
+    // finishes splitting into the machine (crackT ends), not at HP50%
+    if (B.phaseShockPending && B.crackT <= 0 && boss.hp > 0) {
+      B.phaseShockPending = false;
+      var pparty = bossParty(st);
+      bossShock(st, boss.x, boss.y, c.phaseR, c.phaseDmg, c.phaseKnock, 'phase2hit', true);
+      for (i = 0; i < pparty.length; i++) hmWallArm(st, pparty[i], c.tideWallDmg * 0.7);
+      pushEv(st, { k: 'phase2', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
+      pushEv(st, { k: 'hmbell', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
+    }
+    if (!(boss.hp > 0)) {
+      B.cast = null; B.debris.length = 0; B.rocks.length = 0;
+      return;
+    }
+    var party = bossParty(st);
+    // ---- phase 2 transition: crack -> bell -> shell split (no fragments)
+    if (B.phase === 1 && boss.hp <= boss.maxHp * c.phaseAt) {
+      B.phase = 2; B.phaseAt = st.t; B.crackT = c.crackDur; B.invuln = c.crackDur;
+      B.cast = null;
+      for (var pk in B.cds) B.cds[pk] = Math.max(B.cds[pk], 1.2);
+      B.cds.gear = Math.min(B.cds.gear, 2.5);
+      // settok #136: no shell fragments, no armor shards — the shell
+      // simply splits open and phase-1 debris is gone for good
+      B.debris.length = 0;
+      boss.r = c.coreR;
+      // v6: shock + bell deferred to transform completion (above)
+      B.phaseShockPending = true;
+      pushEv(st, { k: 'hmcrack', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
+    }
+    // ---- 발악: gravity inversion once at HP<=20% (preempts scheduler)
+    if (B.phase >= 2 && !B.invUsed && boss.hp <= boss.maxHp * c.invAt &&
+        B.crackT <= 0 && (!B.cast || B.cast.kind !== 'inversion')) {
+      B.invUsed = true;
+      hmCastStart(st, 'inversion');
+    }
+    // ---- wall-slam billing for flings / nova / inversion
+    for (var wk in B.wall) {
+      var wf = B.wall[wk], wv = st.b[+wk];
+      if (!wv || !(wv.hp > 0) || st.t > wf.t) { delete B.wall[wk]; continue; }
+      if (st.t < wf.armAt) continue;
+      var atWall = wv.x <= wv.r + 0.35 || wv.x >= W - wv.r - 0.35 ||
+                   wv.y <= wv.r + 0.35 || wv.y >= H - wv.r - 0.35;
+      if (atWall) {
+        delete B.wall[wk];
+        B.stats.wallHits++;
+        hurt(st, boss, wv, wf.dmg, wv.x, wv.y, 'hmwall', false);
+        pushEv(st, { k: 'hmwallfx', x: wv.x, y: wv.y, s: B.side, v: wv.side, c: 'hollowmoon', d: wf.dmg });
+      }
+    }
+    // ---- debris orbit (phase 1 only; orbit + respawn, never launched)
+    var orbitSpd = 0.65;
+    for (i = B.debris.length - 1; i >= 0; i--) {
+      var db = B.debris[i];
+      if (db.state === 'orbit') {
+        if (db.spawnT > 0) db.spawnT -= dt;
+        db.ang += orbitSpd * dt;
+        db.x = boss.x + Math.cos(db.ang) * (boss.r + 3.6);
+        db.y = boss.y + Math.sin(db.ang) * (boss.r + 3.6);
+        if (db.hitCd > 0) db.hitCd -= dt;
+        // party bodies / bullets breaking the rock -> boss bonus damage
+        var broke = false;
+        for (j = 0; j < party.length && !broke; j++) {
+          var pv = party[j];
+          if (len2(pv.x - db.x, pv.y - db.y) < pv.r + db.r && db.hitCd <= 0) {
+            db.hitCd = 0.45; db.hp -= 8;
+            hurt(st, boss, pv, 3.15, db.x, db.y, 'debrishit', false);
+            pushEv(st, { k: 'debrischip', x: db.x, y: db.y, s: B.side, v: pv.side, c: 'hollowmoon', d: db.hp });
+            if (db.hp <= 0) broke = true;
+          }
+        }
+        for (j = 0; j < st.bullets.length && !broke; j++) {
+          var bl = st.bullets[j];
+          if (bl && len2(bl.x - db.x, bl.y - db.y) < db.r + 1) {
+            db.hp -= 8; bl.dead = true;
+            if (db.hp <= 0) broke = true;
+          }
+        }
+        if (broke) {
+          B.stats.debrisBroken++;
+          boss.hp = Math.max(0, boss.hp - c.debrisBonus);
+          boss.flash = 1;
+          pushEv(st, { k: 'debrisbreak', x: db.x, y: db.y, s: B.side, c: 'hollowmoon', d: c.debrisBonus });
+          db.state = 'gone'; db.t = c.debrisRespawn; db.hp = c.debrisHp;
+        }
+      } else { // gone: respawn into orbit
+        db.t -= dt;
+        if (db.t <= 0 && B.phase === 1) { db.state = 'orbit'; db.hp = c.debrisHp; db.spawnT = 0.45; }
+      }
+    }
+    // ---- mortar rocks: arc in, then roll as obstacles
+    for (i = B.rocks.length - 1; i >= 0; i--) {
+      var rk = B.rocks[i];
+      if (rk.mode === 'arc') {
+        rk.at += dt;
+        var rp = clamp(rk.at / rk.adur, 0, 1);
+        rk.x = rk.sx + (rk.tx - rk.sx) * rp;
+        rk.y = rk.sy + (rk.ty - rk.sy) * rp;
+        rk.z = Math.sin(rp * Math.PI) * 14;
+        if (rp >= 1) {
+          rk.mode = 'roll'; rk.z = 0; rk.t = c.rockDur;
+          rk.vx = (rk.tx - rk.sx) * 0.55; rk.vy = (rk.ty - rk.sy) * 0.55 + 14;
+          B.stats.mortarHits += bossShock(st, rk.x, rk.y, c.mortarR,
+                                           c.mortarDmg, c.mortarKnock, 'mortarhit', false);
+          pushEv(st, { k: 'mortarland', x: rk.x, y: rk.y, s: B.side, c: 'hollowmoon', d: 0 });
+        }
+      } else {
+        rk.t -= dt;
+        rk.x += rk.vx * dt; rk.y += rk.vy * dt;
+        rk.vx *= 1 - 0.55 * dt; rk.vy *= 1 - 0.55 * dt;
+        if (rk.x < rk.r) { rk.x = rk.r; rk.vx = Math.abs(rk.vx) * 0.85; }
+        else if (rk.x > W - rk.r) { rk.x = W - rk.r; rk.vx = -Math.abs(rk.vx) * 0.85; }
+        if (rk.y < rk.r) { rk.y = rk.r; rk.vy = Math.abs(rk.vy) * 0.85; }
+        else if (rk.y > H - rk.r) { rk.y = H - rk.r; rk.vy = -Math.abs(rk.vy) * 0.85; }
+        for (j = 0; j < party.length; j++) {
+          var rv = party[j];
+          var rdx = rv.x - rk.x, rdy = rv.y - rk.y, rd = len2(rdx, rdy);
+          if (rd > 0.01 && rd < rv.r + rk.r) {
+            rv.x = rk.x + rdx / rd * (rv.r + rk.r + 0.02);
+            rv.y = rk.y + rdy / rd * (rv.r + rk.r + 0.02);
+            clampInside(rv);
+            var rsp = len2(rk.vx, rk.vy);
+            if (rsp > 12 && st.t - (rk.hitCd[rv.side] || -9) >= 0.7) {
+              rk.hitCd[rv.side] = st.t; B.stats.rockHits++;
+              hurt(st, boss, rv, c.rockDmg, rk.x, rk.y, 'rockhit', false);
+            }
+            rk.vx -= rdx / rd * 10; rk.vy -= rdy / rd * 10;
+          }
+        }
+        if (rk.t <= 0) B.rocks.splice(i, 1);
+      }
+    }
+    // ---- gear ring (phase 2): rotation, tooth contact, gap = safe
+    if (B.phase >= 2) {
+      B.gearAng += B.gearDir * B.gearSpd * dt;
+      B.gearSpd += (0.9 - B.gearSpd) * Math.min(1, dt * 0.8);
+      var gearR = boss.r + 2.6;
+      for (i = 0; i < party.length; i++) {
+        var gv = party[i];
+        var gdx = gv.x - boss.x, gdy = gv.y - boss.y, gd = len2(gdx, gdy);
+        if (gd < gearR + gv.r * 0.55 && gd > boss.r * 0.55 &&
+            hmToothAt(B, Math.atan2(gdy, gdx)) &&
+            st.t - (B.gearCd[gv.side] || -9) >= 1.3) {
+          B.gearCd[gv.side] = st.t; B.stats.gearHits++;
+          hurt(st, boss, gv, c.gearDmg, gv.x, gv.y, 'gearhit', false);
+        }
+      }
+    }
+    // ---- gravity inversion active: the party falls UP
+    if (B.invT > 0) {
+      B.invT -= dt;
+      for (i = 0; i < party.length; i++) {
+        var iv = party[i];
+        if (iv.pin || knockImmune(iv)) continue;
+        iv.vy -= 230 * dt;
+        iv.kvy -= 60 * dt;
+      }
+      if (B.invT <= 0) {
+        pushEv(st, { k: 'invend', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
+        for (i = 0; i < party.length; i++)
+          hmFling(st, party[i], 0, 1, 55, 0);
+      }
+    }
+    // ---- pattern scheduler (one cast at a time)
+    var kinds = B.phase >= 2 ? ['gear', 'pull'] : ['tide', 'mortar'];
+    var allKinds = ['tide', 'mortar', 'gear', 'pull'];
+    for (i = 0; i < allKinds.length; i++) B.cds[allKinds[i]] -= dt;
+    if (B.cast) {
+      var cast = B.cast;
+      cast.t -= dt;
+      if (cast.kind === 'tide' && cast.stage === 1) {
+        // 쭉 빨아들이기: positional drag onto the hold ring (clones too),
+        // then 터뜨리기: radial burst fling + wall billing
+        for (i = 0; i < party.length; i++)
+          hmDrag(st, party[i], boss.x, boss.y,
+                 boss.r + party[i].r + c.tideHold, c.tideSpd, 0.35, dt);
+        for (i = 0; i < st.clones.length; i++) {
+          var tcl = st.clones[i];
+          if (tcl.team !== B.team && !tcl.dead && tcl.hp > 0)
+            hmDrag(st, tcl, boss.x, boss.y,
+                   boss.r + tcl.r + c.tideHold, c.tideSpd, 0.35, dt);
+        }
+        if (cast.t <= 0) {
+          B.cast = null; B.cds.tide = c.tideCd;
+          for (i = 0; i < party.length; i++) {
+            var fv2 = party[i];
+            var fdx = fv2.x - boss.x, fdy = fv2.y - boss.y, fd = len2(fdx, fdy) || 1;
+            hmFling(st, fv2, fdx / fd + (-fdy / fd) * 0.35,
+                    fdy / fd + (fdx / fd) * 0.35, c.tideFling, c.tideWallDmg);
+          }
+          pushEv(st, { k: 'tidefling', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: party.length });
+        }
+      } else if (cast.kind === 'pull' && cast.stage === 1) {
+        // 토성 필살기급 흡인: 120 u/s positional drag onto the core
+        // surface (clones too), then OVERLOAD NOVA radial blast
+        for (i = 0; i < party.length; i++)
+          hmDrag(st, party[i], boss.x, boss.y,
+                 boss.r + party[i].r + 0.5, c.pullSpd, 0.18, dt);
+        for (i = 0; i < st.clones.length; i++) {
+          var pcl = st.clones[i];
+          if (pcl.team !== B.team && !pcl.dead && pcl.hp > 0)
+            hmDrag(st, pcl, boss.x, boss.y,
+                   boss.r + pcl.r + 0.5, c.pullSpd, 0.18, dt);
+        }
+        if (cast.t <= 0) {
+          B.cast = null; B.cds.pull = c.pullCd;
+          B.stats.novaHits += bossShock(st, boss.x, boss.y, 46,
+                                        c.novaDmg, c.novaKnock, 'novahit', false);
+          for (i = 0; i < party.length; i++) {
+            party[i].kHold = Math.max(party[i].kHold || 0, 0.6);
+            hmWallArm(st, party[i], c.novaWallDmg);
+          }
+          pushEv(st, { k: 'nova', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: party.length });
+        }
+      } else if (cast.kind === 'mortar' && cast.stage === 0) {
+        if (cast.t > c.mortarLock) {
+          for (i = 0; i < cast.marks.length; i++) {
+            var mv = st.b[cast.marks[i].side];
+            if (mv && mv.hp > 0) {
+              cast.marks[i].x = clamp(mv.x + mv.vx * 0.10, 5, W - 5);
+              cast.marks[i].y = clamp(mv.y + mv.vy * 0.10, 5, H - 5);
+            }
+          }
+        }
+        if (cast.t <= 0) {
+          B.cast = null; B.cds.mortar = c.mortarCd;
+          for (i = 0; i < cast.marks.length; i++) {
+            B.rocks.push({ mode: 'arc', sx: boss.x, sy: boss.y + boss.r * 0.5,
+                           tx: cast.marks[i].x, ty: cast.marks[i].y,
+                           x: boss.x, y: boss.y, z: 0, at: -i * 0.16,
+                           adur: 0.85, r: c.rockR, t: c.rockDur,
+                           vx: 0, vy: 0, hitCd: {} });
+          }
+          pushEv(st, { k: 'mortar', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: cast.marks.length });
+        }
+      } else if (cast.t <= 0) {
+        var kind0 = cast.kind;
+        B.cast = null;
+        if (kind0 === 'tide') {
+          cast.stage = 1; cast.t = c.tidePull; cast.dur = c.tidePull;
+          B.cast = cast;
+          pushEv(st, { k: 'tide', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
+        } else if (kind0 === 'pull') {
+          cast.stage = 1; cast.t = c.pullDur; cast.dur = c.pullDur;
+          B.cast = cast;
+          pushEv(st, { k: 'corepull', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
+        } else if (kind0 === 'gear') {
+          B.cds.gear = c.gearCd;
+          B.gearDir = -B.gearDir; B.gearSpd = 2.6;
+          pushEv(st, { k: 'gearsaw', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: B.gearDir });
+        } else if (kind0 === 'inversion') {
+          B.invT = c.invDur;
+          for (i = 0; i < party.length; i++) hmWallArm(st, party[i], c.invWallDmg);
+          pushEv(st, { k: 'inversion', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
+          pushEv(st, { k: 'hmbell', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 1 });
+        }
+      }
+    } else if (B.crackT <= 0 && B.invT <= 0) {
+      var ready = null, overdue = 1e18;
+      for (i = 0; i < kinds.length; i++) {
+        var k2 = kinds[i];
+        if (B.cds[k2] > 0) continue;
+        if (B.cds[k2] < overdue) { overdue = B.cds[k2]; ready = k2; }
+      }
+      if (ready) hmCastStart(st, ready);
+    }
+    var nextIn = 1e18;
+    for (i = 0; i < kinds.length; i++)
+      if (B.cds[kinds[i]] < nextIn) nextIn = B.cds[kinds[i]];
+    boss.ult = B.cast ? 1 : clamp(1 - Math.max(0, nextIn) / 8, 0, 1);
+  }
+
   function createMulti(cfg) {
     cfg = cfg || {};
     var fighters = cfg.fighters || [];
@@ -9457,6 +10302,7 @@
       // 🕷️ RAID: the boss seat builds from its own stat line, never CHARS
       var ch = (f.boss && f.id === 'spider') ? SPIDER_CH
              : (f.boss && f.id === 'pyramid') ? PYRAMID_CH
+             : (f.boss && f.id === 'hollowmoon') ? HOLLOWMOON_CH
              : charOf(f.id || 'sword');
       var b = bodyOf(i, ch);
       b.team = (f.team === undefined) ? i : f.team;
@@ -9471,13 +10317,26 @@
       if (f.r !== undefined) b.r = f.r;
       if (f.pw !== undefined) b.pw = f.pw;
       if (f.boss) b.boss = true;
-      if (b.boss && (b.id === 'spider' || b.id === 'pyramid')) {
-        var isPyr = b.id === 'pyramid';
-        var bcfg = {}, bk, baseCfg = isPyr ? PYRAMID_CFG : BOSS_CFG;
+      if (b.boss && (b.id === 'spider' || b.id === 'pyramid' || b.id === 'hollowmoon')) {
+        var isPyr = b.id === 'pyramid', isHm = b.id === 'hollowmoon';
+        var bcfg = {}, bk, baseCfg = isPyr ? PYRAMID_CFG : isHm ? HOLLOWMOON_CFG : BOSS_CFG;
         for (bk in baseCfg) bcfg[bk] = baseCfg[bk];
         if (cfg.bossCfg) for (bk in cfg.bossCfg) bcfg[bk] = cfg.bossCfg[bk];
         if (f.hp === undefined) { b.hp = bcfg.hp; b.maxHp = bcfg.hp; }
-        st.boss = isPyr ? {
+        st.boss = isHm ? {
+          side: i, team: b.team, cfg: bcfg, phase: 1, phaseAt: -1,
+          kind: 'hollowmoon', fixed: true,
+          cast: null, pools: [], webs: [], debris: [],
+          rocks: [], wall: {}, gearCd: {},
+          invuln: 0, hidden: false, crackT: 0, invUsed: false, invT: 0,
+          gearAng: 0, gearDir: 1, gearSpd: 0.9, driftPh: rng() * TAU,
+          cds: { tide: bcfg.tideFirst, mortar: bcfg.mortarFirst,
+                 gear: bcfg.gearFirst, pull: bcfg.pullFirst },
+          stats: { cast: { tide: 0, mortar: 0, gear: 0,
+                           pull: 0, inversion: 0 },
+                   wallHits: 0, mortarHits: 0, rockHits: 0,
+                   debrisBroken: 0, gearHits: 0, novaHits: 0 }
+        } : isPyr ? {
           side: i, team: b.team, cfg: bcfg, phase: 1, phaseAt: -1,
           kind: 'pyramid', fixed: true,
           cast: null, pools: [], webs: [], rings: [], orbs: [], pillars: [],
@@ -9506,6 +10365,20 @@
       b.x = f.x === undefined ? W * 0.5 + Math.cos(ang) * rad : f.x;
       b.y = f.y === undefined ? H * 0.5 + Math.sin(ang) * rad : f.y;
       if (b.boss && f.x === undefined) { b.x = W * 0.5; b.y = H * 0.5; }
+      if (b.boss && b.id === 'hollowmoon' && f.y === undefined) {
+        b.y = bcfg.homeY;
+        for (var di = 0; di < bcfg.debrisN; di++)
+          st.boss.debris.push({ ang: di * TAU / bcfg.debrisN, state: 'orbit',
+                                x: b.x, y: b.y, vx: 0, vy: 0, t: 0,
+                                hp: bcfg.debrisHp, hitCd: 0, r: 2.2, spawnT: 0 });
+        // party starts in the lower arena, under the moon
+        var pxs = [0.24, 0.5, 0.76];
+        for (var pi = 0; pi < st.b.length; pi++) {
+          if (st.b[pi].boss) continue;
+          st.b[pi].x = W * pxs[pi % 3];
+          st.b[pi].y = H * 0.78;
+        }
+      }
       clampInside(b);
       var a0 = launchAngle(rng);
       var jit = 0.980 + rng() * 0.040;
@@ -9531,8 +10404,10 @@
 
   function stepMulti(st, dt) {
     if (dt === undefined) dt = DT;
+    if (!st.over) chronosScales(st);   // ⏳ CHRONOS — the boss tick reads boss.ts
     if (st.boss && !st.over) {
       if (st.boss.kind === 'pyramid') pyrTick(st, dt);
+      else if (st.boss.kind === 'hollowmoon') hmTick(st, dt);
       else bossTick(st, dt);
     }
     stepN(st, dt, true);
@@ -9712,6 +10587,7 @@
     createMulti: createMulti, stepMulti: stepMulti, simulateMulti: simulateMulti,
     BOSS_CFG: BOSS_CFG, SPIDER_CH: SPIDER_CH, BROOD_CH: BROOD_CH,
     PYRAMID_CFG: PYRAMID_CFG, PYRAMID_CH: PYRAMID_CH,
+    HOLLOWMOON_CFG: HOLLOWMOON_CFG, HOLLOWMOON_CH: HOLLOWMOON_CH,
     setBalance: setBalance, balanceSnapshot: balanceSnapshot, addVenom: addVenom,
     addVenomBody: addVenomBody, venomCount: venomCount,
     vampMul: vampMul, vampLow: vampLow,
@@ -9721,6 +10597,7 @@
     bloodBeamDur: bloodBeamDur, bloodTickDmg: bloodTickDmg, beamWall: beamWall,
     runRound: runRound, runPairs: runPairs,
     wepParts: wepParts, wepLen: wepLen,
+    chronosHandParts: chronosHandParts, chronosScales: chronosScales,
     cloneCells: cloneCells, hpTotal: hpTotal, cellDmg: cellDmg
   };
 
