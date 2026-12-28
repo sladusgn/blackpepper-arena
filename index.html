@@ -204,21 +204,42 @@
     box-shadow:0 0 0 2px #070b14, 0 4px 0 2px #070b14, inset 0 2px 0 rgba(255,255,255,.18);}
   .cell.onL::after,.cell.onR::after{left:4px;right:4px;bottom:3px;height:5px;background:var(--bright);}
   .cell.onL .nm,.cell.onR .nm{color:#ffffff;}
-  /* v23 — ⏳ CHRONOS (19th fighter, 2026-12-28 sample): 19 cells make a 4th
-     grid row. The tiles step down just enough that the 4th row still clears
-     the hint + actions on every phone the 18-cell screen fit (no scroll,
-     nothing clipped): the height is the room left after the fixed blocks
-     divided by four. Only a body carrying .v19 (CHARS.length > 18) runs
-     these lines — an 18-cell roster keeps its exact old sizes. */
-  body.v19 .cell{height:clamp(46px, calc((100vh - 488px) / 4), 84px);}
-  @media (max-height: 780px){
-    body.v19 .cell{height:clamp(44px, calc((100vh - 389px) / 4), 70px);}
-    body.v2.v19 .cell, body.vm.v19 .cell{height:clamp(44px, calc((100vh - 429px) / 4), 70px);}
+  /* v22.7.1 — ⏳ CHRONOS (19th fighter) fit fix on iPhone. 19 cells make a 4th
+     grid row, so the top fighter-slot cards (1v1 .match / 2v2 .match2 /
+     FFA·RAID .matchM, all 212 px with an empty bottom half) are halved to
+     108 px — that buys the 4th row its room back without squashing the
+     tiles. The cell height is the room left after the fixed blocks divided
+     by four, measured in dvh (the REAL visible viewport on iPhone Safari —
+     100vh is the tall toolbar-collapsed viewport there, which is what cut
+     the START button off) minus the safe-area insets the #sel padding
+     reserves. Icon + name scale with the tile so they never collide. Only
+     a body carrying .v19 (CHARS.length > 18) runs these lines. */
+  body.v19 .match,body.v19 #match2,body.v19 #matchM{height:108px;}
+  body.v19 .grid{grid-template-columns:repeat(6,minmax(0,1fr));}
+  body.v19 .side{padding:4px 6px 11px;}
+  body.v19 .side-top{height:20px;}
+  body.v19 .side .tag{height:20px;padding:0 7px;}
+  body.v19 .side .pstate{font-size:8.4px;}
+  body.v19 .ico.big{width:52px;height:44px;font-size:36px;margin-top:auto;}
+  body.v19 .side .cname{font-size:16px;margin-top:3px;margin-bottom:auto;}
+  body.v19 .vs{width:34px;}
+  body.v19 .vsbadge{width:30px;height:30px;border-radius:9px;font-size:13px;}
+  body.v19 .t2head{height:18px;}
+  body.v19 .t2tag{height:18px;padding:0 6px;font-size:9px;}
+  body.v19 .t2slots{margin-top:2px;}
+  body.v19 .slot{padding:28px 2px 4px;justify-content:flex-start;}
+  body.v19 #match2 .slot{padding:9px 2px 6px;}
+  body.v19 .slot .ico{width:34px;height:34px;font-size:26px;margin-top:0;}
+  body.v19 .slot .cname{margin-top:2px;}
+  body.v19 .slot .slotno{top:2px;left:2px;height:14px;padding:0 3px;}
+  body.v19{--v19cell:clamp(44px, calc((100vh - 384px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / 4), 100px);}
+  @supports (height: 100dvh){
+    body.v19{--v19cell:clamp(44px, calc((100dvh - 384px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / 4), 100px);}
   }
-  @media (max-height: 700px){
-    body.v19 .cell{height:clamp(40px, calc((100vh - 429px) / 4), 60px);}
-    body.v2.v19 .cell, body.vm.v19 .cell{height:clamp(40px, calc((100vh - 469px) / 4), 60px);}
-  }
+  body.v19 #sel{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+  body.v19 .cell{height:var(--v19cell);}
+  body.v19 .cell .ico{width:min(44px, calc(var(--v19cell) * 0.64));height:min(44px, calc(var(--v19cell) * 0.55));max-width:100%;font-size:min(35px, calc(var(--v19cell) * 0.45));}
+  body.v19 .cell .nm{font-size:clamp(7.2px, calc(var(--v19cell) * 0.1), 9.4px);}
 
   /* footer: hint + actions */
   .v6spacer{flex:1 1 auto;min-height:6px;}
