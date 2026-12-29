@@ -5900,6 +5900,7 @@
       drawDrainFx();
       drawLinks();
       drawReflectFx();
+      drawChampionCrown();   // 👑 defending champion crown — over the greatsword, under the poison pill (render-only, CHAMPION CROWN block)
       drawClawFx();
       drawClawSlashes();
       drawVampFx();          // 🧛 the scythe's swing arc
@@ -9026,6 +9027,488 @@
       }
       ctx.restore();
     }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     👑 CHAMPION CROWN — RENDER ONLY (v22.9 시안, 2026-12-29)
+
+     The defending tournament champion wears a crown over its ball for the
+     whole fight. ONE line names the champion and ONE line picks the look:
+
+        DEFENDING_CHAMP = 'berserker'   ← engine character id (engine CHARS[])
+        DEFENDING_CHAMP = null          → no crown anywhere (instant off)
+        CROWN_STYLE     = 'A' | 'B' | 'B1' | 'B2' | 'B3'
+                                        → 시안 A classic · 시안 B tilted mini (B0)
+                                          · B1/B2 arc-cut snug · B3 rigid tangent seat
+
+     Next tournament winner: change DEFENDING_CHAMP to that winner's id
+     ('sword', 'dagger', 'hammer', …). Nothing else in this block knows the
+     fighter's name.
+
+     Pure visual overlay, same rules as every other page-side ornament:
+       · read-only on the body — position, radius and vx (a tiny inertia
+         lean of the crown only); it never writes a single field of the
+         engine state, so physics / hitbox / balance / RNG are untouched;
+       · drawn inside the fight's own transform (zooms with the camera) and
+         clipped to the mat, exactly like the greatsword's swing;
+       · called after the greatsword's blade pass (drawGSFront), so while the
+         fighter swings the blade sweeps BEHIND the crown and never hides it,
+         and before drawClawFx, so CLAW's POISON ×N pill stays on top;
+       · sits over the top of the ball only — the face (eyes ≥ 0.385 r above
+         centre) and the HP number (below the ball) are never covered.
+     ----------------------------------------------------------------------- */
+  var DEFENDING_CHAMP = 'berserker';   // 👑 ← defending champion's id · null = crown off
+  var CROWN_STYLE = 'B3';       // 시안 'A' = classic upright gold crown · 'B' = tilted mini crown
+
+  var CROWN_INK = '#1a1105';           // the thin dark outline (warm near-black)
+  var CROWN_GEM = '#E2234B';           // the ruby on the band
+
+  // the crown's own upright angle: it never follows the ball's rotation, only
+  // a very small inertia lean behind horizontal speed (render-side state only)
+  var crownSway = [0, 0], crownSwayT = -1;
+  function crownTilt(side, b) {
+    var d = S.now - crownSwayT, dt = 0;
+    crownSwayT = S.now;
+    if (d > 0 && d < 0.25) dt = Math.min(0.05, d); else crownSway[side] = 0;
+    var tv = -(b.vx || 0) * 0.0011;               // vx 55 → ~3.5°
+    if (tv < -0.075) tv = -0.075; else if (tv > 0.075) tv = 0.075;
+    crownSway[side] += (tv - crownSway[side]) * Math.min(1, dt * 16);
+    return crownSway[side];
+  }
+
+  /* 시안 A — CLASSIC. Five clean points (centre tallest), a straight band top
+     and a band bottom that hugs the ball's own circle (0.97 r at the centre,
+     0.83 r at the corners) so the crown reads as sitting ON the head. One gold
+     gradient lit from above, a thin dark outline, one ruby + two small pearls
+     on the band. Units are body radii (ctx.scale(r, r)); origin = ball centre. */
+  function drawCrownClassic(x, y, r, tilt) {
+    var SW = 0.60, BT = -1.17;                    // half width · band top
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    ctx.scale(r, r);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // ① the whole silhouette: band bottom arc → left side → five points → right side
+    function outline() {
+      ctx.beginPath();
+      ctx.moveTo(-SW, -0.83);
+      ctx.lineTo(-SW, BT);
+      ctx.lineTo(-0.635, BT - 0.35);              // left outer point
+      ctx.lineTo(-0.44, BT - 0.14);               // valley
+      ctx.lineTo(-0.315, BT - 0.43);              // left inner point
+      ctx.lineTo(-0.15, BT - 0.10);               // valley
+      ctx.lineTo(0, BT - 0.62);                   // centre point (tallest)
+      ctx.lineTo(0.15, BT - 0.10);
+      ctx.lineTo(0.315, BT - 0.43);
+      ctx.lineTo(0.44, BT - 0.14);
+      ctx.lineTo(0.635, BT - 0.35);
+      ctx.lineTo(SW, BT);
+      ctx.lineTo(SW, -0.83);
+      ctx.quadraticCurveTo(0, -1.11, -SW, -0.83);  // the base follows the head's circle
+      ctx.closePath();
+    }
+    outline();
+    var g = ctx.createLinearGradient(0, BT - 0.62, 0, -0.82);
+    g.addColorStop(0.00, '#FFE88C');
+    g.addColorStop(0.40, '#FFCB4A');
+    g.addColorStop(0.78, '#EC9F17');
+    g.addColorStop(1.00, '#B9710B');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // ② the band — a deeper gold strip across the foot, its own ink line on top
+    ctx.beginPath();
+    ctx.moveTo(-SW, BT);
+    ctx.lineTo(-SW, -0.83);
+    ctx.quadraticCurveTo(0, -1.11, SW, -0.83);
+    ctx.lineTo(SW, BT);
+    ctx.closePath();
+    var bg = ctx.createLinearGradient(0, BT, 0, -0.90);
+    bg.addColorStop(0, '#F6BA31');
+    bg.addColorStop(1, '#C27B0C');
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.038;
+    ctx.stroke();
+    // a thin light line under the band's rim (upper-left light, like the balls)
+    ctx.beginPath();
+    ctx.moveTo(-SW + 0.05, BT + 0.052);
+    ctx.lineTo(SW - 0.05, BT + 0.052);
+    ctx.strokeStyle = 'rgba(255,246,200,.62)';
+    ctx.lineWidth = 0.020;
+    ctx.stroke();
+
+    // ③ the jewels — one ruby in the middle, two small pearls beside it
+    ctx.beginPath();
+    ctx.ellipse(0, -1.050, 0.060, 0.070, 0, 0, Math.PI * 2);
+    ctx.fillStyle = CROWN_GEM;
+    ctx.fill();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.028;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-0.022, -1.070, 0.017, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,246,248,.92)';
+    ctx.fill();
+    for (var s = -1; s <= 1; s += 2) {
+      ctx.beginPath();
+      ctx.arc(s * 0.300, -1.048, 0.038, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFF3C4';
+      ctx.fill();
+      ctx.strokeStyle = CROWN_INK;
+      ctx.lineWidth = 0.024;
+      ctx.stroke();
+    }
+
+    // ④ the thin dark outline around the whole silhouette
+    outline();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.042;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 시안 B — TILTED MINI. Smaller, rounder, three stubby points with little
+     gold beads on the tips; perched on the UPPER-RIGHT shoulder of the ball and
+     leaning +14° (0.244 rad). Local units are body radii; origin = the base
+     centre on the ball's shoulder. */
+  function drawCrownMini(x, y, r, tilt) {
+    ctx.save();
+    ctx.translate(x + 0.44 * r, y - 0.85 * r);     // the upper-right shoulder
+    ctx.rotate(tilt + 14 * Math.PI / 180);         // +14° askew
+    ctx.scale(r, r);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    // seat the tilt a touch deeper so the left corner stays in the ball
+    ctx.translate(0, 0.03);
+
+    // ① the body — three short points on a rounded band
+    ctx.beginPath();
+    ctx.moveTo(-0.40, -0.02);
+    ctx.lineTo(-0.40, -0.17);
+    ctx.lineTo(-0.405, -0.40);                     // left point
+    ctx.lineTo(-0.17, -0.24);                      // valley
+    ctx.lineTo(0, -0.52);                          // centre point
+    ctx.lineTo(0.17, -0.24);
+    ctx.lineTo(0.405, -0.40);                      // right point
+    ctx.lineTo(0.40, -0.17);
+    ctx.lineTo(0.40, -0.02);
+    ctx.quadraticCurveTo(0, 0.07, -0.40, -0.02);   // bottom follows the head
+    ctx.closePath();
+    var g = ctx.createLinearGradient(0, -0.56, 0, 0.04);
+    g.addColorStop(0.00, '#FFEC9A');
+    g.addColorStop(0.45, '#FFD057');
+    g.addColorStop(0.82, '#F2A91F');
+    g.addColorStop(1.00, '#C27B0C');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // ② the band strip
+    ctx.beginPath();
+    ctx.moveTo(-0.40, -0.17);
+    ctx.lineTo(0.40, -0.17);
+    ctx.lineTo(0.40, -0.02);
+    ctx.quadraticCurveTo(0, 0.07, -0.40, -0.02);
+    ctx.closePath();
+    var bg = ctx.createLinearGradient(0, -0.17, 0, 0.04);
+    bg.addColorStop(0, '#FFCB4A');
+    bg.addColorStop(1, '#C9800E');
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.034;
+    ctx.stroke();
+
+    // ③ the cute beads on the three tips
+    var beads = [[-0.405, -0.425], [0, -0.545], [0.405, -0.425]];
+    for (var i = 0; i < beads.length; i++) {
+      ctx.beginPath();
+      ctx.arc(beads[i][0], beads[i][1], 0.064, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFE27A';
+      ctx.fill();
+      ctx.strokeStyle = CROWN_INK;
+      ctx.lineWidth = 0.034;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(beads[i][0] - 0.020, beads[i][1] - 0.022, 0.018, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,250,225,.9)';
+      ctx.fill();
+    }
+
+    // ④ one small ruby on the band
+    ctx.beginPath();
+    ctx.ellipse(0, -0.085, 0.052, 0.058, 0, 0, Math.PI * 2);
+    ctx.fillStyle = CROWN_GEM;
+    ctx.fill();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.026;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-0.018, -0.102, 0.015, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,246,248,.92)';
+    ctx.fill();
+
+    // ⑤ the outline
+    ctx.beginPath();
+    ctx.moveTo(-0.40, -0.02);
+    ctx.lineTo(-0.40, -0.17);
+    ctx.lineTo(-0.405, -0.40);
+    ctx.lineTo(-0.17, -0.24);
+    ctx.lineTo(0, -0.52);
+    ctx.lineTo(0.17, -0.24);
+    ctx.lineTo(0.405, -0.40);
+    ctx.lineTo(0.40, -0.17);
+    ctx.lineTo(0.40, -0.02);
+    ctx.quadraticCurveTo(0, 0.07, -0.40, -0.02);
+    ctx.closePath();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.042;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 시안 B1 / B2 — SNUG TILTED MINI. The same tilted little crown as 시안 B
+     (three points, three beads, one ruby · upper-right shoulder · +14° askew),
+     but seated ON the ball instead of balanced on its shoulder: the foot of the
+     band IS the ball's own circle at radius Rb (B1 0.98 r — the corners land
+     0.02 r inside the rim; B2 0.94 r — pulled down over the rim like a cap), so
+     both end corners and every point of the foot sit the same distance from the
+     centre and no corner lifts off. The band's top edge is a concentric arc
+     (Rb + 0.155 r), so the ribbon keeps its thickness all the way round the
+     shoulder and the points / valleys / beads ride that edge. Local units are
+     body radii; origin = the same shoulder point (0.44 r, −0.85 r) as 시안 B. */
+  function drawCrownMiniSnug(x, y, r, tilt, Rb) {
+    var ang = tilt + 14 * Math.PI / 180;
+    var ca = Math.cos(ang), sa = Math.sin(ang);
+    var cu = -0.44 * ca + 0.85 * sa;               // ball centre, crown local frame (units r)
+    var cv = 0.44 * sa + 0.85 * ca;
+    var W = 0.40, HB = 0.17, Rt = Rb + HB;
+    var vB = function (u) { var d = u - cu; return cv - Math.sqrt(Rb * Rb - d * d); };
+    var vT = function (u) { var d = u - cu; return cv - Math.sqrt(Rt * Rt - d * d); };
+    var aB = function (u) { var d = u - cu; return Math.atan2(-Math.sqrt(Rb * Rb - d * d), d); };
+    var aT = function (u) { var d = u - cu; return Math.atan2(-Math.sqrt(Rt * Rt - d * d), d); };
+    var PTS = [[-0.405, 0.23], [-0.17, 0.07], [0, 0.35], [0.17, 0.07], [0.405, 0.23]];
+    var BEADS = [[-0.405, 0.255], [0, 0.375], [0.405, 0.255]];
+
+    ctx.save();
+    ctx.translate(x + 0.44 * r, y - 0.85 * r);
+    ctx.rotate(ang);
+    ctx.scale(r, r);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    function silhouette() {
+      ctx.beginPath();
+      ctx.moveTo(-W, vB(-W));
+      ctx.lineTo(-W, vT(-W));
+      ctx.lineTo(PTS[0][0], vT(PTS[0][0]) - PTS[0][1]);
+      ctx.lineTo(PTS[1][0], vT(PTS[1][0]) - PTS[1][1]);
+      ctx.lineTo(PTS[2][0], vT(PTS[2][0]) - PTS[2][1]);
+      ctx.lineTo(PTS[3][0], vT(PTS[3][0]) - PTS[3][1]);
+      ctx.lineTo(PTS[4][0], vT(PTS[4][0]) - PTS[4][1]);
+      ctx.lineTo(W, vT(W));
+      ctx.lineTo(W, vB(W));
+      ctx.arc(cu, cv, Rb, aB(W), aB(-W), true);     // the foot hugs the ball's own circle
+      ctx.closePath();
+    }
+    silhouette();
+    var g = ctx.createLinearGradient(0, vT(0) - 0.40, 0, vB(W) + 0.02);
+    g.addColorStop(0.00, '#FFEC9A');
+    g.addColorStop(0.45, '#FFD057');
+    g.addColorStop(0.82, '#F2A91F');
+    g.addColorStop(1.00, '#C27B0C');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // ② the band ribbon — top and foot are two concentric arcs around the ball
+    ctx.beginPath();
+    ctx.moveTo(-W, vT(-W));
+    ctx.arc(cu, cv, Rt, aT(-W), aT(W), false);
+    ctx.lineTo(W, vB(W));
+    ctx.arc(cu, cv, Rb, aB(W), aB(-W), true);
+    ctx.closePath();
+    var bg = ctx.createLinearGradient(0, vT(0), 0, vB(W));
+    bg.addColorStop(0, '#FFCB4A');
+    bg.addColorStop(1, '#C9800E');
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.034;
+    ctx.stroke();
+
+    // ③ the beads on the three tips
+    for (var i = 0; i < BEADS.length; i++) {
+      var bu = BEADS[i][0], bv = vT(bu) - BEADS[i][1];
+      ctx.beginPath();
+      ctx.arc(bu, bv, 0.064, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFE27A';
+      ctx.fill();
+      ctx.strokeStyle = CROWN_INK;
+      ctx.lineWidth = 0.034;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bu - 0.020, bv - 0.022, 0.018, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,250,225,.9)';
+      ctx.fill();
+    }
+
+    // ④ one small ruby in the middle of the band
+    var rv = (vT(0) + vB(0)) / 2;
+    ctx.beginPath();
+    ctx.ellipse(0, rv, 0.052, 0.058, 0, 0, Math.PI * 2);
+    ctx.fillStyle = CROWN_GEM;
+    ctx.fill();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.026;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-0.018, rv - 0.017, 0.015, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,246,248,.92)';
+    ctx.fill();
+
+    // ⑤ the outline
+    silhouette();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.042;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 시안 B3 — RIGID TANGENT SEAT. The EXACT 시안 B shape (three points, three
+     beads, one ruby — every path coordinate, bead, stroke and the translate(0,
+     0.03) are untouched; nothing is stretched, re-cut or scaled), only moved as
+     one rigid piece: its own axis is laid on the ball's radial line at
+     θc = 25° (upper-right, so the crown's up = the ball's normal there — i.e.
+     the base is exactly tangent-aligned to the rim), and it is slid straight
+     down that radius to the chord height D so that both bottom corners of the
+     band land symmetrically on the ball's rim r:
+        corner path vertex (±0.40, +0.01 local) → radius 0.979 r,
+        + outline half-width 0.021 r (lineWidth 0.042) → outer edge 1.000 r.
+     (chord: sqrt(r² − (w/2)²) with w = 0.842 r corner-to-corner incl. stroke;
+      the bare path corners (±0.40) give sqrt(1−0.40²)=0.9165 → +0.01 v).
+     The inertia sway tilt now rotates about the ball CENTRE (not the anchor),
+     so both corners stay on the circle r for every swing angle. */
+  function drawCrownMiniRigid(x, y, r, tilt) {
+    var TH = 25 * Math.PI / 180;                   // centre angle: 25° right of top
+    var D = 0.9036;                                // base-line radial distance (units r)
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);                              // inertia sway about the ball centre
+    ctx.translate(D * r * Math.sin(TH), -D * r * Math.cos(TH));
+    ctx.rotate(TH);                                // crown axis = radial line at TH
+    ctx.scale(r, r);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.translate(0, 0.03);                        // ← identical to 시안 B — the shape is not touched
+
+    // ① the body — three short points on a rounded band (시안 B verbatim)
+    ctx.beginPath();
+    ctx.moveTo(-0.40, -0.02);
+    ctx.lineTo(-0.40, -0.17);
+    ctx.lineTo(-0.405, -0.40);                     // left point
+    ctx.lineTo(-0.17, -0.24);                      // valley
+    ctx.lineTo(0, -0.52);                          // centre point
+    ctx.lineTo(0.17, -0.24);
+    ctx.lineTo(0.405, -0.40);                      // right point
+    ctx.lineTo(0.40, -0.17);
+    ctx.lineTo(0.40, -0.02);
+    ctx.quadraticCurveTo(0, 0.07, -0.40, -0.02);   // bottom follows the head
+    ctx.closePath();
+    var g = ctx.createLinearGradient(0, -0.56, 0, 0.04);
+    g.addColorStop(0.00, '#FFEC9A');
+    g.addColorStop(0.45, '#FFD057');
+    g.addColorStop(0.82, '#F2A91F');
+    g.addColorStop(1.00, '#C27B0C');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // ② the band strip
+    ctx.beginPath();
+    ctx.moveTo(-0.40, -0.17);
+    ctx.lineTo(0.40, -0.17);
+    ctx.lineTo(0.40, -0.02);
+    ctx.quadraticCurveTo(0, 0.07, -0.40, -0.02);
+    ctx.closePath();
+    var bg = ctx.createLinearGradient(0, -0.17, 0, 0.04);
+    bg.addColorStop(0, '#FFCB4A');
+    bg.addColorStop(1, '#C9800E');
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.034;
+    ctx.stroke();
+
+    // ③ the cute beads on the three tips
+    var beads = [[-0.405, -0.425], [0, -0.545], [0.405, -0.425]];
+    for (var i = 0; i < beads.length; i++) {
+      ctx.beginPath();
+      ctx.arc(beads[i][0], beads[i][1], 0.064, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFE27A';
+      ctx.fill();
+      ctx.strokeStyle = CROWN_INK;
+      ctx.lineWidth = 0.034;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(beads[i][0] - 0.020, beads[i][1] - 0.022, 0.018, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,250,225,.9)';
+      ctx.fill();
+    }
+
+    // ④ one small ruby on the band
+    ctx.beginPath();
+    ctx.ellipse(0, -0.085, 0.052, 0.058, 0, 0, Math.PI * 2);
+    ctx.fillStyle = CROWN_GEM;
+    ctx.fill();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.026;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-0.018, -0.102, 0.015, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,246,248,.92)';
+    ctx.fill();
+
+    // ⑤ the outline
+    ctx.beginPath();
+    ctx.moveTo(-0.40, -0.02);
+    ctx.lineTo(-0.40, -0.17);
+    ctx.lineTo(-0.405, -0.40);
+    ctx.lineTo(-0.17, -0.24);
+    ctx.lineTo(0, -0.52);
+    ctx.lineTo(0.17, -0.24);
+    ctx.lineTo(0.405, -0.40);
+    ctx.lineTo(0.40, -0.17);
+    ctx.lineTo(0.40, -0.02);
+    ctx.quadraticCurveTo(0, 0.07, -0.40, -0.02);
+    ctx.closePath();
+    ctx.strokeStyle = CROWN_INK;
+    ctx.lineWidth = 0.042;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // the one pass: every living body that IS the defending champion wears it
+  function drawChampionCrown() {
+    if (!DEFENDING_CHAMP || !S.st) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(AR.x, AR.y, AR.s, AR.s);       // the mat's own edge, like the sword's swing
+    ctx.clip();
+    for (var side = 0; side < nSide(); side++) {
+      var b = S.st.b[side];
+      if (!b || !b.ch || b.ch.id !== DEFENDING_CHAMP || !(b.hp > 0)) continue;
+      var x = wx(b.x), y = wy(b.y), r = b.r * unitPx;
+      if (r < 3) continue;
+      var tilt = crownTilt(side, b);
+      if (CROWN_STYLE === 'B') drawCrownMini(x, y, r, tilt);
+      else if (CROWN_STYLE === 'B1') drawCrownMiniSnug(x, y, r, tilt, 0.98);
+      else if (CROWN_STYLE === 'B2') drawCrownMiniSnug(x, y, r, tilt, 0.94);
+      else if (CROWN_STYLE === 'B3') drawCrownMiniRigid(x, y, r, tilt);
+      else drawCrownClassic(x, y, r, tilt);
+    }
+    ctx.restore();
   }
 
   function drawBodies() {
@@ -14834,7 +15317,7 @@
 
     // ---- 0 · the pounce's own wake: three venom streaks behind a claw in its
     // TOXIC BURST dash (the generic speed trail read as a green club here)
-    for (s = 0; s < 2; s++) {
+    for (s = 0; s < nSide(); s++) {
       var pb = S.st.b[s];
       if (!pb || !pb.ch || pb.ch.id !== 'claw' || !(pb.ultAct > 0)) continue;
       var pw = pb.ch.ultWind || 0;
@@ -14864,7 +15347,7 @@
     }
 
     // ---- 2 · POISON aura, one per poisoned side + ONE PILL PER POISONED BODY
-    for (s = 0; s < 2; s++) {
+    for (s = 0; s < nSide(); s++) {
       var v = S.st.venom ? S.st.venom[s] : null;
       if (!v || !(v.n > 0)) continue;
       var b = S.st.b[s];
