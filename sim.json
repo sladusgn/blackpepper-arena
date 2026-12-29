@@ -131,11 +131,11 @@
     }
   },
   "hollowmoon": {
-    "comment": "HOLLOW MOON BOSS v4 (user 2026-12-28): phase-2 transition shockwave phaseR 21->200 (whole map, user 2026-12-28); GEAR/rock/DEBRIS knockback removed in v3. Based on v2 settok #136. hollowmoonCfg overrides engine HOLLOWMOON_CFG.",
+    "comment": "HOLLOW MOON BOSS v8 (user idea 2026-12-29): phase-1 debris transforms into 4 cursor drones at shell split, orbiting core, aim 0.5s telegraph then laser 실차감 3.5 no knock, HP15 destructible respawn 6s. Boss HP 370->325 for balance. Based on v6. v8: drone orbit slots fixed 90deg apart (shared base angle), respawn returns to own slot.",
     "dmgMul": 1.0,
     "partyHp": 100,
     "hollowmoonCfg": {
-      "hp": 370,
+      "hp": 325,
       "hitCap": 6,
       "webVuln": 1,
       "biteDmg": 3.8,
@@ -189,7 +189,14 @@
       "invAt": 0.2,
       "invTele": 0.8,
       "invDur": 2.4,
-      "invWallDmg": 7.89
+      "invWallDmg": 7.89,
+      "droneN": 4,
+      "droneHp": 15,
+      "droneRespawn": 6,
+      "droneCd": 3.2,
+      "droneTele": 0.5,
+      "droneDmg": 5.52,
+      "droneR": 2.4
     }
   }
 }

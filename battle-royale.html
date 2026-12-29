@@ -5172,6 +5172,16 @@
         spark(wx(e.x), wy(e.y), 16, '#A5F3FC', 170); ring(e.x, e.y, '#A5F3FC', 3);
       } else if (e.k === 'debrischip') {
         spark(wx(e.x), wy(e.y), 6, '#D7DEEB', 110);
+      } else if (e.k === 'dronelaser') {
+        playSfx('pyr_gaze', { x: e.x, y: e.y });   // 🌑 drone laser reuses pyramid gaze zap
+        spark(wx(e.x), wy(e.y), 8, '#22D3EE', 150);
+      } else if (e.k === 'dronebreak') {
+        playSfx('hit_hammer', { x: e.x, y: e.y });
+        spark(wx(e.x), wy(e.y), 16, '#A5F3FC', 170); ring(e.x, e.y, '#A5F3FC', 3);
+      } else if (e.k === 'dronechip') {
+        spark(wx(e.x), wy(e.y), 6, '#D7DEEB', 110);
+      } else if (e.k === 'dronespawn') {
+        ring(e.x, e.y, '#22D3EE', 6);
       } else if (e.k === 'geartele') {
         playSfx('tick', { x: e.x, y: e.y }, 0.7);
       } else if (e.k === 'gearsaw') {
@@ -5193,7 +5203,7 @@
       } else if (e.k === 'hmwallfx') {
         spark(wx(e.x), wy(e.y), 10, '#FFFFFF', 150);
       } else if (e.k === 'mortarhit' || e.k === 'rockhit' || e.k === 'debrishit' ||
-                 e.k === 'gearhit' || e.k === 'novahit' ||
+                 e.k === 'gearhit' || e.k === 'novahit' || e.k === 'dronelaser' ||
                  e.k === 'hmwall') {
         if (e.d > 0) { hitFeel(e, false); spark(wx(e.x), wy(e.y), 9, '#A5F3FC', 140); }
       } else if (e.k === 'hmcrack') {
@@ -18430,7 +18440,7 @@
     // 🔺 PYRAMID tuning (sim.json pyramid.pyramidCfg; baked fallback)
     pyramidCfg: {"hp": 520, "hitCap": 6, "webVuln": 1, "eyeY": -6.0, "pupilOff": 1.1, "sweepFirst": 4, "sweepCd": 8, "sweepCd2": 7, "sweepTele": 0.7, "sweepDur": 2.4, "sweepDmg": 4.57, "sweepKnock": 0, "sweepHalfW": 0.75, "sweepTick": 0.07, "gazeFirst": 1.0, "gazeCd": 4.2, "gazeCd2": 3.6, "gazeTele": 0.55, "gazeDur": 0.35, "gazeDmg": 11.04, "gazeKnock": 0, "gazeHalfW": 0.55, "barFirst": 6, "barCd": 7, "barCd2": 6, "barTele": 0.45, "barN": 5, "barN2": 7, "barSpeed": 42, "barR": 1.6, "barLife": 3.5, "barBounce": 2, "barDmg": 7.89, "barKnock": 35, "ringFirst": 3, "ringCd": 8, "ringCd2": 6.5, "ringTele": 0.6, "ringR0": 8, "ringRMax": 48, "ringSpeed": 65, "ringBand": 2.4, "ringDmg": 9.46, "ringKnock": 85, "pillarFirst": 5.5, "pillarCd": 9, "pillarCd2": 7.5, "pillarTele": 0.8, "pillarLock": 0.28, "pillarR": 5.4, "pillarR2": 6.0, "pillarDur": 0.42, "pillarDmg": 12.62, "pillarKnock": 75, "phaseAt": 0.5, "phaseR": 15.7, "phaseDmg": 9.46, "phaseKnock": 85},
     // 🌑 HOLLOW MOON v2 tuning (sim.json hollowmoon.hollowmoonCfg; baked fallback)
-    hollowmoonCfg: {"hp": 370, "hitCap": 6, "webVuln": 1, "biteDmg": 3.8, "biteMul2": 1, "homeY": 15.5, "driftAmp": 6.5, "driftSpd": 0.22, "tideFirst": 2.5, "tideCd": 9, "tideTele": 0.7, "tidePull": 1.9, "tideSpd": 105, "tideHold": 6, "tideFling": 170, "tideWallDmg": 6.31, "mortarFirst": 4.5, "mortarCd": 9.5, "mortarTele": 0.85, "mortarLock": 0.28, "mortarR": 6, "mortarDmg": 11.04, "mortarKnock": 70, "rockR": 3, "rockDur": 6, "rockDmg": 4.73, "debrisN": 5, "debrisHp": 16, "debrisRespawn": 4, "debrisBonus": 6, "debrisDmg": 9.46, "debrisKnock": 0, "phaseAt": 0.5, "phaseR": 200, "phaseDmg": 6.31, "phaseKnock": 95, "crackDur": 1.1, "coreR": 8.5, "gearFirst": 3, "gearCd": 7, "gearTeeth": 10, "gearDmg": 5, "gearKnock": 0, "pullFirst": 5, "pullCd": 12, "pullTele": 0.7, "pullDur": 1.6, "pullSpd": 120, "novaDmg": 10, "novaKnock": 215, "novaWallDmg": 6.31, "invAt": 0.2, "invTele": 0.8, "invDur": 2.4, "invWallDmg": 7.89},
+    hollowmoonCfg: {"hp": 325, "hitCap": 6, "webVuln": 1, "biteDmg": 3.8, "biteMul2": 1, "homeY": 15.5, "driftAmp": 6.5, "driftSpd": 0.22, "tideFirst": 2.5, "tideCd": 9, "tideTele": 0.7, "tidePull": 1.9, "tideSpd": 105, "tideHold": 6, "tideFling": 170, "tideWallDmg": 6.31, "mortarFirst": 4.5, "mortarCd": 9.5, "mortarTele": 0.85, "mortarLock": 0.28, "mortarR": 6, "mortarDmg": 11.04, "mortarKnock": 70, "rockR": 3, "rockDur": 6, "rockDmg": 4.73, "debrisN": 5, "debrisHp": 16, "debrisRespawn": 4, "debrisBonus": 6, "debrisDmg": 9.46, "debrisKnock": 0, "phaseAt": 0.5, "phaseR": 200, "phaseDmg": 6.31, "phaseKnock": 95, "crackDur": 1.1, "coreR": 8.5, "gearFirst": 3, "gearCd": 7, "gearTeeth": 10, "gearDmg": 5, "gearKnock": 0, "pullFirst": 5, "pullCd": 12, "pullTele": 0.7, "pullDur": 1.6, "pullSpd": 120, "novaDmg": 10, "novaKnock": 215, "novaWallDmg": 6.31, "invAt": 0.2, "invTele": 0.8, "invDur": 2.4, "invWallDmg": 7.89, "droneN": 4, "droneHp": 15, "droneRespawn": 6, "droneCd": 3.2, "droneTele": 0.5, "droneDmg": 5.52, "droneR": 2.4},
     watermark: 'blackpepper'
   };
   function isMulti() { return S.mode === 'ffa' || S.mode === 'raid'; }
@@ -19606,6 +19616,58 @@
         ctx.lineWidth = 2.4; ctx.stroke();
       }
       hmRockDraw(wx(db.x), wy(db.y), db.r * unitPx * (0.35 + 0.65 * pop), i * 2.3 + 1.1);
+    }
+    // 🌑 v7 cursor drones: v1 ARMOR SHARDS boomerang silhouette +
+    // machine eye; aim line telegraph, then the laser beam
+    if (B.drones) for (i = 0; i < B.drones.length; i++) {
+      var dr = B.drones[i];
+      if (dr.state === 'gone') continue;
+      var dx2 = wx(dr.x), dy2 = wy(dr.y), dr2 = dr.r * unitPx;
+      var aiming = dr.aimT > 0;
+      if (aiming || dr.laserT > 0) {
+        ctx.beginPath(); ctx.moveTo(dx2, dy2);
+        ctx.lineTo(wx(dr.lx), wy(dr.ly));
+        if (dr.laserT > 0) {
+          ctx.strokeStyle = 'rgba(34,211,238,.95)'; ctx.lineWidth = 5; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx2, dy2); ctx.lineTo(wx(dr.lx), wy(dr.ly));
+          ctx.strokeStyle = 'rgba(236,254,255,.95)'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.beginPath(); ctx.arc(wx(dr.lx), wy(dr.ly), 10, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(165,243,252,.8)'; ctx.fill();
+        } else {
+          ctx.setLineDash([7, 7]);
+          ctx.strokeStyle = 'rgba(225,29,72,' + (0.55 + 0.4 * Math.sin(S.now * 24)).toFixed(3) + ')';
+          ctx.lineWidth = 2.2; ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(wx(dr.lx), wy(dr.ly), 12, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(225,29,72,.9)'; ctx.lineWidth = 2.4; ctx.stroke();
+        }
+      }
+      var dpop = dr.spawnT > 0 ? Math.max(0.2, 1 - dr.spawnT / 1.1) : 1;
+      var da = aiming || dr.laserT > 0
+        ? Math.atan2(wy(dr.ly) - dy2, wx(dr.lx) - dx2)
+        : dr.ang + Math.PI / 2;
+      ctx.save(); ctx.translate(dx2, dy2); ctx.rotate(da); ctx.scale(dpop, dpop);
+      ctx.beginPath();
+      ctx.moveTo(dr2 * 1.45, 0); ctx.lineTo(-dr2 * 0.8, dr2 * 0.95);
+      ctx.lineTo(-dr2 * 0.4, 0); ctx.lineTo(-dr2 * 0.8, -dr2 * 0.95);
+      ctx.closePath();
+      ctx.fillStyle = '#9AA7BC'; ctx.fill();
+      ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(dr2 * 1.15, 0); ctx.lineTo(-dr2 * 0.45, 0);
+      ctx.strokeStyle = 'rgba(34,211,238,.9)'; ctx.lineWidth = 2.6; ctx.stroke();
+      // machine eye
+      ctx.beginPath(); ctx.arc(dr2 * 0.25, 0, dr2 * 0.34, 0, Math.PI * 2);
+      ctx.fillStyle = '#141A24'; ctx.fill();
+      ctx.strokeStyle = aiming ? '#E11D48' : '#22D3EE'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(dr2 * 0.25, 0, dr2 * 0.16, 0, Math.PI * 2);
+      ctx.fillStyle = aiming ? '#E11D48' : '#22D3EE'; ctx.fill();
+      ctx.restore();
+      // drone HP pips
+      if (dr.hp < (B.cfg.droneHp || 15)) {
+        ctx.fillStyle = 'rgba(10,12,16,.65)';
+        ctx.fillRect(dx2 - 16, dy2 - dr2 - 12, 32, 5);
+        ctx.fillStyle = '#22D3EE';
+        ctx.fillRect(dx2 - 16, dy2 - dr2 - 12, 32 * Math.max(0, dr.hp) / (B.cfg.droneHp || 15), 5);
+      }
     }
     drawHmBursts();
     // arcing mortar rocks (lifted by z, with a short trail)

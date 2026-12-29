@@ -9895,7 +9895,7 @@
     ultName: 'GRAVITY PATTERNS', ultKind: 'boss'
   };
   var HOLLOWMOON_CFG = {
-    hp: 370, hitCap: 6, webVuln: 1, biteDmg: 3.8, biteMul2: 1.0,
+    hp: 325, hitCap: 6, webVuln: 1, biteDmg: 3.8, biteMul2: 1.0,   // v8: HP 370 -> 325 (cursor drones added)
     homeY: 15.5, driftAmp: 6.5, driftSpd: 0.22,
     // 1 GRAVITY TIDE — SATURN-ult grade drag (positional, tideSpd u/s)
     //    into a tight hold ring, then a radial burst fling; wall = dmg
@@ -9922,7 +9922,13 @@
     pullFirst: 5, pullCd: 12, pullTele: 0.7, pullDur: 1.6, pullSpd: 120,
     novaDmg: 10.0, novaKnock: 215, novaWallDmg: 6.31,  // 실차감 6.3 / 4
     // 발악 HP<=20%: GRAVITY INVERSION once — party falls to the ceiling
-    invAt: 0.20, invTele: 0.8, invDur: 2.4, invWallDmg: 7.89
+    invAt: 0.20, invTele: 0.8, invDur: 2.4, invWallDmg: 7.89,
+    // 6 CURSOR DRONES (v7 user idea 2026-12-29): at the shell split the
+    //    phase-1 debris becomes 4 cursor-shaped machine drones orbiting
+    //    the core; each aims (droneTele telegraph line) at its nearest
+    //    party member and fires a laser (no knock). Destructible.
+    droneN: 4, droneHp: 15, droneRespawn: 6.0, droneCd: 3.2,
+    droneTele: 0.5, droneDmg: 5.52, droneR: 2.4   // 실차감 3.5
   };
   function hmAngDiff(a, b) {
     var d = a - b;
@@ -10016,7 +10022,7 @@
       pushEv(st, { k: 'hmbell', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: 0 });
     }
     if (!(boss.hp > 0)) {
-      B.cast = null; B.debris.length = 0; B.rocks.length = 0;
+      B.cast = null; B.debris.length = 0; B.rocks.length = 0; if (B.drones) B.drones.length = 0;
       return;
     }
     var party = bossParty(st);
@@ -10026,9 +10032,27 @@
       B.cast = null;
       for (var pk in B.cds) B.cds[pk] = Math.max(B.cds[pk], 1.2);
       B.cds.gear = Math.min(B.cds.gear, 2.5);
-      // settok #136: no shell fragments, no armor shards — the shell
-      // simply splits open and phase-1 debris is gone for good
+      // v7 (user 2026-12-29): the shell debris does not vanish — it
+      // transforms into cursor-shaped machine drones (v1 ARMOR SHARDS
+      // boomerang silhouette) that orbit the core and laser the party
+      // v8 (user 2026-12-29): drones keep fixed orbit slots 90deg apart
+      // (shared base angle + slot offset, like phase-1 debris spacing).
+      // Inheriting debris angles (5 rocks, 72deg) and freezing a broken
+      // drone's angle made drones overlap, incl. after respawn.
+      B.droneAng = B.debris[0] ? B.debris[0].ang : 0;
+      B.drones = [];
+      for (var dni = 0; dni < c.droneN; dni++) {
+        var dang = B.droneAng + dni * TAU / c.droneN;
+        var drR0 = c.coreR + 7.5;
+        B.drones.push({ slot: dni, ang: dang,
+                        x: boss.x + Math.cos(dang) * drR0,
+                        y: boss.y + Math.sin(dang) * drR0, hp: c.droneHp,
+                        state: 'orbit', t: 0, r: c.droneR, hitCd: 0,
+                        spawnT: c.crackDur, cd: 1.2 + dni * 0.8,
+                        aimT: 0, aimSide: -1, laserT: 0, lx: 0, ly: 0 });
+      }
       B.debris.length = 0;
+      pushEv(st, { k: 'dronespawn', x: boss.x, y: boss.y, s: B.side, c: 'hollowmoon', d: c.droneN });
       boss.r = c.coreR;
       // v6: shock + bell deferred to transform completion (above)
       B.phaseShockPending = true;
@@ -10134,6 +10158,76 @@
           }
         }
         if (rk.t <= 0) B.rocks.splice(i, 1);
+      }
+    }
+    // ---- cursor drones (phase 2): orbit the core, aim, laser
+    if (B.phase >= 2 && B.drones) {
+      B.droneAng = (B.droneAng || 0) + 0.55 * dt;
+      for (i = B.drones.length - 1; i >= 0; i--) {
+        var dr = B.drones[i];
+        // slot phase always derived from the shared base angle, so a
+        // respawning drone returns to its own empty slot (v8)
+        dr.ang = B.droneAng + (dr.slot || 0) * TAU / c.droneN;
+        if (dr.state === 'gone') {
+          dr.t -= dt;
+          if (dr.t <= 0) { dr.state = 'orbit'; dr.hp = c.droneHp; dr.spawnT = 0.45; dr.cd = 1.0; dr.aimT = 0; }
+          continue;
+        }
+        if (dr.spawnT > 0) dr.spawnT -= dt;
+        if (dr.hitCd > 0) dr.hitCd -= dt;
+        if (dr.laserT > 0) dr.laserT -= dt;
+        var drR = boss.r + 7.5;
+        dr.x = boss.x + Math.cos(dr.ang) * drR;
+        dr.y = boss.y + Math.sin(dr.ang) * drR;
+        // party bodies / bullets breaking the drone (no boss bonus)
+        var drBroke = false;
+        for (j = 0; j < party.length && !drBroke; j++) {
+          var dv = party[j];
+          if (len2(dv.x - dr.x, dv.y - dr.y) < dv.r + dr.r && dr.hitCd <= 0) {
+            dr.hitCd = 0.45; dr.hp -= 8;
+            pushEv(st, { k: 'dronechip', x: dr.x, y: dr.y, s: B.side, v: dv.side, c: 'hollowmoon', d: dr.hp });
+            if (dr.hp <= 0) drBroke = true;
+          }
+        }
+        for (j = 0; j < st.bullets.length && !drBroke; j++) {
+          var dbl = st.bullets[j];
+          if (dbl && dbl.team !== B.team && len2(dbl.x - dr.x, dbl.y - dr.y) < dr.r + 1) {
+            dr.hp -= 8; dbl.dead = true;
+            if (dr.hp <= 0) drBroke = true;
+          }
+        }
+        if (drBroke) {
+          B.stats.droneBroken++;
+          pushEv(st, { k: 'dronebreak', x: dr.x, y: dr.y, s: B.side, c: 'hollowmoon', d: 0 });
+          dr.state = 'gone'; dr.t = c.droneRespawn; dr.hp = c.droneHp; dr.aimT = 0;
+          continue;
+        }
+        if (B.crackT > 0 || !party.length) continue;
+        if (dr.aimT > 0) {
+          dr.aimT -= dt;
+          var at = st.b[dr.aimSide];
+          if (at && at.hp > 0) { dr.lx = at.x; dr.ly = at.y; }
+          if (dr.aimT <= 0 && at && at.hp > 0) {
+            dr.laserT = 0.18; dr.cd = c.droneCd;
+            B.stats.droneShots++;
+            hurt(st, boss, at, c.droneDmg, at.x, at.y, 'dronelaser', false);
+            pushEv(st, { k: 'dronelaser', x: dr.x, y: dr.y, s: B.side, v: at.side, c: 'hollowmoon', d: 0 });
+          } else if (dr.aimT <= 0) dr.cd = 0.6;
+        } else {
+          dr.cd -= dt;
+          if (dr.cd <= 0) {
+            var best = null, bd = 1e18;
+            for (j = 0; j < party.length; j++) {
+              var dd = len2(party[j].x - dr.x, party[j].y - dr.y);
+              if (dd < bd) { bd = dd; best = party[j]; }
+            }
+            if (best) {
+              dr.aimSide = best.side; dr.aimT = c.droneTele;
+              dr.lx = best.x; dr.ly = best.y;
+              pushEv(st, { k: 'dronetele', x: dr.x, y: dr.y, s: B.side, v: best.side, c: 'hollowmoon', d: 0 });
+            } else dr.cd = 0.6;
+          }
+        }
       }
     }
     // ---- gear ring (phase 2): rotation, tooth contact, gap = safe
@@ -10326,16 +10420,17 @@
         st.boss = isHm ? {
           side: i, team: b.team, cfg: bcfg, phase: 1, phaseAt: -1,
           kind: 'hollowmoon', fixed: true,
-          cast: null, pools: [], webs: [], debris: [],
+          cast: null, pools: [], webs: [], debris: [], drones: [],
           rocks: [], wall: {}, gearCd: {},
           invuln: 0, hidden: false, crackT: 0, invUsed: false, invT: 0,
-          gearAng: 0, gearDir: 1, gearSpd: 0.9, driftPh: rng() * TAU,
+          gearAng: 0, gearDir: 1, gearSpd: 0.9, droneAng: 0, driftPh: rng() * TAU,
           cds: { tide: bcfg.tideFirst, mortar: bcfg.mortarFirst,
                  gear: bcfg.gearFirst, pull: bcfg.pullFirst },
           stats: { cast: { tide: 0, mortar: 0, gear: 0,
                            pull: 0, inversion: 0 },
                    wallHits: 0, mortarHits: 0, rockHits: 0,
-                   debrisBroken: 0, gearHits: 0, novaHits: 0 }
+                   debrisBroken: 0, gearHits: 0, novaHits: 0,
+                   droneShots: 0, droneBroken: 0 }
         } : isPyr ? {
           side: i, team: b.team, cfg: bcfg, phase: 1, phaseAt: -1,
           kind: 'pyramid', fixed: true,
