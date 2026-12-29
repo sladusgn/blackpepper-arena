@@ -8920,7 +8920,7 @@
     // 0) the four stages' own trails, over the bodies (the glove itself is
     //    under the HP numbers; the trail is air, so it sits on top like every
     //    other fx): 1·2 jab snap line · 3 hook wide arc · 4 finisher beam
-    for (s = 0; s < 2; s++) {
+    for (s = 0; s < nSide(); s++) {
       var hb = S.st.b[s], hrec = S.boxPunch[s];
       if (!hb || !(hb.hp > 0) || !hb.ch || hb.ch.id !== 'boxer' || !hrec || !hrec.st) continue;
       var harm = S.boxArm[s];
@@ -8932,7 +8932,7 @@
     }
     // 1) the weave dash: afterimage ghosts along the line already travelled,
     //    plus two white speed lines while the dash is live
-    for (s = 0; s < 2; s++) {
+    for (s = 0; s < nSide(); s++) {
       var wv = S.boxWeave[s];
       b = S.st.b[s];
       if (!wv || !b) continue;
@@ -13747,7 +13747,7 @@
     // bar, the core flash and the inward streaks (clean — no zig-zag cracks)
     drawRkWalls();
     drawRkHits();            // ♜ and the dash blow's own indigo impact burst
-    for (s = 0; s < 2; s++) {
+    for (s = 0; s < nSide(); s++) {
       b = S.st.b[s]; ch = b ? b.ch : null;
       if (!b || !ch || ch.id !== 'rook' || !(b.hp > 0)) continue;
       // ② the dash's speed lines, afterimages and chevrons (CROSS SLAM has no
@@ -14288,7 +14288,7 @@
     // is now, so it can only ever be the line the engine really flew. Once the
     // dash is over the line stays where it ended for 0.30 s and fades, which is
     // what makes the pass readable on a 60 fps frame grab.
-    for (s = 0; s < 2; s++) {
+    for (s = 0; s < nSide(); s++) {
       var DL = S.dashLine[s];
       if (!DL) continue;
       var dlb = S.st.b[s];
@@ -14523,7 +14523,7 @@
       ctx.restore();
     }
 
-    for (s = 0; s < 2; s++) {
+    for (s = 0; s < nSide(); s++) {
       b = S.st.b[s]; ch = b.ch; pal = P[s];
       cx = wx(b.x); cy = wy(b.y);
       r = b.r * unitPx;
