@@ -852,7 +852,7 @@
               // dBFS, so 1.5 lands its peak at -4.9 dBFS (a soft bed under the
               // blows); the swirl is -31.2 dB mean / -6.1 dBFS peak, so 2.0
               // lifts it to a cast's own level (peak -0.1 dBFS, mean -25.2 dB)
-              saturn_ring: 1.5, saturn_pull: 2.0,
+              saturn_ring: 0.5, saturn_pull: 1.0,
               // 🕷️ boss takes, gain only (files untouched): the intro
               // (mean -17.9 / peak -3.5 dB) is already a sting at unity;
               // the bite crunch (peak -6.6) lifts to a hit's level; the
