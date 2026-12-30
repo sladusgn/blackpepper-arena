@@ -1670,7 +1670,10 @@
   // `loop` (optional): the clip repeats for as long as it is held (the bull)
   function sfxHold(name, off, loop) {
     if (S.muted || !SRC[name]) return null;
-    var h = { name: name, voice: null, els: null, loop: !!loop,
+    // v22.9.4 — every hold carries its own id so the sound log can pair the
+    // start entry with the stop entry (offline mixer loop cutoff)
+    S._holdSeq = (S._holdSeq || 0) + 1;
+    var h = { name: name, voice: null, els: null, loop: !!loop, holdId: S._holdSeq,
               vol: VOL[name] === undefined ? 1 : VOL[name], dead: false };
     if (AUD.on) {
       if (AUD.eng === 'webaudio') {
@@ -1684,6 +1687,9 @@
     AUD.plays[name] = (AUD.plays[name] || 0) + 1;
     AUD.nplays++;
     logSfx(name, null, 1);
+    // v22.9.4 — mark the start entry as held (existing fields untouched)
+    var hrec = S.sounds[S.sounds.length - 1];
+    if (hrec && hrec.n === name) { hrec.holdId = h.holdId; hrec.held = true; hrec.loop = !!loop; }
     return h;
   }
 
@@ -1715,6 +1721,12 @@
     if (!h || h.dead) return;
     h.dead = true;
     fade = fade === undefined ? 0.03 : fade;
+    // v22.9.4 — log the END of a held clip in the sound log so the offline
+    // mixer can cut a held loop (saturn_ring, boss_pool, ...) at the frame the
+    // page actually stopped it instead of playing the whole file
+    S.sounds.push({ n: h.name, t: +S.now.toFixed(3), stop: true,
+                    holdId: h.holdId, fade: +fade.toFixed(3) });
+    if (S.sounds.length > 4000) S.sounds.splice(0, 1200);
     if (h.voice && AUD.ctx) {
       var now = AUD.ctx.currentTime;
       try {
