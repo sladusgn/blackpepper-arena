@@ -17287,35 +17287,13 @@
     ctx.fillText(String(Math.max(0, Math.ceil(hp))), alignRight ? x + w + 4 : x - 4, y + h - 1);
   }
 
-  // v23.0.0 (A안 · 클래식 슬림 카드) — gold-outline mode tag at the top centre.
-  // design y 12..44 = 1080-frame px 295..344; width follows the text
-  // (16d padding each side, 32d tall, radius = half height).
-  function drawModeTag(txt) {
-    ctx.save();
-    ctx.textBaseline = 'alphabetic';
-    ctx.textAlign = 'center';
-    ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
-    var tw = ctx.measureText(txt).width;
-    var w = tw + 32, h = 32, x = DW / 2 - w / 2, y = 12;
-    awRR(x, y, w, h, h / 2);
-    ctx.fillStyle = 'rgba(20,24,36,.78)';
-    ctx.fill();
-    ctx.strokeStyle = '#D9A63C';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = '#F2C14E';
-    ctx.fillText(txt, DW / 2, y + 23);
-    ctx.restore();
-  }
-
-  // Phase 1 — 2v2 HUD: mode tag + BLACK/SILVER labels + 2 name rows per side +
-  // timer. v23.0.0: the HP bars are gone and the name block sits right above
-  // the arena top (row 2 baseline 82 → 400px @1080, ~19px over the mat 424px).
+  // 2v2 HUD: BLACK/SILVER labels + 2 name rows per side. v23.0.1: the mode tag
+  // and the timer are gone. The name block sits right above the arena top
+  // (row 2 baseline 82 → 400px @1080, ~19px over the mat 424px).
   function drawHud2() {
     var st = S.st;
     ctx.textBaseline = 'alphabetic';
-    drawModeTag('2v2 TEAM');
-    // team labels level with the tag
+    // team labels (top corners, above row 1)
     ctx.textAlign = 'left';
     ctx.font = '900 10px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = '#C9D3E6';
@@ -17323,11 +17301,6 @@
     ctx.textAlign = 'right';
     ctx.fillStyle = '#D7DEEB';
     ctx.fillText('SILVER', AR.x + AR.s, 33);
-    // timer centred between the two name rows
-    ctx.textAlign = 'center';
-    ctx.font = '700 11px "JetBrains Mono",monospace';
-    ctx.fillStyle = 'rgba(150,163,190,.9)';
-    ctx.fillText(st ? st.t.toFixed(1) + 's' : '0.0s', DW / 2, 70);
     for (var i = 0; i < 4; i++) {
       var b = st ? st.b[i] : null;
       var isR = i >= 2, row = i & 1;
@@ -17340,15 +17313,14 @@
     }
   }
 
-  // v23.0.0 (A안) — 1v1 top HUD: mode tag + names (52px, 800) + vs + timer.
-  // No HP bar / HP label / HP numbers: the names drop to sit right above the
-  // arena's top edge (baseline 80.5 → 398px @1080, ~26px over the mat 424px).
+  // v23.0.1 — 1v1 top HUD: names (52px, 800) + vs only. Mode tag and timer are
+  // gone. No HP bar / HP label / HP numbers: the names drop to sit right above
+  // the arena's top edge (baseline 80.5 → 398px @1080, ~26px over the mat 424px).
   function drawHud() {
     if (S.st && S.st.multi) { drawHudM(); return; }
     if (S.st && S.st.mode === '2v2') { drawHud2(); return; }
     var L = charOf(S.L), R = charOf(S.R);
     ctx.textBaseline = 'alphabetic';
-    drawModeTag('1v1');
     ctx.font = '800 34.67px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = U[0].main;
     awLabel(L.icon, L.en, AR.x, 80.5, 'left', false);
@@ -17358,12 +17330,6 @@
     ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,.30)';
     ctx.fillText('vs', DW / 2, 68);
-    ctx.font = '700 11px "JetBrains Mono",monospace';
-    ctx.fillStyle = 'rgba(150,163,190,.9)';
-    var tt = S.st ? S.st.t : 0;
-    ctx.fillText(tt.toFixed(1) + 's', DW / 2, 87.5);
-    // (the seed line under the timer is gone: the seed still lives in the
-    // control panel's own field, but nothing on the frame prints it any more)
   }
 
   function drawOverlays() {
@@ -19452,38 +19418,55 @@
     drawBossBites();   // 🕷️ fangs snapping shut on the bitten victim
     ctx.restore();
   }
-  /* ---- v23.0.0 (A안) — 🕷️ RAID top HUD: mode tag + boss name + party names.
-     The boss HP bar, its "352 / 520" numbers and the party mini bars are gone
-     (the HP numbers over the bodies in the arena stay); the block drops to sit
-     right above the arena top. --------------------------------------------- */
+  /* ---- v23.0.1 — 🕷️ RAID top HUD flipped: party names on the LEFT (one row of
+     three), boss name on the RIGHT (right-aligned, name then icon like 1v1's
+     right-hand label). No mode tag, no timer, no HP bars / numbers; the whole
+     block sits on one baseline right above the arena top (84d → 403px @1080,
+     ~20px over the mat at 424px). ------------------------------------------- */
   function drawHudRaid() {
     var st = S.st, B = st.boss, boss = st.b[B.side];
     ctx.textBaseline = 'alphabetic';
-    drawModeTag('RAID 3v1');
-    ctx.textAlign = 'right';
-    ctx.font = '700 11px "JetBrains Mono",monospace';
-    ctx.fillStyle = 'rgba(150,163,190,.9)';
-    ctx.fillText(st.t.toFixed(1) + 's', AR.x + AR.s, 34);
-    ctx.textAlign = 'left';
+    var baseY = 84;
+    // RIGHT: boss name (phase 2 turns it crimson)
     ctx.font = '800 34.67px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = B.phase >= 2 ? '#E11D48' : U[B.side].bright;
-    awLabel(boss.ch.icon, boss.ch.en, AR.x, 58, 'left', false);
-    // three party names on the bottom row, right above the arena
-    var colW = (AR.s - 24) / 3;
-    for (var i = 0; i < 3; i++) {
+    awLabel(boss.ch.icon, boss.ch.en, AR.x + AR.s, baseY, 'right', true);
+    // LEFT: three party names on one row — SPEAR · HOOK · ROOK (dead = dimmed)
+    ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
+    var sp = ctx.measureText(' ').width;
+    var ws = [], total = 0, i;
+    for (i = 0; i < 3; i++) {
+      var ch = st.b[i].ch;
+      var wi = ch.icon ? ctx.measureText(ch.icon).width : 0;
+      var wt = ctx.measureText(ch.en).width;
+      var w = wi + wt + ((wi && wt) ? sp : 0);
+      ws.push(w); total += w;
+    }
+    var GAP = 26;
+    total += GAP * 2;
+    // scale the GAP (never the glyphs) only if a very long trio would crowd the boss
+    var bossW = ctx.measureText(boss.ch.en).width + ctx.measureText(boss.ch.icon || '').width + sp;
+    var room = (AR.x + AR.s) - AR.x - bossW - 22;   // 22d breathing gap before the boss
+    if (total > room && total > 2 * GAP) GAP = Math.max(10, GAP - Math.ceil((total - room) / 2));
+    var x = AR.x;
+    for (i = 0; i < 3; i++) {
       var pb = st.b[i];
-      var hp = sideHpUI(i);
-      var cx = AR.x + i * (colW + 12);
-      ctx.globalAlpha = hp > 0 ? 1 : 0.45;
-      ctx.font = '800 17px "Barlow Condensed","Pretendard",sans-serif';
+      ctx.globalAlpha = sideHpUI(i) > 0 ? 1 : 0.45;
       ctx.fillStyle = U[i].main;
-      awLabel(pb.ch.icon, pb.ch.en, cx, 84, 'left', false);
+      awLabel(pb.ch.icon, pb.ch.en, x, baseY, 'left', false);
       ctx.globalAlpha = 1;
+      x += ws[i];
+      if (i < 2) {
+        ctx.fillStyle = 'rgba(150,163,190,.72)';
+        ctx.textAlign = 'center';
+        ctx.fillText('\u00b7', x + GAP / 2, baseY - 1);
+        x += GAP;
+      }
     }
   }
 
-  // v23.0.0 (A안) — FFA top HUD: mode tag "FFA 6" + timer + name rows (no HP
-  // bars / numbers). Names drop right above the arena top.
+  // v23.0.1 — FFA top HUD: name rows only (no mode tag, no timer, no HP bars /
+  // numbers). Names sit right above the arena top (row 1 60.5 · row 2 84).
   function drawHudM() {
     if (S.st && S.st.boss) { drawHudRaid(); return; }
     var st = S.st;
@@ -19493,17 +19476,11 @@
     var gap = cols === 2 ? 24 : 12;
     var colW = (AR.s - gap * (cols - 1)) / cols;   // 298 (4P) / 198.67 (6P)
     ctx.textBaseline = 'alphabetic';
-    drawModeTag('FFA ' + n);
-    ctx.textAlign = 'right';
-    ctx.font = '700 11px "JetBrains Mono",monospace';
-    ctx.fillStyle = 'rgba(150,163,190,.9)';
-    ctx.fillText(st.t.toFixed(1) + 's', AR.x + AR.s, 34);
     for (var i = 0; i < n; i++) {
       var b = st.b[i];
       var col = i % cols, row = Math.floor(i / cols);
       var cx = AR.x + col * (colW + gap);
-      // row 1 60.5 (→ 368px) · row 2 84 (→ 403px): the centre column clears the
-      // "FFA 6" tag (bottom 344px, 5px gap) and row 2 sits right over the mat
+      // row 1 60.5 (→ 368px) · row 2 84 (→ 403px): row 2 sits right over the mat
       var ny = row ? 84 : 60.5;
       var hp = sideHpUI(i);
       ctx.globalAlpha = hp > 0 ? 1 : 0.45;
