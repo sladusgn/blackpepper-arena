@@ -12,7 +12,9 @@
   // is pinned just as close under the mat (24 px) — one glance takes in bar,
   // floor and numbers.
   var AR = { x: 50, y: 98, s: 620 };   // arena rect in design space
-  var CARD = { y: 742, h: 168, w: 298 };  // the two live stat cards under the arena
+  // v23.0.0 (A안 · 클래식 슬림 카드): 1v1 카드 116d = 174px @1080×1920; 다인전 슬림 카드는 CARD_H2 (70.67d = 106px), 줄 간격 CARD_ROW (76d = 114px)
+  var CARD = { y: 744.33, h: 116, w: 298 };
+  var CARD_H2 = 70.67, CARD_ROW = 76;
   // The 9:16 frame is watched full screen on a phone and inside the shorts
   // feed, whose front camera / Dynamic Island and the feed's own top overlay
   // eat the top of it. Everything (HUD, arena, cards) is drawn this many design
@@ -15571,6 +15573,16 @@
     return raw.toFixed(1);
   }
 
+  // v23.0.0 (A안 · 클래식 슬림 카드) — ONE representative stat per fighter.
+  // 2026-12-31: the card keeps 3 things only — ① ULT name + % / ACTIVE
+  // ② the gauge bar ③ ONE big stat. Every rule line is gone. `liveStat`
+  // returns { lab, val, unit, key }: `val` is the big number's text, `unit`
+  // rides right after it as a small suffix, and there is exactly one stat:
+  //   SWORD DMG · DAGGERS SPD(/s) · HAMMER DMG · SPEAR DMG · SPEEDY SPD(x) ·
+  //   CLONE CELLS · THORN REF(%) · SHOOTER RATE(/s) · CLAW POISON(xN) ·
+  //   VAMPIRE DMG · BERSERKER FURY(x) · BOMBER DMG · BOXER DMG ·
+  //   HOOK RANGE (number only, no 'u') · GAMBLER DMG (??? / live dice dmg) ·
+  //   MATADOR DMG · ROOK DMG · SATURN GRAV · CHRONOS DMG
   function liveStat(side) {
     var b = S.st.b[side], ch = b.ch;
     // exactly what hurt() will multiply by: the fixed global scale and this
@@ -15582,369 +15594,163 @@
     if (ch.id === 'spider') {
       var bcfg = (S.st.boss && S.st.boss.cfg) || {};
       var bite = (bcfg.biteDmg || 6) * ((S.st.boss && S.st.boss.phase >= 2) ? (bcfg.biteMul2 || 1.25) : 1);
-      var broodN = 0;
-      for (var bi = 0; bi < S.st.clones.length; bi++) {
-        var bc = S.st.clones[bi];
-        if (bc.brood && !bc.dead && bc.hp > 0) broodN++;
-      }
-      return { lab: 'BITE DMG', val: fmtDmg(bite * mul),
-               unit: 'BROOD ×' + broodN,
-               rule: (S.st.boss && S.st.boss.phase >= 2)
-                 ? 'PHASE 2 · patterns tighten' : 'Web · Brood · Venom · Drop' };
+      return { lab: 'BITE', val: fmtDmg(bite * mul), unit: '',
+               key: 'BITE' + fmtDmg(bite * mul) };
     }
     if (ch.id === 'pyramid') {
       var pcfg = (S.st.boss && S.st.boss.cfg) || {};
-      return { lab: 'GAZE DMG', val: fmtDmg((pcfg.gazeDmg || 11) * mul),
-               unit: 'PILLAR ' + fmtDmg((pcfg.pillarDmg || 12.62) * mul),
-               rule: (S.st.boss && S.st.boss.phase >= 2)
-                 ? 'PHASE 2 · two-beam sweep' : 'Sweep · Gaze · Seal · Pillars' };
+      return { lab: 'GAZE', val: fmtDmg((pcfg.gazeDmg || 11) * mul), unit: '',
+               key: 'GAZE' + fmtDmg((pcfg.gazeDmg || 11) * mul) };
     }
     if (ch.id === 'hollowmoon') {
       var hcfg = (S.st.boss && S.st.boss.cfg) || {};
-      return { lab: 'GEAR DMG', val: fmtDmg((hcfg.gearDmg || 5) * mul),
-               unit: 'NOVA ' + fmtDmg((hcfg.novaDmg || 10) * mul),
-               rule: (S.st.boss && S.st.boss.phase >= 2)
-                 ? 'PHASE 2 · core exposed' : 'Tide · Mortar · Debris' };
+      return { lab: 'GEAR', val: fmtDmg((hcfg.gearDmg || 5) * mul), unit: '',
+               key: 'GEAR' + fmtDmg((hcfg.gearDmg || 5) * mul) };
     }
     if (ch.id === 'sword') {
       var swd = castUlt ? ch.ultDmg : ch.dmg * (1 + ch.growDmg * b.hits);
-      return { lab: 'DMG', val: fmtDmg(swd * mul),
-               unit: castUlt ? 'EXCALIBUR' : '', rule: 'Hit → +DMG' };
+      return { lab: 'DMG', val: fmtDmg(swd * mul), unit: '',
+               key: 'DMG' + fmtDmg(swd * mul) };
     }
     if (ch.id === 'dagger') {
       // 1 / (cd / (1 + growCd * hits)) — the swing rate weapon() runs at
-      return { lab: '', val: ((1 + ch.growCd * b.hits) / ch.cd).toFixed(1),
-               unit: '/ sec', rule: 'Hit → +Attack Speed' };
+      var dr = ((1 + ch.growCd * b.hits) / ch.cd).toFixed(1);
+      return { lab: 'SPD', val: dr, unit: '/s', key: 'SPD' + dr };
     }
     if (ch.id === 'hammer') {
-      // the wind-up read-out: the blow this hammer would land right now, and
-      // the ceiling it has grown for itself (both after globalDmg x pw, the
-      // same numbers the engine multiplies in hurt()). spinMul is 1..spinMax
-      // (1..3), so a rested swing reads a third of MAX and a full 3x spin MAX.
+      // the wind-up read-out: the blow this hammer would land right now
       var sMax = ch.spinMax || 2;
       var nowDmg = castUlt ? ch.ultDmg : b.maxDmg * b.spinMul / sMax;
-      return { lab: 'DMG', val: fmtDmg(nowDmg * mul),
-               unit: 'MAX ' + fmtDmg(b.maxDmg * mul),
-               key: 'MAX' + fmtDmg(b.maxDmg * mul),
-               rule: 'Spin ↑ DMG · Hit → MAX↑ + reset' };
+      return { lab: 'DMG', val: fmtDmg(nowDmg * mul), unit: '',
+               key: 'DMG' + fmtDmg(nowDmg * mul) };
     }
     if (ch.id === 'spear') {
-      // the swing this spear would land this frame: its base blade damage grown
-      // by the combo streak it is holding, then globalDmg x pw — the exact
-      // three factors hurt() multiplies for a spear hit. Taking a hit resets
-      // the streak, so the big number drops back to base the moment it is
-      // struck and climbs again with every spear hit. The multiplier that used
-      // to be the whole card is kept as the small unit beside it.
+      // the swing this spear would land this frame (grown by the streak)
       var sMul = 1 + ch.streakPct * b.streak;
       var spd0 = castUlt ? ch.ultDmg : ch.dmg * sMul;
-      return { lab: 'DMG', val: fmtDmg(spd0 * mul),
-               unit: castUlt ? 'CRIMSON' : ('×' + sMul.toFixed(2)),
-               rule: 'Combo → +DMG · resets when hit' };
+      return { lab: 'DMG', val: fmtDmg(spd0 * mul), unit: '',
+               key: 'DMG' + fmtDmg(spd0 * mul) };
     }
     if (ch.id === 'speedy') {
-      // the ram this speedy would land right now: its contactDmg grown by the
-      // walls it has bounced off (1 + (spdBoost-1) x boostK), then globalDmg x
-      // pw — exactly the three factors contact() hands to hurt(), so the card
-      // starts at the 1.0 the first touch deals and climbs from there. The
-      // speed it is actually flying at rides beside it as the small unit, and
-      // since the engine keeps that speed (keepSpeedySpeed) both numbers are
-      // the real ones: a ×2.6 card is a ×2.6 ball.
+      // the speed the ball is actually flying at (wall bounces climb it)
       var boost = b.ultAct > 0 && ch.ultKind === 'contact';
-      var ramBase = boost ? ch.ultDmg : ch.contactDmg;
-      var ram = ramBase * (1 + (b.spdBoost - 1) * ch.boostK) * mul;
       var spdMul = b.spdBoost * (boost ? ch.ultSpeed : 1);
-      return { lab: 'DMG', val: fmtDmg(ram),
-               unit: '×' + spdMul.toFixed(2) + ' SPD', rule: 'Wall → +Speed & DMG' };
+      var sp = spdMul.toFixed(2) + 'x';
+      return { lab: 'SPD', val: sp, unit: '', key: 'SPD' + sp };
     }
     if (ch.id === 'clone') {
-      // the rule line is the engine's own splitKeep (CHARS.clone.splitKeep =
-      // 0.50 since the 2026-12-10 GUNNER build): a division is HP-neutral, so
-      // the pool of a swarm is its 100 HP at every cell count.
-      return { lab: '', val: String(cloneCount(side)),
-               unit: 'CELLS', rule: (function () { var p0 = Math.round(b.maxHp || 100); return p0 + ' → ' + (p0 / 2) + ' + ' + (p0 / 2) + ' · pool ×1'; })() };
+      var cn = cloneCount(side);
+      return { lab: 'CELLS', val: String(cn), unit: '', key: 'CELLS' + cn };
     }
     if (ch.id === 'thorn') {
-      // the ball's own two numbers, and only these two: the FIXED bump it deals
-      // on contact (after globalDmg x pw, exactly what contact() hands to
-      // hurt() — nothing grows it), and the share of every hit it sends back,
-      // which is the number that climbs with each hit taken. The blades the card
-      // used to hide are gone from the engine, so there is nothing left off it.
-      var cDmg = ch.dmg * mul;
+      // the share of every hit the ball sends back (grows with hits taken)
       var ref = (ch.reflect + b.spikes * (ch.reflectGrow || 0)) * 100;
-      return { lab: 'DMG', val: fmtDmg(cDmg),
-               unit: 'REF ' + Math.round(ref) + '%', key: 'REF' + ref.toFixed(2),
-               rule: 'Hit → +REF% · ULT: 100% Reflect' };
+      var rf = Math.round(ref) + '%';
+      return { lab: 'REF', val: rf, unit: '', key: 'REF' + rf };
     }
     if (ch.id === 'claw') {
-      // 🐾 the swipe this claw would land right now (globalDmg x pw, exactly
-      // what clawSwipe hands to hurt()), and the venom standing on the other
-      // side — the number the whole character is built around. During the cast
-      // the big number is what TOXIC BURST would take off right now
-      // (ultDmg + every stack it would detonate), so the card never lies about
-      // the next blow.
-      // 2026-12-13: the burst no longer detonates the stacks — it ADDS
-      // `ultAddStacks` of them, so the cast card shows its own blow plus what
-      // it will pour on, and the bar card shows the venom standing there now.
+      // the venom stacks standing on the other side right now
       var vn = (S.st.venom && S.st.venom[foeIdx(side)]) ? S.st.venom[foeIdx(side)].n : 0;
-      if (castUlt) {
-        return { lab: 'DMG', val: fmtDmg(ch.ultDmg * mul),
-                 unit: '+' + (ch.ultAddStacks || 4) + ' POISON', key: 'UPOISON' + vn,
-                 rule: 'TOXIC BURST · stacks stay' };
-      }
-      return { lab: 'DMG', val: fmtDmg(ch.dmg * mul),
-               unit: 'POISON ×' + vn, key: 'POISON' + vn,
-               rule: 'Swipe → +1 · 4 bites' };
+      return { lab: 'POISON', val: '×' + vn, unit: '', key: 'POISON' + vn };
     }
     if (ch.id === 'vampire') {
-      // 🧛 the card's big number is the blow this scythe would land RIGHT NOW:
-      // its blade damage grown by the hits it has landed, multiplied by the
-      // Bloodlust the engine is using this frame (E.vampMul — the same function
-      // the hit itself multiplies with) and by the usual globalDmg x pw. The
-      // small unit is the share of that damage the drain hands back, so both
-      // numbers on the card are the character: what it takes, what it drinks.
+      // the blow this scythe would land RIGHT NOW (Bloodlust applied)
       var vmul = E.vampMul ? E.vampMul(b) : 1;
-      // during the cast the card speaks for PIERCING BLOOD: what the stream
-      // will take off the opponent (the engine's own bloodDmg, i.e. 1.25 x the
-      // HP it paid — never Bloodlust, never the roster's damage dials) and what
-      // that blood cost. Both are read from `b.ultPaid`, the price the engine
-      // actually charged at the cast frame.
       if (b.ultAct > 0 && ch.ultKind === 'blood') {
         var paid = b.ultPaid || 0;
-        // v6 — the big number is what the POUR takes: the ticks the bought time
-        // allows x the constant bite (21 x 1.50 = 31.5 HP for a 100 HP cast),
-        // read off the engine's own bloodTotal so the card, the ticks the bar
-        // really loses and the bloodbeam event can never disagree
+        // what the POUR takes in total (engine's own bloodTotal)
         var bd = E.bloodTotal ? E.bloodTotal(ch, paid) : 0;
-        // the price buys TIME, so the card states the POUR it bought (and
-        // the constant per-tick bite beside it), not a width any more
-        var bdur = E.bloodBeamDur ? E.bloodBeamDur(ch, paid) : 0;
-        var btick = E.bloodTickDmg ? E.bloodTickDmg(ch) : 0;
-        return { lab: 'DMG', val: fmtDmg(bd), unit: '-' + fmtDmg(paid) + ' HP',
-                 key: 'PIERCE' + fmtDmg(bd) + 'x' + bdur.toFixed(2),
-                 rule: 'PIERCING BLOOD · 20% HP → ' + bdur.toFixed(2) + 's ×' + fmtDmg(btick) };
+        return { lab: 'DMG', val: fmtDmg(bd), unit: '', key: 'PIERCE' + fmtDmg(bd) };
       }
       var blow0 = ch.dmg * (1 + (ch.growDmg || 0) * b.hits);
-      var pct = ch.lifesteal * (1 + (vmul - 1) * (ch.bloodDrain === undefined ? 0.35 : ch.bloodDrain)) * 100;
-      return { lab: 'DMG', val: fmtDmg(blow0 * vmul * mul),
-               unit: 'DRAIN ' + Math.round(pct) + '%', key: 'DRAIN' + Math.round(pct),
-               rule: 'Scythe drains · ULT 20% HP → time' };
+      return { lab: 'DMG', val: fmtDmg(blow0 * vmul * mul), unit: '',
+               key: 'DMG' + fmtDmg(blow0 * vmul * mul) };
     }
     if (ch.id === 'berserker') {
-      // ⚔️ the card's big number is the blow this greatsword would land RIGHT
-      // NOW: its blade damage grown by the hits it has landed, multiplied by the
-      // Blood Fury the engine is using this frame (E.berserkRage — the same
-      // function the sweep multiplies with) and by the usual globalDmg x pw. The
-      // small unit is that Fury multiplier (the number the whole character is
-      // built around) and, once the bar is under awakeAt, the state itself.
-      // During the cast the card speaks for SELF IMPALE: what that cast costs,
-      // read off the engine's own price (selfStabCost before the plunge, the
-      // `ultPaid` that was really charged after it).
-      var rblow = ch.dmg * (1 + (ch.growDmg || 0) * b.hits) * (E.berserkRage ? E.berserkRage(b) : 1);
-      if (b.ultAct > 0 && ch.ultKind === 'selfstab') {
-        var cost0 = b.ultPaid || (E.selfStabCost ? E.selfStabCost(b) : 0);
-        return { lab: 'DMG', val: fmtDmg(rblow * mul), unit: '-' + fmtDmg(cost0) + ' HP',
-                 key: 'IMPALE' + fmtDmg(cost0),
-                 rule: 'SELF IMPALE · HP → FURY' };
-      }
+      // ⚔️ FURY — the Blood Fury multiplier the engine is using this frame
       var rage = E.berserkRage ? E.berserkRage(b) : 1;
-      return { lab: 'DMG', val: fmtDmg(rblow * mul),
-               unit: (b.awake ? 'AWAKEN ' : 'FURY ') + '×' + rage.toFixed(2),
-               key: 'FURY' + rage.toFixed(2) + (b.awake ? 'A' : ''),
-               rule: 'HP↓ → DMG·SPD↑ · ULT 20% HP' };
+      var fy = '×' + rage.toFixed(2);
+      return { lab: 'FURY', val: fy, unit: '', key: 'FURY' + fy + (b.awake ? 'A' : '') };
     }
     if (ch.id === 'boxer') {
-      // 🥊 the card's big number is the blow the NEXT punch of the chain lands
-      // RIGHT NOW (2026-12-16, the user asked to see the live DMG): the engine's
-      // own `punch[bxC]` row (the stage rows boxerPunch / boxerCock read), grown
-      // by the hits already landed (`growDmg`, the same factor boxerPunch
-      // multiplies in) and by globalDmg x pw — the exact factors hurt() takes.
-      // The small line beside it keeps the chain's own state: how many of the
-      // four have landed and the name of the punch that comes next, so the
-      // number climbs JAB 2.2 → JAB 2.8 → HOOK 3.5 → STRAIGHT 9.5 and drops
-      // back to JAB the frame the finisher spends the chain.
+      // 🥊 the blow the NEXT punch of the chain lands right now
       var bxStage = b.bxC || 0;
       var bxNext = bxStage >= 4 ? 0 : bxStage;
-      var bxNames = ['JAB', 'JAB', 'HOOK', 'STRAIGHT'];
       var bxRow = (ch.punch && ch.punch[bxNext]) ? ch.punch[bxNext] : { dmg: ch.dmg };
       var bxDMG = bxRow.dmg * (1 + (ch.growDmg || 0) * (b.hits || 0)) * mul;
-      return { lab: 'DMG', val: fmtDmg(bxDMG),
-               unit: bxStage + '/4 ' + bxNames[bxNext],
-               key: 'DMG' + bxStage + '_' + fmtDmg(bxDMG),
-               rule: '4-Hit Combo (2s) · ULT: Weave Dash' };
+      return { lab: 'DMG', val: fmtDmg(bxDMG), unit: '',
+               key: 'DMG' + bxStage + '_' + fmtDmg(bxDMG) };
     }
     if (ch.id === 'bomber') {
-      // 💣 ONE BOMB (2026-12-16, the user's word: "한 발 데미지가 몇인지 모르겠다").
-      // The big number is what ONE stuck pack takes off when the remote is
-      // clicked — the engine's own `bombPer` x globalDmg x pw, exactly what
-      // detonateAll pays for a body pack — and the line under it says the two
-      // things a viewer needs beside it: every pack is worth that much, and
-      // this many are standing on the opponent right now. No permanence and no
-      // total: the total is the number x the stack, which is the viewer's own
-      // sum to make.
-      var nOn = 0, nWall = 0;
-      var bombs0 = (S.st && S.st.bombs) || [];
-      for (var bi3 = 0; bi3 < bombs0.length; bi3++) {
-        var bm3 = bombs0[bi3];
-        if (bm3.side !== side || !bm3.stuck) continue;
-        if (bm3.host) nOn++; else nWall++;
-      }
+      // 💣 ONE BOMB — what one stuck pack takes off
       if (b.ultAct > 0 && ch.ultKind === 'detonate') {
-        // during the cast the card speaks for the blast: the packs standing on
-        // the body when the remote was pressed, and what they were worth (both
-        // read off the engine's own books — the packs themselves are gone the
-        // frame they go off, so a live count would drop to 0 mid-cast)
+        var nOn = 0;
+        var bombs0 = (S.st && S.st.bombs) || [];
+        for (var bi3 = 0; bi3 < bombs0.length; bi3++) {
+          var bm3 = bombs0[bi3];
+          if (bm3.side === side && bm3.stuck && bm3.host) nOn++;
+        }
         var bn = (b.blastN || 0) || nOn;
         var bdmg = (b.blastD || 0) || (nOn * ch.bombPer);
-        return { lab: 'DMG', val: fmtDmg(bdmg * mul),
-                 unit: bn + ' PACKS', key: 'DET' + bn + '/' + nWall,
-                 rule: bn + ' STUCK · ALL AT ONCE' };
+        return { lab: 'DMG', val: fmtDmg(bdmg * mul), unit: '',
+                 key: 'DET' + bn + '_' + fmtDmg(bdmg * mul) };
       }
-      return { lab: 'DMG', val: fmtDmg(ch.bombPer * mul), unit: 'PER BOMB',
-               key: 'PER' + fmtDmg(ch.bombPer * mul) + '/' + nOn,
-               rule: '1 PACK · ' + nOn + ' STUCK' };
+      return { lab: 'DMG', val: fmtDmg(ch.bombPer * mul), unit: '',
+               key: 'DMG' + fmtDmg(ch.bombPer * mul) };
     }
     if (ch.id === 'hook') {
-      // ⛓️ the card's big number is the blow the SCYTHE at the end of the chain
-      // would land right now (its blade damage grown by the hits it has landed,
-      // x globalDmg x pw — the three factors wepHit hands hurt()), and the small
-      // line beside it says HOW LONG the chain is NOW: v3's passive grows it by
-      // `growLen` a landed hit up to `lenMax`, so the TIP figure climbs with
-      // every blow — the same `Math.min(lenMax, len + growLen x hits)` the
-      // engine's hookLen() reads for the drawn chain and the blade's radius.
-      // During the cast the card speaks for CHAIN DASH: the closing cut's own
-      // value, which beat it is in (plant 2 / reel 3) and the stun it leaves.
-      if (b.ultAct > 0 && ch.ultKind === 'grab') {
-        var hkPh = b.hkPhase | 0;
-        // v5: no AIM and no DRIVE beat — the slam is paid on the cast frame
-        // (phase 2 at once) and the cast runs out the 후딜, so the card reads
-        // RECOVER while rooted and IMPACT on the hit frame itself
-        var hkBeat = hkPh <= 1 ? 'IMPACT' : ((b.ultAct || 0) >= (ch.hkAfter || 0.32) - 1e-4 ? 'IMPACT' : 'RECOVER');
-        return { lab: 'DMG', val: fmtDmg(ch.ultDmg * mul), unit: 'ANCHOR SLAM',
-                 key: 'SLAM' + fmtDmg(ch.ultDmg * mul) + '/' + hkBeat,
-                 rule: hkBeat + ' · STUN ' + (ch.hkSlamStun || 0.55).toFixed(2) + 's' };
-      }
-      var hkBlow = ch.dmg * (1 + (ch.growDmg || 0) * b.hits);
-      var hkBase = ch.len || 0;
+      // ⛓️ RANGE — how long the chain is NOW (len + growLen x hits, cap lenMax).
+      // v23: the unit `u` is dropped — the number alone (`RANGE 29` / `RANGE 14.6`).
       var hkRange = Math.min(ch.lenMax === undefined ? 1e9 : ch.lenMax,
-                             hkBase + (ch.growLen || 0) * (b.hits || 0));
-      return { lab: 'DMG', val: fmtDmg(hkBlow * mul),
-               unit: 'TIP ' + hkRange.toFixed(0) + 'u',
-               key: 'TIP' + fmtDmg(hkBlow * mul) + '/' + hkRange.toFixed(1),
-               rule: 'Hit → +RANGE · ULT: Anchor Slam' };
+                             (ch.len || 0) + (ch.growLen || 0) * (b.hits || 0));
+      var rv = Math.round(hkRange * 10) / 10;
+      var rtxt = (rv % 1 === 0) ? String(rv) : rv.toFixed(1);
+      return { lab: 'RANGE', val: rtxt, unit: '', key: 'RNG' + rv.toFixed(1) };
     }
     if (ch.id === 'gambler') {
-      // 🎲 GAMBLER — the card counts THIS side's chips standing on the floor
-      // (the engine's own st.chips; the cap is 15 a side). During the DICE ROLL
-      // cast it speaks for the rolled face: the die's own number (b.diceVal),
-      // its name and the rule the engine is applying to every armed chip right
-      // now; the small piece beside it is how many armed chips have landed
-      // this cast (b.diceHit).
-      var nChips = 0, nArmed = 0;
-      var chips0 = (S.st && S.st.chips) || [];
-      for (var cgi = 0; cgi < chips0.length; cgi++) {
-        if (chips0[cgi].side !== side) continue;
-        nChips++;
-        if (chips0[cgi].armed) nArmed++;
-      }
-      if (b.ultAct > 0 && ch.ultKind === 'dice') {
-        // the face is NOT shown while the dice is still rolling (`diceOn` is
-        // the engine's own activation flag): the reveal lands on the `dice`
-        // event, exactly like the die over the caster (drawDiceFx)
-        if (!b.diceOn) {
-          return { lab: 'DICE', val: '?', unit: 'ROLLING', key: 'ROLLING',
-                   rule: 'DICE ROLLING…' };
-        }
+      // 🎲 DMG — `???` at rest; while the rolled face is live (diceOn) the card
+      // shows what ONE armed chip of that face takes off right now:
+      // chipDmg x diceDmg[face] x globalDmg x pw (the number chipHurt() pays).
+      if (b.ultAct > 0 && ch.ultKind === 'dice' && b.diceOn && (b.diceVal || 0) > 0) {
         var dv = b.diceVal || 0;
-        var dvHit = b.diceHit || 0;
-        return { lab: 'DICE', val: String(dv), unit: DICE_NAME[dv] || '',
-                 key: 'DICE' + dv + '_' + nArmed + '_' + dvHit,
-                 rule: DICE_RULE[dv] + ' · ' + dvHit + ' HIT' };
+        var chipDmg = (ch.chipDmg || 0) * (ch.diceDmg ? (ch.diceDmg[dv] || 0) : dv) * mul;
+        return { lab: 'DMG', val: fmtDmg(chipDmg), unit: '',
+                 key: 'DICE' + dv + '_' + fmtDmg(chipDmg) };
       }
-      return { lab: 'CHIPS', val: String(nChips), unit: '/ ' + (ch.chipMax || 15),
-               key: 'CHIPS' + nChips,
-               rule: 'THROW → ULT +10% · CHIPS 0 DMG' };
+      return { lab: 'DMG', val: '???', unit: '', key: '???' };
     }
     if (ch.id === 'matador') {
-      // 🐂 MATADOR — the card's big number is the muleta snap this swing would
-      // land RIGHT NOW: the cloth's damage grown by its landed hits and the
-      // usual globalDmg x pw (the exact factors matSweep hands hurt()). During
-      // EL TORO! the card speaks for the bull: what one horn blow takes off
-      // (ultDmg x globalDmg x pw) and the cast's own beat — WIND-UP while the
-      // bull paws the line, CHARGE while it runs the floor (OLÉ! / SELF on
-      // the 10 % roll), LINGER after the horn / the far wall.
       if (b.ultAct > 0 && ch.ultKind === 'toro') {
-        var tBeat2 = b.toroOn ? 'CHARGE' : (!b.toroFire ? 'WIND-UP' : 'LINGER');
-        return { lab: 'DMG', val: fmtDmg(ch.ultDmg * mul), unit: 'EL TORO!',
-                 key: 'TORO' + fmtDmg(ch.ultDmg * mul) + '/' + tBeat2,
-                 rule: 'EL TORO! · ' + (100 - Math.round((ch.toroSelfPct || 0.10) * 100)) + '% OLÉ / ' + Math.round((ch.toroSelfPct || 0.10) * 100) + '% SELF' };
+        return { lab: 'DMG', val: fmtDmg(ch.ultDmg * mul), unit: '',
+                 key: 'TORO' + fmtDmg(ch.ultDmg * mul) };
       }
       var matBlow = ch.dmg * (1 + (ch.growDmg || 0) * b.hits);
-      return { lab: 'DMG', val: fmtDmg(matBlow * mul), unit: 'MULETA',
-               key: 'SNAP' + fmtDmg(matBlow * mul) + '/' + (b.hits || 0),
-               rule: 'Snap · ' + Math.round((ch.toroSelfPct || 0.10) * 100) + '% Self · ULT: EL TORO!' };
+      return { lab: 'DMG', val: fmtDmg(matBlow * mul), unit: '',
+               key: 'DMG' + fmtDmg(matBlow * mul) + '/' + (b.hits || 0) };
     }
     if (ch.id === 'rook') {
-      // ♜ ROOK — the big number is the ACCEL DASH blow this charge would land
-      // now: dashDmg grown by the hits landed (x globalDmg x pw, exactly what
-      // rookDashHit hands hurt()). During CROSS SLAM the card speaks for the
-      // four-arm shockwave: the blow (ultDmg x globalDmg x pw) and the cast's
-      // beat — RISE, SLAM, LINGER.
       if (b.ultAct > 0 && ch.ultKind === 'crossslam') {
-        var rkBeat = !b.rkSlam ? 'RISE'
-                   : ((b.ultT - (ch.ultWind || 0.5)) < (ch.ultLinger || 0.4) ? 'SLAM' : 'LINGER');
-        return { lab: 'DMG', val: fmtDmg(ch.ultDmg * mul), unit: 'CROSS SLAM',
-                 key: 'ROOKULT' + fmtDmg(ch.ultDmg * mul) + '/' + rkBeat,
-                 rule: 'CROSS SLAM · CROSS SHOCKWAVE' };
+        return { lab: 'DMG', val: fmtDmg(ch.ultDmg * mul), unit: '',
+                 key: 'ROOKULT' + fmtDmg(ch.ultDmg * mul) };
       }
       var rkBlow = (ch.dashDmg || 0) * (1 + (ch.growDmg || 0) * (b.hits || 0));
-      return { lab: 'DMG', val: fmtDmg(rkBlow * mul), unit: 'AXIS DASH',
-               key: 'DASH' + fmtDmg(rkBlow * mul) + '/' + (b.rkN || 0),
-               rule: 'Axis Dash · ULT: CROSS SLAM' };
+      return { lab: 'DMG', val: fmtDmg(rkBlow * mul), unit: '',
+               key: 'DMG' + fmtDmg(rkBlow * mul) + '/' + (b.rkN || 0) };
     }
     if (ch.id === 'saturn') {
-      // 🪐 SATURN v14 (2026-12-26) — two numbers, one FIXED and one GROWING:
-      //   RING DPS = the ring's damage per second, fixed (ch.ringDps x globalDmg
-      //   x pw, the same factors hurt() takes)
-      //   GRAV     = the passive gravity field's pull speed right now (the
-      //   engine's own b.satGrav, u/s: gravBase at the start, +gravGrow a landed
-      //   hit, cap gravMax — Hit Grow). ULT SPD is gone (v14: x1.00 for everyone).
-      var satDps = ch.ringDps * mul;
+      // 🪐 GRAV — the passive field's pull speed right now (b.satGrav, u/s)
       var satGravV = (b.satGrav === undefined ? (ch.gravBase || 0) : b.satGrav);
-      var satGravTxt = 'GRAV ' + satGravV.toFixed(1);
-      if (b.ultAct > 0 && ch.ultKind === 'gravity') {
-        return { lab: 'RING DPS', val: fmtDmg(satDps), unit: satGravTxt,
-                 key: 'GRAV' + fmtDmg(satDps) + '/' + satGravV.toFixed(1),
-                 rule: 'SINGULARITY · PULL → NOVA → KNOCK' };
-      }
-      return { lab: 'RING DPS', val: fmtDmg(satDps), unit: satGravTxt,
-               key: 'SAT' + fmtDmg(satDps) + '/' + satGravV.toFixed(1),
-               rule: 'Hit → +GRAV · ULT: SINGULARITY' };
+      return { lab: 'GRAV', val: satGravV.toFixed(1), unit: '',
+               key: 'GRAV' + satGravV.toFixed(1) };
     }
     if (ch.id === 'chronos') {
-      // ⏳ CHRONOS — the two hands' blows right now (x globalDmg x pw, exactly
-      // what hurt() takes): the heavy slow HOUR hand and the weak quick
-      // MINUTE hand (12:1 clock ratio). During TIME FREEZE the card speaks
-      // for the field (enemies 0.3x, self 1.4x) and the hits each hand landed.
-      var chrHr = ch.hrDmg * mul, chrMn = ch.mnDmg * mul;
-      if (b.ultAct > 0 && ch.ultKind === 'timefreeze') {
-        return { lab: 'TIME', val: '0.3×', unit: 'SELF 1.4×',
-                 key: 'TF' + (b.hrN || 0) + '/' + (b.mnN || 0),
-                 rule: 'TIME FREEZE · FOES 0.3× · SELF 1.4×' };
-      }
-      return { lab: 'HOUR', val: fmtDmg(chrHr), unit: 'MIN ' + fmtDmg(chrMn),
-               key: 'CLK' + fmtDmg(chrHr) + '/' + fmtDmg(chrMn) + '/' + (b.hrN || 0) + '/' + (b.mnN || 0),
-               rule: 'Hour heavy · Minute chip · ULT: TIME FREEZE' };
+      // ⏳ the heavy HOUR hand's blow (the clock's headline hit)
+      var chrHr = ch.hrDmg * mul;
+      return { lab: 'DMG', val: fmtDmg(chrHr), unit: '', key: 'DMG' + fmtDmg(chrHr) };
     }
-    // 1 / (interval / (1 + rateGain * shots)) — the fireTick rate. While MEGA
-    // LASER is up the card speaks for the beam instead, exactly like the
-    // spear's does for CRIMSON THRUST: that IS the next blow the engine lands
-    // (ch.ultDmg x globalDmg x pw, the HP the beam takes off the bar).
-    if (castUlt) {
-      return { lab: 'DMG', val: fmtDmg(ch.ultDmg * mul), unit: 'LASER',
-               rule: 'Shot → +Fire Rate' };
-    }
-    return { lab: '', val: ((1 + ch.rateGain * b.shots) / ch.interval).toFixed(1),
-             unit: '/ sec', rule: 'Shot → +Fire Rate' };
+    // SHOOTER — 1 / (interval / (1 + rateGain * shots)) = the fire rate
+    var rt = ((1 + ch.rateGain * b.shots) / ch.interval).toFixed(1);
+    return { lab: 'RATE', val: rt, unit: '/s', key: 'RATE' + rt };
   }
 
   /* ------------------------------------------------------------------ text */
@@ -15984,7 +15790,9 @@
      (CARD.y), centred on both axes, so the arena rect — every body, weapon and
      HP number — keeps every pixel it had. Flat translucent white: no shadow,
      no blur. */
-  var WM = { text: 'blackpepper', y: (AR.y + AR.s + CARD.y) / 2, px: 18, a: 0.30 };
+  // v23.0.0 (A안): moved INSIDE the arena — bottom centre, ~35px above the
+  // mat bottom edge at 1080×1920 (design centre y = AR.y + AR.s - 31 → px 1308).
+  var WM = { text: 'blackpepper', y: AR.y + AR.s - 31, px: 18, a: 0.30 };
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -15999,53 +15807,142 @@
     ctx.restore();
   }
 
+  /* ---- v23.0.0 (A안 · 클래식 슬림 카드) — 다인전 슬림 카드 한 장 ----------
+     높이 70.67d (106px @1080×1920), 2줄:
+       1줄: 이름(바깥쪽, 아이콘은 바깥) + 필살기 이름 + % / ACTIVE (안쪽)
+       2줄: 대표 스탯 1개 (label + 큰 숫자) — 설명줄 없음
+     사이: 게이지 바 5px (3.33d). kind:
+       'black'  — 2v2 BLACK: #10131b 바탕 + #C9D3E6 1d 보더
+       'silver' — 2v2 SILVER: #D7DEEB 바탕 + 어두운 잉크 (#111827)
+       'char'   — FFA·RAID: 캐릭터 컬러 1d 보더 + 2d(3px) 좌측 레일 ------------- */
+  function drawSlimCard(i, x, ry, w, h, kind) {
+    var b = S.st.b[i], ch = b.ch;
+    var pal = U[i];
+    var isLight = kind === 'silver';
+    var ink = isLight ? '#111827' : '#F1F5FF';
+    var sub = isLight ? 'rgba(17,24,39,.72)' : 'rgba(241,245,255,.68)';
+    var pad = 11;
+    if (kind === 'char') {
+      ctx.fillStyle = 'rgba(255,255,255,.028)';
+      ctx.fillRect(x, ry, w, h);
+      ctx.strokeStyle = hexA(pal.main, 0.55);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, ry + 0.5, w - 1, h - 1);
+      ctx.fillStyle = pal.main;
+      ctx.fillRect(x, ry, 2, h);
+    } else if (isLight) {
+      ctx.fillStyle = '#D7DEEB';
+      ctx.fillRect(x, ry, w, h);
+      ctx.strokeStyle = 'rgba(7,11,20,.92)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x + 0.6, ry + 0.6, w - 1.2, h - 1.2);
+    } else {
+      ctx.fillStyle = '#10131b';
+      ctx.fillRect(x, ry, w, h);
+      ctx.strokeStyle = '#C9D3E6';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, ry + 0.5, w - 1, h - 1);
+    }
+    var isR = isLight;                 // SILVER (right column) reads right-aligned
+    var ko = !(b.hp > 0);
+    ctx.globalAlpha = ko ? 0.45 : 1;
+    ctx.textBaseline = 'alphabetic';
+    var uf = Math.max(0, Math.min(1, b.ult || 0));
+    var casting = b.ultAct > 0;
+    var ready = uf >= 0.999 || casting;
+    var ultTxt = casting ? (ch.ultName || 'ULT') + ' ACTIVE'
+                         : (ch.ultName || 'ULT') + ' ' + Math.round(uf * 100) + '%';
+    // fit name + ULT text into the slab (narrow 6P slabs shrink by measure)
+    var nfs = 17, ufs = 10;
+    var maxW = w - pad * 2;
+    var nx = isR ? x + w - pad : x + pad;
+    var nameW, ultW, sc;
+    for (var pass = 0; pass < 4; pass++) {
+      ctx.font = '900 ' + nfs.toFixed(1) + 'px ' + CARD_FONT;
+      var iw = ch.icon ? ctx.measureText(ch.icon).width : 0;
+      var tw = ctx.measureText(ch.en).width;
+      nameW = iw + (iw && tw ? ctx.measureText(' ').width : 0) + tw;
+      ctx.font = '800 ' + ufs.toFixed(1) + 'px ' + CARD_FONT;
+      ultW = ctx.measureText(ultTxt).width;
+      if (nameW + ultW + 8 <= maxW) break;
+      sc = (maxW - 8) / (nameW + ultW);
+      nfs = Math.max(11, nfs * sc);
+      ufs = Math.max(7, ufs * sc);
+    }
+    // row 1 — name (outer side) + ULT text (inner side)
+    ctx.font = '900 ' + nfs.toFixed(1) + 'px ' + CARD_FONT;
+    ctx.fillStyle = ink;
+    ctx.textAlign = isR ? 'right' : 'left';
+    awLabel(ch.icon, ch.en, nx, ry + 20.7, isR ? 'right' : 'left', isR);
+    ctx.font = '800 ' + ufs.toFixed(1) + 'px ' + CARD_FONT;
+    ctx.fillStyle = casting ? (isLight ? '#b45309' : '#ffb703') : sub;
+    ctx.textAlign = isR ? 'left' : 'right';
+    ctx.fillText(ultTxt, isR ? x + pad : x + w - pad, ry + 20);
+    // gauge — 5px (3.33 design px)
+    var gx = x + pad, gw = w - pad * 2, gy = ry + 28, gh = 3.33;
+    ctx.fillStyle = isLight ? 'rgba(17,24,39,.18)' : 'rgba(255,255,255,.14)';
+    ctx.fillRect(gx, gy, gw, gh);
+    ctx.fillStyle = casting ? '#ffb703' : (uf >= 0.999 ? '#ffd24a' : (isLight ? '#3b4a67' : pal.main));
+    if (isR) ctx.fillRect(gx + gw - gw * uf, gy, gw * uf, gh);
+    else ctx.fillRect(gx, gy, gw * uf, gh);
+    // row 2 — ONE representative stat (40px value / 19px label @1080)
+    var o = liveStat(i);
+    var vt = o.val + (o.unit || '');
+    var vfs = 26.67, lfs = 12.67, vgap = 6;
+    var vw, lw, pass2;
+    for (pass2 = 0; pass2 < 4; pass2++) {
+      ctx.font = '800 ' + lfs.toFixed(1) + 'px ' + CARD_FONT;
+      lw = ctx.measureText(o.lab).width;
+      ctx.font = '800 ' + vfs.toFixed(1) + 'px ' + CARD_FONT;
+      vw = ctx.measureText(vt).width;
+      if (lw + vgap + vw <= maxW) break;
+      var room = maxW - lw - vgap - 0.5;
+      if (room <= 1) { vfs = 13; break; }
+      vfs = Math.max(13, vfs * (room / vw) * 0.99);
+    }
+    var baseY = ry + 60.7;
+    var vcol = (kind === 'char') ? pal.bright : ink;
+    if (isR) {
+      var vleft = x + w - pad - vw;
+      ctx.textAlign = 'left';
+      ctx.font = '800 ' + vfs.toFixed(1) + 'px ' + CARD_FONT;
+      ctx.fillStyle = vcol;
+      ctx.fillText(vt, vleft, baseY);
+      ctx.textAlign = 'right';
+      ctx.font = '800 ' + lfs.toFixed(1) + 'px ' + CARD_FONT;
+      ctx.fillStyle = sub;
+      ctx.fillText(o.lab, vleft - vgap, baseY);
+    } else {
+      var tx = x + pad;
+      ctx.textAlign = 'left';
+      ctx.font = '800 ' + lfs.toFixed(1) + 'px ' + CARD_FONT;
+      ctx.fillStyle = sub;
+      ctx.fillText(o.lab, tx, baseY);
+      ctx.font = '800 ' + vfs.toFixed(1) + 'px ' + CARD_FONT;
+      ctx.fillStyle = vcol;
+      ctx.fillText(vt, tx + lw + vgap, baseY);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Phase 1 — 2v2 TEAM: four slim slabs (BLACK left / SILVER right), two rows.
   function drawCards2() {
     if (!S.st) return;
-    var w = CARD.w, h = CARD.h, y = CARD.y;
     for (var i = 0; i < 4; i++) {
-      var b = S.st.b[i], ch = b.ch;
       var isR = i >= 2, row = i & 1;
-      var x = isR ? AR.x + AR.s - w : AR.x;
-      var ry = y + 22 + row * 72;
-      var ink = isR ? '#111827' : '#F1F5FF';
-      var sub = isR ? 'rgba(17,24,39,.72)' : 'rgba(241,245,255,.70)';
-      if (isR) { ctx.fillStyle = '#D7DEEB'; awRR(x, ry, w, 68, 10); ctx.fill(); ctx.strokeStyle = 'rgba(7,11,20,.92)'; ctx.lineWidth = 2; ctx.stroke(); }
-      else { ctx.fillStyle = '#10131b'; awRR(x, ry, w, 68, 10); ctx.fill(); ctx.strokeStyle = '#C9D3E6'; ctx.lineWidth = 2; ctx.stroke(); }
-      var ko = !(b.hp > 0);
-      ctx.globalAlpha = ko ? 0.45 : 1;
-      ctx.textBaseline = 'alphabetic';
-      ctx.textAlign = isR ? 'right' : 'left';
-      var nx = isR ? x + w - 14 : x + 14;
-      ctx.font = '900 16px "Barlow Condensed","Pretendard",sans-serif';
-      ctx.fillStyle = ink;
-      ctx.fillText(ch.icon + ' ' + ch.en, nx, ry + 21);
-      var uf = Math.max(0, Math.min(1, b.ult || 0));
-      var casting = b.ultAct > 0;
-      ctx.font = '800 10px "Barlow Condensed","Pretendard",sans-serif';
-      ctx.fillStyle = sub;
-      var utxt = casting ? (ch.ultName || 'ULT') + ' ACTIVE' : (ch.ultName || 'ULT') + ' ' + Math.round(uf * 100) + '%';
-      ctx.fillText(utxt, nx, ry + 38);
-      var gx = x + 14, gw = w - 28, gy = ry + 44, gh = 5;
-      ctx.fillStyle = isR ? 'rgba(17,24,39,.18)' : 'rgba(255,255,255,.14)';
-      ctx.fillRect(gx, gy, gw, gh);
-      ctx.fillStyle = casting ? '#ffb703' : (uf >= 0.999 ? '#ffd24a' : (isR ? '#3b4a67' : '#C9D3E6'));
-      if (isR) ctx.fillRect(gx + gw - gw * uf, gy, gw * uf, gh); else ctx.fillRect(gx, gy, gw * uf, gh);
-      var ls = liveStat(i);
-      ctx.font = '800 11px "Barlow Condensed","Pretendard",sans-serif';
-      ctx.fillStyle = sub;
-      ctx.textAlign = isR ? 'left' : 'right';
-      ctx.fillText((ls.lab ? ls.lab + ' ' : '') + ls.val + (ls.unit ? ' ' + ls.unit : ''), isR ? x + 14 : x + w - 14, ry + 38);
-      ctx.textAlign = isR ? 'right' : 'left';
-      ctx.fillText(ls.rule || '', nx, ry + 61);
-      ctx.globalAlpha = 1;
+      var x = isR ? AR.x + AR.s - CARD.w : AR.x;
+      var ry = CARD.y + row * CARD_ROW;
+      drawSlimCard(i, x, ry, CARD.w, CARD_H2, isR ? 'silver' : 'black');
     }
   }
 
+  // v23.0.0 (A안) — 1v1: two mirrored slim cards (174px tall @1080×1920).
+  // Line 1: ULT name + % / ACTIVE · gauge 8px · Line 2: ONE big stat (84px).
   function drawCards() {
     if (!S.st) return;
     if (S.st.multi) { drawCardsM(); return; }
     if (S.st.mode === '2v2') { drawCards2(); return; }
-    var w = CARD.w, h = CARD.h, y = CARD.y, pad = 18;
+    var w = CARD.w, h = CARD.h, y = CARD.y, pad = 12;
 
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side], ch = b.ch;
@@ -16053,59 +15950,53 @@
       var pal = U[side];
       var col = pal.main;
       var ko = b.hp <= 0;
-      // both cards hang off their own outer edge, mirrored around the middle
-      var ax = side === 0 ? x + pad : x + w - pad;
-
-      // 🎯 the last stretch of the gauge: from 90 % to the cast the whole card
-      // breathes faster (border + ULT bar), so a viewer sees "필살기 곧 터진다"
-      // before the cast itself. Read-only: `b.ult` is the engine's own
-      // number, nothing here touches the simulation.
-      var tense = !ko && !(b.ultAct > 0) && (b.ult || 0) >= 0.90;
-      var tp = tense ? 0.5 + 0.5 * Math.sin(S.now * 15) : 0;
-
-      // slab: flat fill, hairline border, one 3px side rail — nothing else
-      ctx.fillStyle = 'rgba(255,255,255,.028)';
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = rgba(pal, 0.24 + 0.55 * tp);
-      ctx.lineWidth = tense ? 1.5 + 1.2 * tp : 1.5;
-      ctx.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5);
-      ctx.fillStyle = col;
-      ctx.fillRect(side === 0 ? x : x + w - 3, y, 3, h);
-
-      ctx.textAlign = side === 0 ? 'left' : 'right';
-      ctx.textBaseline = 'alphabetic';
-
-      // ---- line 1: the ULTIMATE gauge, right under the card's top edge.
-      // The weapon icon + English name row that used to open the card is gone:
-      // the HP bar above already names the fighter, so the same name twice on
-      // one screen was only clutter. The card now starts at its gauge.
       var uf = Math.max(0, Math.min(1, b.ult || 0));
       var casting = b.ultAct > 0;
       var ready = uf >= 0.999 || casting;
-      // 2026-12-23 HUD contrast/readability (isolated copy only): the gauge
-      // label is now the fighter's OWN ultimate name + percent (ch.ultName —
-      // EXCALIBUR, PIERCING BLOOD, DICE ROLL, EL TORO!, CROSS SLAM …) at 13px
-      // on its own line above the bar. The old 54px label slot is gone, so
-      // the bar spans the full inner width and no skill name can run into the
-      // gauge or past the card's side padding.
-      var gy = y + 38, gh = 5;
-      var gx = x + pad;
-      var gw = w - pad * 2;
+      // the last stretch of the gauge: 90 %+ pulses the border + gauge
+      var tense = !ko && !casting && uf >= 0.90;
+      var tp = tense ? 0.5 + 0.5 * Math.sin(S.now * 15) : 0;
+
+      // slab: flat fill, 1px character border, 2d (3px) side rail
+      ctx.fillStyle = 'rgba(255,255,255,.028)';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = tense ? hexA(pal.bright, (0.55 + 0.45 * tp).toFixed(3)) : hexA(col, 0.45);
+      ctx.lineWidth = tense ? 1 + 0.5 * tp : 1;
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      ctx.fillStyle = col;
+      ctx.fillRect(side === 0 ? x : x + w - 2, y, 2, h);
+
+      ctx.textAlign = side === 0 ? 'left' : 'right';
+      ctx.textBaseline = 'alphabetic';
+      var edge = side === 0 ? x + pad : x + w - pad;
+
+      // line 1 — ULT name + % / ACTIVE (JetBrains Mono 20px @1080)
+      var ultName = ch.ultName || ch.en;
+      var ultTxt = ultName + ' ' + (casting ? 'ACTIVE' : (ready ? 'READY' : Math.floor(uf * 100) + '%'));
+      var ufs = 13.33;
+      ctx.font = '700 ' + ufs.toFixed(2) + 'px "JetBrains Mono",monospace';
+      while (ufs > 9 && ctx.measureText(ultTxt).width > w - pad * 2) {
+        ufs -= 0.5;
+        ctx.font = '700 ' + ufs.toFixed(2) + 'px "JetBrains Mono",monospace';
+      }
+      ctx.fillStyle = casting ? '#ffb703' : (ready ? pal.bright : '#B3BFD6');
+      ctx.fillText(ultTxt, edge, y + 27.3);
+
+      // gauge — 8px (5.33 design px)
+      var gx = x + pad, gw = w - pad * 2, gy = y + 36, gh = 5.33;
       ctx.fillStyle = 'rgba(255,255,255,.09)';
       ctx.fillRect(gx, gy, gw, gh);
       var fillW = gw * (casting ? 1 : uf);
-      ctx.fillStyle = ready ? pal.bright : hexA(pal.main, 0.92);
+      ctx.fillStyle = ready ? pal.bright : hexA(col, 0.92);
       if (side === 0) ctx.fillRect(gx, gy, fillW, gh);
       else ctx.fillRect(gx + gw - fillW, gy, fillW, gh);
-      if (ready) {
+      if (ready && !ko) {
         ctx.globalAlpha = 0.14 + 0.14 * Math.sin(S.now * 10);
         ctx.fillStyle = pal.bright;
         if (side === 0) ctx.fillRect(gx, gy - 1, fillW, gh + 2);
         else ctx.fillRect(gx + gw - fillW, gy - 1, fillW, gh + 2);
         ctx.globalAlpha = 1;
       } else if (tense) {
-        // 90 %+ : the bar glows a little brighter and a soft halo rides along
-        // the filled part, pulsing fast (about 2.4 Hz)
         ctx.globalAlpha = 0.45 + 0.55 * tp;
         ctx.fillStyle = pal.bright;
         if (side === 0) ctx.fillRect(gx, gy - 0.5, fillW, gh + 1);
@@ -16115,92 +16006,48 @@
         else ctx.fillRect(gx + gw - fillW, gy - 3, fillW, gh + 6);
         ctx.globalAlpha = 1;
       }
-      var ultName = ch.ultName || ch.en;
-      var ultTxt = ultName + ' ' + (casting ? 'ULTIMATE' : (ready ? 'READY' : Math.floor(uf * 100) + '%'));
-      var ufs = 13;
-      ctx.textAlign = side === 0 ? 'left' : 'right';
-      ctx.font = '700 ' + ufs + 'px "JetBrains Mono",monospace';
-      // a safety step only: every one of the 17 names fits at 13px
-      while (ufs > 9 && ctx.measureText(ultTxt).width > w - pad * 2) {
-        ufs -= 0.5;
-        ctx.font = '700 ' + ufs + 'px "JetBrains Mono",monospace';
-      }
-      ctx.fillStyle = ready ? pal.bright : 'rgba(150,163,190,.85)';
-      ctx.fillText(ultTxt, side === 0 ? x + pad : x + w - pad, y + 30);
 
-      // ---- line 2: the live number — small label/unit, huge value
+      // line 2 — ONE representative stat, huge (84px @1080 / 17.3d label)
       var o = liveStat(side);
-      // the card pulses when the number it brags about moves: for the hammer
-      // that is its MAX (its live DMG ramps continuously by design)
+      // the card pulses when the number it brags about moves
       var key = o.key || (o.lab + '|' + o.val + '|' + o.unit);
       if (S.cardKey[side] !== null && S.cardKey[side] !== key) S.cardPulse[side] = 1;
       S.cardKey[side] = key;
       var pulse = S.cardPulse[side] || 0;
-
-      var fSmall = '700 17px ' + CARD_FONT;
+      var vt = o.val + (o.unit || '');
+      var vsize = 56 + pulse * 2.5, lsize = 17.33, gap = 9;
       var maxW = w - pad * 2;
-      // `room` — the width the big value is allowed, once the label, the unit
-      // and the two gaps are paid for. Only the VALUE scales with `vsize`, so
-      // the shrink below divides the leftover space by the value's own width;
-      // 2026-12-16: the boxer's `3/4 STRAIGHT` is the longest unit any card
-      // carries, and with a 4-character number on it the old "scale the whole
-      // line" step was still ~7 px over after its 3 passes. Sizing the value
-      // to the leftover lands the line inside the card in one or two passes.
-      var vsize = 66 + pulse * 3.5, segs, total, i, sg, pass, valW;
-      var vIdx = o.lab ? 1 : 0;
-      // the value never outgrows the card, however big the fight gets
-      for (pass = 0; pass < 6; pass++) {
-        var fValue = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
-        segs = []; total = 0; valW = 0;
-        if (o.lab) segs.push({ t: o.lab, f: fSmall, dy: -6 });
-        segs.push({ t: o.val, f: fValue, dy: 0 });
-        if (o.unit) segs.push({ t: o.unit, f: fSmall, dy: -6 });
-        for (i = 0; i < segs.length; i++) {
-          sg = segs[i];
-          ctx.font = sg.f;
-          sg.w = ctx.measureText(sg.t).width;
-          total += sg.w + (i ? 9 : 0);
-          if (i === vIdx) valW = sg.w;
-        }
-        if (total <= maxW) break;
-        var room = maxW - (total - valW) - 0.5;
-        if (room <= 1) { vsize = 18; break; }
-        vsize = Math.max(18, vsize * (room / valW) * 0.99);
+      var lw, vw, pass2;
+      for (pass2 = 0; pass2 < 6; pass2++) {
+        ctx.font = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
+        lw = ctx.measureText(o.lab).width;
+        ctx.font = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
+        vw = ctx.measureText(vt).width;
+        if (lw + gap + vw <= maxW) break;
+        var room = maxW - lw - gap - 0.5;
+        if (room <= 1) { vsize = 14; break; }
+        vsize = Math.max(14, vsize * (room / vw) * 0.99);
       }
-      // the line is composed left-to-right in both cards, then the whole
-      // block is placed against that card's outer edge
-      ctx.textAlign = 'left';
-      var tx = side === 0 ? ax : ax - total;
+      var baseY = y + 93.3;
       ctx.globalAlpha = ko ? 0.45 : 1;
-      for (i = 0; i < segs.length; i++) {
-        sg = segs[i];
-        if (i) tx += 9;
-        ctx.font = sg.f;
-        ctx.fillStyle = sg.dy ? 'rgba(150,163,190,.95)' : col;
-        ctx.fillText(sg.t, tx, y + 100 + sg.dy);
-        tx += sg.w;
+      var fLab = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
+      var fVal = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
+      if (side === 0) {
+        ctx.textAlign = 'left';
+        ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
+        ctx.fillText(o.lab, edge, baseY - 2);
+        ctx.font = fVal; ctx.fillStyle = col;
+        ctx.fillText(vt, edge + lw + gap, baseY);
+      } else {
+        var vleft = edge - vw;
+        ctx.textAlign = 'left';
+        ctx.font = fVal; ctx.fillStyle = col;
+        ctx.fillText(vt, vleft, baseY);
+        ctx.textAlign = 'right';
+        ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
+        ctx.fillText(o.lab, vleft - gap, baseY - 2);
       }
       ctx.globalAlpha = 1;
-      ctx.textAlign = side === 0 ? 'left' : 'right';
-
-      // ---- line 3: what makes that number go up
-      if (ko) {
-        ctx.font = '800 13px ' + CARD_FONT;
-        ctx.fillStyle = col;
-        ctx.fillText('K.O.', ax, y + 142);
-      } else {
-        // 2026-12-23 HUD contrast/readability (isolated copy only): 14px at
-        // alpha .92. A rule that would overrun the card's inner width (only
-        // the dynamic PIERCING BLOOD line can come close) steps down a hair.
-        var rfs = 14;
-        ctx.font = '700 ' + rfs + 'px "Pretendard",system-ui,sans-serif';
-        while (rfs > 10 && ctx.measureText(o.rule).width > maxW) {
-          rfs -= 0.5;
-          ctx.font = '700 ' + rfs + 'px "Pretendard",system-ui,sans-serif';
-        }
-        ctx.fillStyle = 'rgba(160,175,205,.92)';
-        ctx.fillText(o.rule, ax, y + 142);
-      }
     }
   }
 
@@ -17440,63 +17287,81 @@
     ctx.fillText(String(Math.max(0, Math.ceil(hp))), alignRight ? x + w + 4 : x - 4, y + h - 1);
   }
 
+  // v23.0.0 (A안 · 클래식 슬림 카드) — gold-outline mode tag at the top centre.
+  // design y 12..44 = 1080-frame px 295..344; width follows the text
+  // (16d padding each side, 32d tall, radius = half height).
+  function drawModeTag(txt) {
+    ctx.save();
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'center';
+    ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
+    var tw = ctx.measureText(txt).width;
+    var w = tw + 32, h = 32, x = DW / 2 - w / 2, y = 12;
+    awRR(x, y, w, h, h / 2);
+    ctx.fillStyle = 'rgba(20,24,36,.78)';
+    ctx.fill();
+    ctx.strokeStyle = '#D9A63C';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#F2C14E';
+    ctx.fillText(txt, DW / 2, y + 23);
+    ctx.restore();
+  }
+
+  // Phase 1 — 2v2 HUD: mode tag + BLACK/SILVER labels + 2 name rows per side +
+  // timer. v23.0.0: the HP bars are gone and the name block sits right above
+  // the arena top (row 2 baseline 82 → 400px @1080, ~19px over the mat 424px).
   function drawHud2() {
     var st = S.st;
     ctx.textBaseline = 'alphabetic';
+    drawModeTag('2v2 TEAM');
+    // team labels level with the tag
     ctx.textAlign = 'left';
     ctx.font = '900 10px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = '#C9D3E6';
-    ctx.fillText('BLACK', AR.x, 10);
+    ctx.fillText('BLACK', AR.x, 33);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#D7DEEB';
-    ctx.fillText('SILVER', AR.x + AR.s, 10);
+    ctx.fillText('SILVER', AR.x + AR.s, 33);
+    // timer centred between the two name rows
     ctx.textAlign = 'center';
-    ctx.font = '800 16px "Barlow Condensed",sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,.45)';
-    ctx.fillText(st ? st.t.toFixed(1) + 's' : '0.0s', DW / 2, 34);
+    ctx.font = '700 11px "JetBrains Mono",monospace';
+    ctx.fillStyle = 'rgba(150,163,190,.9)';
+    ctx.fillText(st ? st.t.toFixed(1) + 's' : '0.0s', DW / 2, 70);
     for (var i = 0; i < 4; i++) {
       var b = st ? st.b[i] : null;
       var isR = i >= 2, row = i & 1;
-      var ny = row ? 52 : 24;
-      var bx = isR ? AR.x + AR.s - 250 : AR.x + 22;
-      var hp = 100;
-      if (b) hp = (b.ch.id === 'clone' ? E.hpTotal(st, i) : Math.max(0, b.hp)) + Math.max(0, S.bloodDrainUI[i] || 0);
+      var ny = row ? 82 : 54;
       if (b) {
-        ctx.font = '800 15px "Barlow Condensed","Pretendard",sans-serif';
-        ctx.fillStyle = U[i].main;
+        ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
+        ctx.fillStyle = uiPalOf(b.ch.id).bright;
         awLabel(b.ch.icon, b.ch.en, isR ? AR.x + AR.s : AR.x, ny, isR ? 'right' : 'left', isR);
       }
-      hpBar2(i, bx, ny + 3, 250, 9, hp, S.bloodDrainUI[i], isR);
     }
   }
 
+  // v23.0.0 (A안) — 1v1 top HUD: mode tag + names (52px, 800) + vs + timer.
+  // No HP bar / HP label / HP numbers: the names drop to sit right above the
+  // arena's top edge (baseline 80.5 → 398px @1080, ~26px over the mat 424px).
   function drawHud() {
     if (S.st && S.st.multi) { drawHudM(); return; }
     if (S.st && S.st.mode === '2v2') { drawHud2(); return; }
     var L = charOf(S.L), R = charOf(S.R);
     ctx.textBaseline = 'alphabetic';
-
-    // 2026-12-23 HUD contrast/readability (isolated copy only): 27px -> 34px
-    ctx.font = '800 34px "Barlow Condensed","Pretendard",sans-serif';
+    drawModeTag('1v1');
+    ctx.font = '800 34.67px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = U[0].main;
-    awLabel(L.icon, L.en, AR.x, 38, 'left', false);
+    awLabel(L.icon, L.en, AR.x, 80.5, 'left', false);
     ctx.fillStyle = U[1].main;
-    awLabel(R.icon, R.en, AR.x + AR.s, 38, 'right', true);
+    awLabel(R.icon, R.en, AR.x + AR.s, 80.5, 'right', true);
     ctx.textAlign = 'center';
-    ctx.font = '800 20px "Barlow Condensed",sans-serif';
+    ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,.30)';
-    ctx.fillText('vs', DW / 2, 36);
-
-    var hp0 = S.st ? sideHpUI(0) : 100;
-    var hp1 = S.st ? sideHpUI(1) : 100;
-    hpBar(0, hp0, S.bloodDrainUI[0]);
-    hpBar(1, hp1, S.bloodDrainUI[1]);
-
-    ctx.textAlign = 'center';
+    ctx.fillText('vs', DW / 2, 68);
     ctx.font = '700 11px "JetBrains Mono",monospace';
     ctx.fillStyle = 'rgba(150,163,190,.9)';
     var tt = S.st ? S.st.t : 0;
-    ctx.fillText(tt.toFixed(1) + 's', DW / 2, 68);
+    ctx.fillText(tt.toFixed(1) + 's', DW / 2, 87.5);
     // (the seed line under the timer is gone: the seed still lives in the
     // control panel's own field, but nothing on the frame prints it any more)
   }
@@ -18438,6 +18303,12 @@
      Colour is the fighter's own palette (no team solids), everything is
      left-aligned, and a rule line that would overflow its slab is shrunk
      by measure only as a last resort. */
+  /* ---- v23.0.0 (A안) — multi bottom cards: slim slabs, two rows ----------
+     4 fighters: 298 wide, 2 columns x 2 rows (CARD.y / CARD.y + CARD_ROW).
+     6 fighters: 3 columns, width only shrinks ((620 - 2*12) / 3 = 198.67).
+     Each slab: ONE representative stat + ULT name/% + gauge — no rule lines.
+     Colour is the fighter's own palette (1px border + 3px side rail), all
+     left-aligned, fonts shrink by measure only when a narrow slab needs it. */
   function drawCardsM() {
     if (!S.st) return;
     var n = S.st.b.length;
@@ -18445,62 +18316,13 @@
     var gap = cols === 2 ? 24 : 12;
     var w = (AR.s - gap * (cols - 1)) / cols;      // 298 (4P) / 198.67 (6P)
     for (var i = 0; i < n; i++) {
-      var b = S.st.b[i], ch = b.ch;
-      if (ch.id === 'spider' || ch.id === 'pyramid' || ch.id === 'hollowmoon') continue;   // no bottom boss card (top HP bar only)
+      var ch = S.st.b[i].ch;
+      if (ch.id === 'spider' || ch.id === 'pyramid' || ch.id === 'hollowmoon') continue;   // no bottom boss card
       var col = i % cols, row = Math.floor(i / cols);
       var x = AR.x + col * (w + gap);
       if (S.st.boss && i === 2) x = AR.x + (AR.s - w) / 2;   // centre 3rd party card
-      var ry = CARD.y + 22 + row * 72;             // 764 / 836, as 2v2
-      var pal = U[i];
-      ctx.fillStyle = '#10131b';
-      awRR(x, ry, w, 68, 10); ctx.fill();
-      ctx.strokeStyle = pal.main;
-      ctx.lineWidth = 2; ctx.stroke();
-      var ko = !(sideHp(i) > 0);
-      ctx.globalAlpha = ko ? 0.45 : 1;
-      ctx.textBaseline = 'alphabetic';
-      ctx.textAlign = 'left';
-      var nx = x + 14;
-      ctx.font = '900 16px "Barlow Condensed","Pretendard",sans-serif';
-      ctx.fillStyle = '#F1F5FF';
-      ctx.fillText(ch.icon + ' ' + ch.en, nx, ry + 21);
-      var uf = Math.max(0, Math.min(1, b.ult || 0));
-      var casting = b.ultAct > 0;
-      var utxt = casting ? (ch.ultName || 'ULT') + ' ACTIVE'
-                         : (ch.ultName || 'ULT') + ' ' + Math.round(uf * 100) + '%';
-      var ls0 = liveStat(i);
-      var stxt = (ls0.lab ? ls0.lab + ' ' : '') + ls0.val + (ls0.unit ? ' ' + ls0.unit : '');
-      // 6P slabs are narrower: if the ult line and the live stat would
-      // collide, shrink BOTH by measure (last resort, as with the rule line);
-      // whenever they fit, the fonts are exactly 2v2's 10px / 11px.
-      ctx.font = '800 10px "Barlow Condensed","Pretendard",sans-serif';
-      var uw = ctx.measureText(utxt).width;
-      ctx.font = '800 11px "Barlow Condensed","Pretendard",sans-serif';
-      var sw = ctx.measureText(stxt).width;
-      var midScale = (uw + sw + 8 > w - 28) ? Math.max(0.72, (w - 36) / (uw + sw)) : 1;
-      ctx.font = '800 ' + (10 * midScale).toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
-      ctx.fillStyle = 'rgba(241,245,255,.70)';
-      ctx.fillText(utxt, nx, ry + 38);
-      var gx = x + 14, gw = w - 28, gy = ry + 44, gh = 5;
-      ctx.fillStyle = 'rgba(255,255,255,.14)';
-      ctx.fillRect(gx, gy, gw, gh);
-      ctx.fillStyle = casting ? '#ffb703' : (uf >= 0.999 ? '#ffd24a' : pal.main);
-      ctx.fillRect(gx, gy, gw * uf, gh);
-      var ls = ls0;
-      ctx.font = '800 ' + (11 * midScale).toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
-      ctx.fillStyle = 'rgba(241,245,255,.70)';
-      ctx.textAlign = 'right';
-      ctx.fillText(stxt, x + w - 14, ry + 38);
-      ctx.textAlign = 'left';
-      ctx.font = '800 11px "Barlow Condensed","Pretendard",sans-serif';
-      var rule = ls.rule || '';
-      var rw = ctx.measureText(rule).width;
-      if (rw > w - 28 && rw > 0) {                // last resort: measure-shrink
-        var fs = Math.max(7, 11 * (w - 28) / rw);
-        ctx.font = '800 ' + fs.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
-      }
-      ctx.fillText(rule, nx, ry + 61);
-      ctx.globalAlpha = 1;
+      var ry = CARD.y + row * CARD_ROW;
+      drawSlimCard(i, x, ry, w, CARD_H2, 'char');
     }
   }
 
@@ -19630,56 +19452,38 @@
     drawBossBites();   // 🕷️ fangs snapping shut on the bitten victim
     ctx.restore();
   }
-  /* ---- 🕷️ RAID top HUD: full-width boss bar + party mini bars ------------ */
+  /* ---- v23.0.0 (A안) — 🕷️ RAID top HUD: mode tag + boss name + party names.
+     The boss HP bar, its "352 / 520" numbers and the party mini bars are gone
+     (the HP numbers over the bodies in the arena stay); the block drops to sit
+     right above the arena top. --------------------------------------------- */
   function drawHudRaid() {
     var st = S.st, B = st.boss, boss = st.b[B.side];
     ctx.textBaseline = 'alphabetic';
-    ctx.textAlign = 'left';
-    ctx.font = '900 10px "Barlow Condensed","Pretendard",sans-serif';
-    ctx.fillStyle = '#C9D3E6';
-    ctx.fillText('RAID · 3 VS BOSS', AR.x, 10);
-    ctx.font = '800 16px "Barlow Condensed","Pretendard",sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,.45)';
-    ctx.textAlign = 'right'; ctx.fillText(st.t.toFixed(1) + 's', AR.x + AR.s, 16);
-    ctx.textAlign = 'left';
-    ctx.font = '800 34px "Barlow Condensed","Pretendard",sans-serif';
-    ctx.fillStyle = B.phase >= 2 ? '#E11D48' : U[B.side].bright;
-    awLabel(boss.ch.icon, boss.ch.en, AR.x, 44, 'left', false);
-    ctx.font = '700 16px "JetBrains Mono",monospace';
-    ctx.fillStyle = '#ffffff';
+    drawModeTag('RAID 3v1');
     ctx.textAlign = 'right';
-    ctx.fillText(String(Math.max(0, Math.ceil(boss.hp))) + ' / ' + Math.round(boss.maxHp),
-                 AR.x + AR.s, 44);
+    ctx.font = '700 11px "JetBrains Mono",monospace';
+    ctx.fillStyle = 'rgba(150,163,190,.9)';
+    ctx.fillText(st.t.toFixed(1) + 's', AR.x + AR.s, 34);
     ctx.textAlign = 'left';
-    var bx = AR.x, by = 50, bw = AR.s, bh = 16;
-    var frac = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
-    var ghost = Math.max(0, Math.min(1, (S.hpGhost[B.side] === undefined ? boss.maxHp : S.hpGhost[B.side]) / boss.maxHp));
-    ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillRect(bx, by, bw * ghost, bh);
-    ctx.fillStyle = B.phase >= 2 ? '#E11D48'
-      : (boss.ch.id === 'hollowmoon' ? '#B8C2D4' : boss.ch.id === 'pyramid' ? '#C9B26A' : '#7159A8');
-    ctx.fillRect(bx, by, bw * frac, bh);
-    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx, by, bw * frac, 3);
-    ctx.strokeStyle = 'rgba(7,11,20,.92)'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
-    // phase-2 threshold tick + segment ticks (hpBar grammar)
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.fillRect(bx + bw * (1 - B.cfg.phaseAt) - 1, by - 3, 2, bh + 6);
-    ctx.fillStyle = 'rgba(7,11,20,.35)';
-    for (var ti = 1; ti < 10; ti++) ctx.fillRect(bx + bw * ti / 10, by, 1, bh);
-    // party mini bars (the 2v2 h9 grammar, 3 columns)
+    ctx.font = '800 34.67px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.fillStyle = B.phase >= 2 ? '#E11D48' : U[B.side].bright;
+    awLabel(boss.ch.icon, boss.ch.en, AR.x, 58, 'left', false);
+    // three party names on the bottom row, right above the arena
     var colW = (AR.s - 24) / 3;
     for (var i = 0; i < 3; i++) {
-      var cx = AR.x + i * (colW + 12), ny = 84;
+      var pb = st.b[i];
       var hp = sideHpUI(i);
+      var cx = AR.x + i * (colW + 12);
       ctx.globalAlpha = hp > 0 ? 1 : 0.45;
-      ctx.font = '800 15px "Barlow Condensed","Pretendard",sans-serif';
+      ctx.font = '800 17px "Barlow Condensed","Pretendard",sans-serif';
       ctx.fillStyle = U[i].main;
-      awLabel(st.b[i].ch.icon, st.b[i].ch.en, cx, ny, 'left', false);
-      hpBarM(i, cx + 22, ny + 3, colW - 22, 9, hp, st.b[i].maxHp || 100);
+      awLabel(pb.ch.icon, pb.ch.en, cx, 84, 'left', false);
       ctx.globalAlpha = 1;
     }
   }
 
+  // v23.0.0 (A안) — FFA top HUD: mode tag "FFA 6" + timer + name rows (no HP
+  // bars / numbers). Names drop right above the arena top.
   function drawHudM() {
     if (S.st && S.st.boss) { drawHudRaid(); return; }
     var st = S.st;
@@ -19688,29 +19492,25 @@
     var cols = n <= 4 ? 2 : 3;
     var gap = cols === 2 ? 24 : 12;
     var colW = (AR.s - gap * (cols - 1)) / cols;   // 298 (4P) / 198.67 (6P)
-    var barW = cols === 2 ? 250 : colW - 22;       // 2v2's 250; 6P width only
     ctx.textBaseline = 'alphabetic';
-    ctx.textAlign = 'left';
-    ctx.font = '900 10px "Barlow Condensed","Pretendard",sans-serif';
-    ctx.fillStyle = '#C9D3E6';
-    ctx.fillText('FREE-FOR-ALL', AR.x, 10);
-    ctx.font = '800 16px "Barlow Condensed","Pretendard",sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,.45)';
-    // timer on the label row, right aligned (the centre is a fighter column
-    // in both layouts; 2v2's centred timer would sit on a name/HP number)
-    ctx.textAlign = 'right'; ctx.fillText(st.t.toFixed(1) + 's', AR.x + AR.s, 16);
+    drawModeTag('FFA ' + n);
+    ctx.textAlign = 'right';
+    ctx.font = '700 11px "JetBrains Mono",monospace';
+    ctx.fillStyle = 'rgba(150,163,190,.9)';
+    ctx.fillText(st.t.toFixed(1) + 's', AR.x + AR.s, 34);
     for (var i = 0; i < n; i++) {
       var b = st.b[i];
       var col = i % cols, row = Math.floor(i / cols);
       var cx = AR.x + col * (colW + gap);
-      var ny = row ? 52 : 24;
-      var maxHp = b.maxHp || SIMCFG.ffaHp;
+      // row 1 60.5 (→ 368px) · row 2 84 (→ 403px): the centre column clears the
+      // "FFA 6" tag (bottom 344px, 5px gap) and row 2 sits right over the mat
+      var ny = row ? 84 : 60.5;
       var hp = sideHpUI(i);
       ctx.globalAlpha = hp > 0 ? 1 : 0.45;
-      ctx.font = '800 15px "Barlow Condensed","Pretendard",sans-serif';
+      ctx.textAlign = 'left';
+      ctx.font = '800 17px "Barlow Condensed","Pretendard",sans-serif';
       ctx.fillStyle = U[i].main;
       awLabel(b.ch.icon, b.ch.en, cx, ny, 'left', false);
-      hpBarM(i, cx + 22, ny + 3, barW, 9, hp, maxHp);
       ctx.globalAlpha = 1;
     }
   }
