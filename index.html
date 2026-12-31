@@ -662,9 +662,9 @@
   </div>
 </div>
 
-<script src="engine.js"></script>
+<script src="engine.js?v=23.5.7"></script>
 <script>window.PAGE_MODE = 'raid';</script>
-<script src="app.js"></script>
+<script src="app.js?v=23.5.7"></script>
 <script>
 /* v17 — ↻ hard reload: drop every cache and the service worker, then reopen
    with a fresh query so a cached old build can never stick. */
@@ -702,7 +702,7 @@
 })();
 </script>
 <script>
-if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (r) { if (r && r.update) r.update().catch(function () {}); }).catch(function () {})); }
 </script>
 </body>
 </html>
