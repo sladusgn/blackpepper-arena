@@ -1646,7 +1646,7 @@
     // ~50 % and lifts the floor to ~32 % while the ceiling falls to ~75 %.
     // pw 1.0000, the 5-turn curve, knock/cd/throw/align/pickup/chaseBoost and
     // the whole HAMMER THROW mechanism are untouched.
-    { id: 'ironball', en: 'IRONBALL', ko: '철구', icon: '⚫', r: 4.6, speed: 54, pw: 1.0000,
+    { id: 'ironball', en: 'IRONBALL', ko: '철구', icon: '⚫', r: 4.6, speed: 54, pw: 0.7500,
       ultName: 'HAMMER THROW', ultKind: 'ironball', ultDur: 0, ultWind: 0,
       ib: {
         len: 15.0, comK: 0.11, ballR: 2.5, links: 10,
@@ -1664,6 +1664,7 @@
         alignTol: 0.1396,                       // v2: 접선 릴리스 정렬 임계각 8° (0.1396 rad)
         alignTimeout: 1.50,                     // v2: 100 % 뒤 정렬 대기 최대 1.5 s (1.88× 로 1바퀴 0.53 s 안에 정렬됨)
         pickupPad: 1.6,                         // v3: 접촉 회수 여유 — 회수 판정 d ≤ 몸 r + 철구 r + pickupPad (8.7 u). 스티어링 없음
+        chainR: 0.4,                            // v23.3.2: 사슬 링 반폭(그리기 0.3875 u) — 사슬 접촉 회수 판정 d ≤ 몸 r + pickupPad + chainR (6.6 u)
         chaseBoost: 1.20                        // v3: WEAPON OUT(rest) 이속 ×1.20 유지 — 방향은 자기 진행 방향 그대로(추격 없음)
       } },
   ];
@@ -8285,6 +8286,9 @@
     // moment its body touches the resting ball (contact radius d ≤ body r +
     // ball r + pickupPad) it picks it up → turn 1 (0 %) again. If nobody ever
     // touches it, it stays disarmed.
+    // v23.3.2 — CHAIN CONTACT: the resting chain (a.ibChain, the node list the
+    // page paints) counts as the weapon too. Touching ANY link segment i-1 → i
+    // within body r + pickupPad + chainR is the same pickup as touching the ball.
     a.ult = 0;
     a.ibWait += dt;
     var dx = a.ibBallX - a.x, dy = a.ibBallY - a.y;
@@ -8297,7 +8301,16 @@
         a.vx *= bf; a.vy *= bf;            // direction = its own travel, magnitude = x1.20
       }
     }
-    if (d <= a.r + br + ib.pickupPad) {
+    var chainTouch = false;
+    if (d > a.r + br + ib.pickupPad && a.ibChain && a.ibChain.length >= 4) {
+      var chn = a.ibChain, cn = chn.length >> 1;
+      var cr = a.r + ib.pickupPad + ib.chainR, cr2 = cr * cr;
+      for (var csi = 1; csi < cn; csi++) {
+        var sg = segHit(a.x, a.y, chn[(csi - 1) * 2], chn[(csi - 1) * 2 + 1], chn[csi * 2], chn[csi * 2 + 1]);
+        if (sg.d2 <= cr2) { chainTouch = true; break; }
+      }
+    }
+    if (d <= a.r + br + ib.pickupPad || chainTouch) {
       a.ibState = 'held'; a.ibStage = 0; a.ibRot = 0; a.ult = 0;
       a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null; a.ibExtra = 0; a.ibHitSet = []; a.ibCarry = [];
       a.ibAng = Math.atan2(dy, dx); a.ibPrev = a.ibAng;
