@@ -98,6 +98,10 @@
     // 눈금·모래시계. 검정 펜 얼굴(#0a0c10)과 다크 스틸 필리그리 바늘이 아이보리
     // 위에서도 어두운 아레나(#141824)에서도 또렷이 읽히는 밝은 따뜻한 톤
     chronos: { main:'#F4F1EA', bright:'#FFFDF8', dark:'#CFC5B2', rgb:'244,241,234' },    // 아이보리 문자판 (매트) · 19번째
+    // ⚫ IRONBALL — 트랙 클레이 (2026-12-31 격리 샘플, 20번째): 붉은 흙 트랙의
+    // 클레이 오렌지-레드 바디. 검은 철구(#07080B~#6B7686)와 확실히 갈리도록 밝은
+    // 난색을 쓰고, 로스터의 크림슨(HAMMER)/오렌지(SHOOTER)/골드(SPEAR)와도 구분된다
+    ironball: { main:'#C2583A', bright:'#F08A62', dark:'#5E2413', rgb:'194,88,58' },    // 트랙 클레이 (매트) · 20번째
     // 🕷️ SPIDER BOSS (RAID 전용, 로스터 아님) — 검보라: main #3A2B57 / bright #7159A8 / dark #150E28
     spider:  { main:'#3A2B57', bright:'#7159A8', dark:'#150E28', rgb:'58,43,87' },
     // 🔺 PYRAMID BOSS (RAID 전용, 로스터 아님) — 지폐의 탁한 금: main #8A7A4A /
@@ -160,6 +164,8 @@
     // ⏳ TIME FREEZE v4 — 쿨 실버/아이스 시간 역장: 밝은 실버-아이스 a(#E2E8F0),
     // 슬레이트 실버 b(#94A3B8), 짙은 슬레이트 c(#1E293B), 흰서리 hot(#F8FAFC)
     chronos: { a:'#E2E8F0', b:'#94A3B8', c:'#1E293B', hot:'#F8FAFC', rgb:'226,232,240' },
+    // ⚫ HAMMER THROW — 먼지/모래빛 충격광: 밝은 모래 a(#F5E7D3), 클레이 b(#C98B5E), 짙은 흙 c(#3B2418), 흰 hot
+    ironball: { a:'#F5E7D3', b:'#C98B5E', c:'#3B2418', hot:'#FFFFFF', rgb:'245,231,211' },
     spider: { a:'#B9A6E8', b:'#7159A8', c:'#150E28', hot:'#F3EFFF', rgb:'185,166,232' },
     pyramid:{ a:'#FDE68A', b:'#FACC15', c:'#3D3319', hot:'#FFFBEB', rgb:'250,204,21' },
     hollowmoon:{ a:'#A5F3FC', b:'#22D3EE', c:'#164E63', hot:'#ECFEFF', rgb:'165,243,252' }
@@ -211,6 +217,7 @@
     saturn: { main:'#F2D59B', bright:'#FCEBC8', dark:'#7A5220', rgb:'242,213,155' },
     // ⏳ CHRONOS v4 — 아이보리 문자판 바디에 맞춘 쿨 실버 HUD(#CBD5E1) + 아이보리 포인트(#F4F1EA)
     chronos: { main:'#CBD5E1', bright:'#F4F1EA', dark:'#334155', rgb:'203,213,225' },
+    ironball: { main:'#E89A78', bright:'#FFD9C4', dark:'#5E2413', rgb:'232,154,120' },
     spider: { main:'#8B74C9', bright:'#B9A6E8', dark:'#150E28', rgb:'139,116,201' },
     pyramid:{ main:'#C9B26A', bright:'#E8D9A8', dark:'#3D3319', rgb:'201,178,106' },
     hollowmoon:{ main:'#B8C2D4', bright:'#E8EEF8', dark:'#2B303C', rgb:'184,194,212' }
@@ -593,6 +600,14 @@
     // shock ring, core flash, speed streaks and the chip/dust burst), page-side
     rkHits: [],
     rkSlams: [], rkDust: [], rkDebris: [], rkSlamSeq: 0,
+    // ⚫ IRONBALL — 착탄 흙먼지 구름(ibDust)과 파편 칩(ibDebris), page-side only
+    ibDust: [], ibDebris: [], ibPickSnd: -9,
+    // ⚫ IRONBALL v2 — 얼굴 회전각(rad, side 별): 회전 중에는 사슬 각도, 던진 뒤에는 이동 방향/정면
+    ibFace: [0, 0],
+    // ⚫ IRONBALL 회전풍 — side별 직전에 읽은 ibRot(한 바퀴 완료는 ibRot 이
+    // 2π → 0 으로 뒤로 점프한다; -1 = 지금 회전 중이 아님)과 마지막 재생
+    // 시각(쿨다운 가드)
+    ibWhooshA: [-1, -1], ibWhooshT: [-9, -9],
     // 🔊 every clip the page actually started, with its world position and
     // time (see logSfx) — the sound side of a recording session
     sounds: [],
@@ -830,7 +845,13 @@
     hollow_pull: 'hollow_pull.mp3',
     hollow_nova: 'hollow_nova.mp3',
     hollow_inversion: 'hollow_inversion.mp3',
-    hollow_death: 'hollow_death.mp3'
+    hollow_death: 'hollow_death.mp3',
+    // ⚫ IRONBALL — 회전풍 (2026-12-31, 호두 v23.3.0 배포 승인 번들): 커리쉴 님
+    // 확정 take whoosh_1 "Low Whoosh Bamboo 4"(Sadiquecat, Freesound #706679,
+    // CC0) — 0.600 s, 44.1 kHz 스테레오, raw peak -0.9 dBFS / mean -15.4 dB.
+    // 손에 든 철구가 한 바퀴(2π) 돌 때마다 한 번 (update() 의 hammer 회전풍
+    // 바로 옆 ironball 회전풍 루프). fly / rest 중에는 울리지 않는다.
+    ironball_whoosh: 'ironball_whoosh.mp3'
   };
   // 60 slots (55 + the claw's hit 3 / ultimate 2). The fast weapons get the deepest pools: a dagger flurry or a
   // clone swarm can land three blows inside one clip, and a pool that is full
@@ -895,7 +916,11 @@
                  // mortar landings can overlap (3)
                  hollow_intro: 1, hollow_tide: 1, hollow_mortar: 3,
                  hollow_phase: 1, hollow_gear: 1, hollow_pull: 1,
-                 hollow_nova: 1, hollow_inversion: 1, hollow_death: 1 };
+                 hollow_nova: 1, hollow_inversion: 1, hollow_death: 1,
+                 // ⚫ 회전풍은 1회전마다 한 번 — 1.00× 로 1.00 s, 1.88× 로 0.53 s
+                 // 간격이고 클립은 0.60 s 라 빠른 회전에서는 앞 클립 꼬리와 겹친다.
+                 // 미러전이면 철구 두 개가 같은 박에 울릴 수 있어 3 슬롯을 둔다
+                 ironball_whoosh: 3 };
   // Each sound's own loudness. A wall bounce sits BELOW every hit: a hit is the
   // event, a bounce is just the room answering it, so a fighter pinned to a
   // wall at full speed can never bury a weapon blow (0.50 → 0.34 with the new
@@ -1091,7 +1116,19 @@
               hollow_intro: 2.50, hollow_tide: 1.85, hollow_mortar: 2.05,
               hollow_phase: 2.30, hollow_gear: 1.75, hollow_pull: 1.90,
               hollow_nova: 2.70, hollow_inversion: 2.30,
-              hollow_death: 2.50 };
+              hollow_death: 2.50,
+              // ⚫ IRONBALL 회전풍 — VOL 만, 파일 무수정(게인 원칙 그대로).
+              // 실측(48 kHz 디코드, 44.1 kHz 원본): raw RMS 전체 -15.7 dB /
+              // 첫 0.12 s -21.2 dB → S -18.4 dB, peak -1.29 dBFS.
+              // 기존 whoosh_hammer 는 raw -26.8 / -22.6 → S -24.7 dB, VOL 1.32
+              // (= 1회전 air-cut 계열의 레퍼런스). 같은 S 레벨로 맞추면
+              // 1.32 × 10^(-(24.7-18.4)/20) = 1.32 × 0.484 = 0.64.
+              // 이 take 는 held 내내 매 회전(최고속 1.88× 에서 0.53 s 간격)
+              // 되풀이되고 두 개가 겹칠 수도 있어 한 숨 낮춘 0.60:
+              //   peak -1.29 + 20log10(0.60) = -5.7 dBFS (피크 상한 -0.5 dBFS 안),
+              //   whoosh_hammer 대비 -0.6 dB — 묵직하되 거슬리지 않는 선.
+              // iPhone element 경로도 1.0 클램프에 걸리지 않는 값 그대로다.
+              ironball_whoosh: 0.60 };
   /* ======================================================= THE TWO ENGINES ══
      2026-12-12 — the user's brief: "소리 켜면 렉 걸려서 못 듣겠다". The page
      used to feed 51 <audio> elements, and on a phone every single play meant
@@ -2075,6 +2112,9 @@
         var tfRec = S.sounds[S.sounds.length - 1];
         if (tfRec && tfRec.n === 'ult_chronos_tick') tfRec.dur = 2.00;
       }
+      // ⚫ IRONBALL — HAMMER THROW is an instant cast: the hammer's own heavy take
+      // (ult_hammer, 1.25 s) rings on the release frame; no new download
+      else if (e.c === 'ironball') playSfx('ult_hammer');
       else playSfx('ult_' + e.c);
     }
   }
@@ -2114,7 +2154,9 @@
                      // (2026-12-28, raw byte for byte): the minute hand rings
                      // the wall-clock tick (chronosmn), the heavy hour hand
                      // the sword slash (chronoshr)
-                     chronos: 'chronosmn', chronoshr: 'chronoshr' };
+                     chronos: 'chronosmn', chronoshr: 'chronoshr',
+                     // ⚫ IRONBALL — the iron ball rings HAMMER's own heavy thud (no new download)
+                     ironball: 'hit_hammer' };
   function hitSoundFor(e) {
     var k = e.k, c = e.c;
     // 🪐 SATURN — a RING SHRED tick lands every 0.17 s and its voice is the
@@ -2523,7 +2565,9 @@
                        rook: 0.14,
                        // ⏳ CHRONOS — the quick minute hand stops a hair, the heavy
                        // gold hour hand lands like the sword/spear (2.5-3.5 frames)
-                       chronos: 0.030, chronoshr: 0.058 };
+                       chronos: 0.030, chronoshr: 0.058,
+                       // ⚫ IRONBALL — a turning iron ball (3 frames at 60 fps)
+                       ironball: 0.050 };
   var microT = -9;
 
   // The weapon a blow belongs to, read from the engine's own event: `k` is the
@@ -4295,6 +4339,9 @@
             // ♜ CROSS SLAM — the landing's blow on a body: the apex storm in the royal
             // indigo point light (rookUltBurst; hitSoundFor rings rook_hit)
             rookUltBurst(e);
+          } else if (e.c === 'ironball') {
+            // ⚫ HAMMER THROW — the heavy iron ball landing on a body
+            ironballUltBurst(e);
           } else {
             ultHitBurst(e);                  // every other ultimate's blow
           }
@@ -4764,6 +4811,53 @@
         S.flash = Math.min(0.6, S.flash + 0.14);
       } else if (e.k === 'phase2hit') {
         if (e.d > 0) hitFeel(e, false);
+      } else if (e.k === 'ibhit') {
+        // ⚫ IRONBALL — the turning iron ball lands on a body: the shared hit
+        // feel (hit_hammer via WEAPON_SFX, MICRO_FREEZE.ironball 0.050 s)
+        if (e.d > 0) hitFeel(e, false);
+      } else if (e.k === 'ibrot') {
+        // ⚫ a turn completed (20 % of the gauge): the pivot pulses and a little
+        // iron glint leaves the ball
+        var ibb = S.st.b[e.s];
+        if (ibb) {
+          ring(ibb.ibComX, ibb.ibComY, '#F5E7D3', 0.9 + e.n * 0.42);
+          ring(ibb.ibBallX, ibb.ibBallY, U[e.s].bright, 0.7 + e.n * 0.22);
+          spark(wx(ibb.ibBallX), wy(ibb.ibBallY), 5 + e.n * 2, '#DCE4EF', 70 + e.n * 18);
+        }
+      } else if (e.k === 'ibthrow') {
+        // ⚫ HAMMER THROW — v2: the ball leaves along the TANGENT of its turn
+        // (e.a = tangent angle, e.err = alignment error in degrees)
+        var ibb2 = S.st.b[e.s];
+        if (ibb2) {
+          var tux = Math.cos(e.a || 0), tuy = Math.sin(e.a || 0);
+          ring(e.x, e.y, '#F5E7D3', 5);
+          ring(e.x, e.y, '#FFFFFF', 2);
+          sparkCone(wx(e.x), wy(e.y), tux, tuy, 16, '#DCE4EF', 260, 0.9);
+          punch(tux, tuy, 12);
+          if (S.freeze < 0.04) S.freeze = 0.04;
+        }
+      } else if (e.k === 'ibland') {
+        // ⚫ 착탄: the ball stops dead — wall (big v2 dust explosion) or boss
+        ironballLandFx(e);
+      } else if (e.k === 'ibcwall') {
+        // ⚫ v2: an enemy pushed to the wall by the flying ball stops dead there
+        ironballCarryWallFx(e);
+      } else if (e.k === 'ibready') {
+        // ⚫ v2: 5회전 100 % — 이제 1.88× 로 계속 돌며 접선 정렬을 기다린다
+        var ibb3 = S.st.b[e.s];
+        if (ibb3) {
+          ring(ibb3.ibBallX, ibb3.ibBallY, '#F5E7D3', 2.4);
+          ring(ibb3.ibBallX, ibb3.ibBallY, '#FFFFFF', 1.3);
+          spark(wx(ibb3.ibBallX), wy(ibb3.ibBallY), 14, '#F5E7D3', 150);
+        }
+        if (S.freeze < 0.03) S.freeze = 0.03;
+      } else if (e.k === 'ibpick') {
+        // ⚫ 자동 회수: the chain comes back to the hand → turn 1 (0 %) again
+        ring(e.x, e.y, '#F5E7D3', 2.4);
+        ring(e.x, e.y, '#FFFFFF', 1.2);
+        spark(wx(e.x), wy(e.y), 10, '#E9D8BC', 120);
+        if (S.freeze < 0.03) S.freeze = 0.03;
+        if (S.now - (S.ibPickSnd || -9) > 0.15) { S.ibPickSnd = S.now; playSfx('whoosh_hammer', { x: e.x, y: e.y }); }
       } else if (e.k === 'ram' || e.k === 'contact' || e.k === 'clone' ||
                  e.k === 'sword' || e.k === 'dagger' || e.k === 'hammer' ||
                  e.k === 'spear' || e.k === 'bullet' || e.k === 'reflect' ||
@@ -4854,6 +4948,9 @@
     S.rkWalls.length = 0; S.rkQ.t0 = -9; S.rkQ.amp = 0;                    // ♜ a new match, no old wall impact
     S.rkHits.length = 0;                                                    // ♜ no old dash-blow impact
     S.rkSlams.length = 0; S.rkDust.length = 0; S.rkDebris.length = 0; S.rkSlamSeq = 0;   // ♜ no old slam survives
+    S.ibDust.length = 0; S.ibDebris.length = 0; S.ibPickSnd = -9;          // ⚫ no old dust survives a new match
+    S.ibFace[0] = 0; S.ibFace[1] = 0;                                      // ⚫ v2: face angle reset
+    S.ibWhooshA[0] = -1; S.ibWhooshA[1] = -1; S.ibWhooshT[0] = -9; S.ibWhooshT[1] = -9;   // ⚫ 회전풍 wrap 감지 초기화
     S.satTicks.length = 0; S.satNovas.length = 0;                             // 🪐 no old shred mark / supernova survives
     for (var ts0 = 0; ts0 < nSide(); ts0++) {
       if (S.toroSnd[ts0]) { sfxStop(S.toroSnd[ts0], 0.02); S.toroSnd[ts0] = null; }
@@ -5076,6 +5173,23 @@
       rdb.vy += rdb.g * dt;
       rdb.x += rdb.vx * dt; rdb.y += rdb.vy * dt;
       rdb.rot += rdb.vr * dt;
+    }
+    // ⚫ IRONBALL — the landing dust puffs and the chips fade on their own clocks
+    for (var ibdi = S.ibDust.length - 1; ibdi >= 0; ibdi--) {
+      var ibdp = S.ibDust[ibdi];
+      ibdp.t += dt;
+      if (ibdp.t >= ibdp.life) { S.ibDust.splice(ibdi, 1); continue; }
+      ibdp.x += ibdp.vx * dt; ibdp.y += ibdp.vy * dt;
+      var ibdg = Math.max(0, 1 - dt * 2.0);
+      ibdp.vx *= ibdg; ibdp.vy *= ibdg;
+    }
+    for (var ibri = S.ibDebris.length - 1; ibri >= 0; ibri--) {
+      var ibrd = S.ibDebris[ibri];
+      ibrd.t += dt;
+      if (ibrd.t >= ibrd.life) { S.ibDebris.splice(ibri, 1); continue; }
+      ibrd.vy += ibrd.g * dt;
+      ibrd.x += ibrd.vx * dt; ibrd.y += ibrd.vy * dt;
+      ibrd.rot += ibrd.vr * dt;
     }
     // ⛓️ the closing cut's own wide arc, and the reel's afterimage
     for (var hs2 = S.hookSlashes.length - 1; hs2 >= 0; hs2--) {
@@ -5319,6 +5433,28 @@
         S.whooshA[ws] = wa;
       }
 
+      // ⚫ IRONBALL 회전풍 — 손에 든 철구가 한 바퀴(2π) 돌 때마다 한 번.
+      // ibRot 은 진행 중인 회전의 누적 각도(0..2π)다: 회전이 끝나면 엔진이
+      // ibRot -= 2π 로 되감으므로(점수 5회전 ibrot 1~5 + 100 % 뒤 접선 정렬을
+      // 기다리며 1.88× 로 더 도는 회전까지 전부 같은 잣대), hammer 회전풍과
+      // 같은 읽기 전용 방식으로 "뒤로 π 넘게 점프" = 한 바퀴 완료를 잡는다.
+      // fly / rest 중에는 울리지 않는다. 회전 최고 속도 1.88×(0.53 s/회전)
+      // 보다 짧은 0.30 s 쿨다운으로 한 회전이 두 번 울리지 않게 하고,
+      // POOL_N 3 이 미러전 두 철구의 동시 재생을 받는다. 엔진값 쓰기 없음.
+      for (var iw = 0; iw < nSide(); iw++) {
+        var ibw = S.st.b[iw];
+        if (!ibw.ch || ibw.ch.id !== 'ironball' || !(ibw.hp > 0) || (ibw.ibState || 'held') !== 'held') {
+          S.ibWhooshA[iw] = -1; continue;
+        }
+        var irot = ibw.ibRot || 0, iprev = S.ibWhooshA[iw];
+        if (iprev < 0) { S.ibWhooshA[iw] = irot; continue; }
+        if (irot < iprev - Math.PI && S.now - (S.ibWhooshT[iw] || -9) >= 0.30) {
+          S.ibWhooshT[iw] = S.now;
+          playSfx('ironball_whoosh', { x: ibw.ibBallX, y: ibw.ibBallY });
+        }
+        S.ibWhooshA[iw] = irot;
+      }
+
       // ⚔️ EXCALIBUR: the engine emits no event when the charge turns into the
       // sweep, so the page reads the cast clock it already draws from. One
       // golden slash per cast, the moment the blade starts through its half
@@ -5408,6 +5544,7 @@
       drawVenomBloom();
       drawVenomSmoke(0);   // 🐾 the venom cloud: under the bodies, with the bloom
       drawSaturnRingUnder();  // 🪐 SATURN: the RING SHRED field (double ring), under the bodies
+      drawIronballUnder();   // ⚫ IRONBALL: CoM pivot + orbit guides, under the bodies
       // a blade next to a wall can reach past it — no opponent can be there,
       // so the weapon and its trail are clipped to the arena edge and never
       // spill over the stat cards underneath
@@ -5428,6 +5565,7 @@
       drawGSFront();         // ⚔️ the swinging blade, over the bodies
       drawHookFront();       // ⛓️ the chain scythe, over the bodies (it lands on them)
       drawChronosFront();    // ⏳ CHRONOS: its two clock hands + centre hub over the body
+      drawIronballFront();   // ⚫ IRONBALL: the iron ball + chain over the bodies (CoM orbit)
       drawToroBull();        // 🦬 EL TORO!'s bull, mid-charge (read off b.toroX/Y)
       drawBoxerArms();       // 🥊 the red gloves over the body (HP numbers land on top)
       drawBombs();           // 💣 the C4 packs: in flight, on a body, on a wall
@@ -5455,6 +5593,7 @@
       drawRookFx();          // ♜ ROOK's dash speed lines, telegraph, wall cracks
       drawSaturnFx();        // 🪐 SATURN: RING SHRED tick cuts + GRAVITY PULL vortex
       drawChronosFx();       // ⏳ CHRONOS: TIME FREEZE frost rings + caster halo
+      drawIronballFx();      // ⚫ IRONBALL: landing dust clouds + chips
       drawVenomSmoke(1);     // 🐾 the few puffs that drift in front of the body
     }
     drawParticles();
@@ -8162,7 +8301,9 @@
       // 🔺 pyramid shows its under-body HP number too, like the spider (user 2026-12-27)
       // 🩸 the vampire's own number carries the blood still burning off, the
       // same total the top bar shows (0 for every other fighter)
-      drawHpNum(wx(b.x), wy(b.y), b.r * unitPx,
+      var hpx = wx(b.x), hpy = wy(b.y);
+      if (b.ch.id === 'ironball' && b.ibPx !== undefined) { hpx = wx(b.ibPx); hpy = wy(b.ibPy); }
+      drawHpNum(hpx, hpy, b.r * unitPx,
                 b.hp + (S.bloodDrainUI[s] || 0), false);
     }
     var cl = S.st.clones;
@@ -9287,6 +9428,24 @@
       var b = S.st.b[side];
       if (!(b.hp > 0)) continue;
       var x = wx(b.x), y = wy(b.y), r = b.r * unitPx;
+      // ⚫ IRONBALL — b.x/b.y is the centre of mass (the anchor); the drawn body
+      // orbits it and sits at b.ibPx/b.ibPy
+      if (b.ch.id === 'ironball' && b.ibPx !== undefined) { x = wx(b.ibPx); y = wy(b.ibPy); }
+      // ⚫ IRONBALL v3 — 얼굴 전체(눈·눈썹·입)가 회전을 따라 돈다: 회전 중(held,
+      // 100 % 정렬 대기 포함)에는 사슬 각도에서 왼쪽으로 90°(-π/2) 돌린
+      // (b.ibAng - π/2) — 기본 얼굴은 입이 아래(+y)에 있으므로 이 각도에서 입이
+      // 철구 방향을 정확히 향한다. 던진 뒤(fly/rest, WEAPON OUT)에는 정면(0)으로
+      // 부드럽게 복귀한다.
+      if (b.ch.id === 'ironball') {
+        if (!S.ibFace) S.ibFace = [0, 0];
+        var ibFa = S.ibFace[side] || 0;
+        if ((b.ibState || 'held') === 'held') {
+          ibFa = (b.ibAng || 0) - Math.PI / 2;
+        } else {
+          ibFa += Math.atan2(Math.sin(-ibFa), Math.cos(-ibFa)) * 0.14;
+        }
+        S.ibFace[side] = ibFa;
+      }
       var pal = P[side], col = pal.main;
       ctx.globalAlpha = 1;
 
@@ -9522,7 +9681,17 @@
 
       // THE FACE — the body's mood, drawn where the HP number used to be, before
       // the ring so the lines can never spill over the hitbox
-      paintFace(x, y, r * 0.96, b);
+      // ⚫ IRONBALL v2 — while the ball is in the hand the WHOLE face (eyes, brows,
+      // mouth) turns with the chain angle (S.ibFace), so the fighter really
+      // spins to throw; thrown / disarmed it eases back to the move direction.
+      if (b.ch.id === 'ironball' && S.ibFace && Math.abs(S.ibFace[side] || 0) > 1e-4) {
+        ctx.save();
+        ctx.translate(x, y); ctx.rotate(S.ibFace[side] || 0); ctx.translate(-x, -y);
+        paintFace(x, y, r * 0.96, b);
+        ctx.restore();
+      } else {
+        paintFace(x, y, r * 0.96, b);
+      }
 
       // 🥊 3 frames of white on the ball that just took the blow, under the rim
       recoilFlash(S.hitrec[side], x, y, Math.max(1, r - EDGE * 0.5));
@@ -9574,7 +9743,11 @@
       // without reading the card
       var uf = b.ult || 0;
       var uvRing = ultVis(b);
-      if (uf > 0.62 || uvRing) {
+      if (b.ch.id === 'ironball') {
+        // ⚫ v3 — 철구 주변 게이지 링(5분할 20 % 링·진행 아크) 삭제: 캐릭터 몸
+        // 둘레에는 아무 게이지 UI도 그리지 않는다 (게이지는 하단 슬림 카드의
+        // HAMMER THROW % / WEAPON OUT 만).
+      } else if (uf > 0.62 || uvRing) {
         // MATTE gauge ring: one flat ring outside the black rim, no pulsing
         // bloom — the state still reads at a glance (faint while filling, its
         // own bright tone when the cast is due) without the ball glowing
@@ -16581,6 +16754,13 @@
       var chrHr = ch.hrDmg * mul;
       return { lab: 'DMG', val: fmtDmg(chrHr), unit: '', key: 'DMG' + fmtDmg(chrHr) };
     }
+    if (ch.id === 'ironball') {
+      // ⚫ the blow the turn in progress lands right now (4.5 → 8.0 HP), or the
+      // severed state while the ball is out of the hand
+      if (b.ibState !== 'held') return { lab: 'WEAPON', val: 'OUT', unit: '', key: 'IBOFF' };
+      var ibRow = ch.ib.dmg[Math.min(4, b.ibStage || 0)];
+      return { lab: 'DMG', val: fmtDmg(ibRow * mul), unit: '', key: 'IB' + (b.ibStage || 0) + '_' + fmtDmg(ibRow * mul) };
+    }
     // SHOOTER — 1 / (interval / (1 + rateGain * shots)) = the fire rate
     var rt = ((1 + ch.rateGain * b.shots) / ch.interval).toFixed(1);
     return { lab: 'RATE', val: rt, unit: '/s', key: 'RATE' + rt };
@@ -16916,6 +17096,361 @@
   var CHR_SILVER_MID = '#94A3B8', CHR_SILVER_DK = '#5B6B80';    // silver slate / dark lip, tick base
   var CHR_STEEL_EDGE = '#CBD5E1', CHR_STEEL_SLATE = '#94A3B8';   // bright silver / slate outline
   var CHR_STEEL_BLK = '#111827', CHR_STEEL_DK = '#1E293B';       // black / dark steel body
+
+  /* ===================================================== ⚫ IRONBALL — 20th FIGHTER
+     The page half of the 해머던지기 kit (2026-12-31 isolated sample —
+     work/20261231-ironball-sample/). Reads only what the engine already
+     holds: b.ibState ('held' / 'fly' / 'rest'), b.ibStage, b.ibAng,
+     b.ibHist, b.ibPx/ibPy (drawn body), b.ibBallX/Y, b.ibBallR, b.ibChain
+     (world-coordinate chain nodes), b.ibComX/Y and ch.ib (the spec table).
+     Nothing here writes an engine value. */
+  var IBC = {
+    o: 'rgba(3,5,9,.96)',
+    dust: ['226,205,168', '178,148,108', '126,106,88']    // beige / brown / grey-brown
+  };
+
+  // (v3 — the 5-turn gauge ring drawIronballGauge() is REMOVED: the user asked
+  // for no gauge UI around the character; the bottom slim card carries it)
+
+  // the iron ball itself: black cast iron, lit from the upper-left, bright
+  // steel rim-light on the upper-left edge and a hard black outline
+  function paintIronball(bx, by, br) {
+    ctx.save();
+    // soft contact shadow on the mat
+    ctx.beginPath(); ctx.ellipse(bx + br * 0.10, by + br * 0.20, br * 0.98, br * 0.92, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(3,5,9,.44)'; ctx.fill();
+    // the sphere
+    var g = ctx.createRadialGradient(bx - br * 0.36, by - br * 0.40, br * 0.06, bx, by, br * 1.03);
+    g.addColorStop(0.00, '#6B7686');
+    g.addColorStop(0.16, '#3C4452');
+    g.addColorStop(0.46, '#1B1F27');
+    g.addColorStop(0.80, '#0B0D12');
+    g.addColorStop(1.00, '#05070A');
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(2.8, br * 0.105); ctx.strokeStyle = '#03050A'; ctx.stroke();
+    // steel rim-light — the bright upper-left arc (the highlight rim)
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(bx, by, br * 0.84, Math.PI * 1.04, Math.PI * 1.56);
+    ctx.strokeStyle = 'rgba(226,236,248,.86)'; ctx.lineWidth = Math.max(2.2, br * 0.090); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx, by, br * 0.86, Math.PI * 1.62, Math.PI * 1.84);
+    ctx.strokeStyle = 'rgba(226,236,248,.30)'; ctx.lineWidth = Math.max(1.4, br * 0.050); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx, by, br * 0.82, Math.PI * 0.10, Math.PI * 0.42);
+    ctx.strokeStyle = 'rgba(140,155,175,.45)'; ctx.lineWidth = Math.max(1.4, br * 0.050); ctx.stroke();
+    // specular hotspot
+    ctx.beginPath(); ctx.ellipse(bx - br * 0.34, by - br * 0.40, br * 0.20, br * 0.12, -0.62, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(240,247,255,.88)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(bx - br * 0.10, by - br * 0.56, br * 0.045, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.70)'; ctx.fill();
+    // forged seam — a darker inner ring low on the ball
+    ctx.beginPath(); ctx.arc(bx, by, br * 0.60, Math.PI * 0.16, Math.PI * 0.84);
+    ctx.strokeStyle = 'rgba(6,8,12,.55)'; ctx.lineWidth = Math.max(1.5, br * 0.060); ctx.stroke();
+    ctx.restore();
+  }
+
+  // the centre-of-mass guides UNDER the bodies: the small circle the body itself
+  // orbits (radius = 11 % of the chain), the pivot marker, and the ball's big
+  // orbit ring (dashed) around the SAME pivot — so the 1:9 orbit is readable
+  function drawIronballUnder() {
+    if (!S.st) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    for (var side = 0; side < nSide(); side++) {
+      var b = S.st.b[side];
+      if (!b || !b.ch || b.ch.id !== 'ironball' || !(b.hp > 0)) continue;
+      if ((b.ibState || 'held') !== 'held') continue;
+      var ch = b.ch, ib = ch.ib || {};
+      var u = unitPx;
+      var ox = wx(b.ibComX === undefined ? b.x : b.ibComX), oy = wy(b.ibComY === undefined ? b.y : b.ibComY);
+      var L = ib.len || 15, rcU = L * (ib.comK === undefined ? 0.11 : ib.comK);
+      ctx.save();
+      // the small counter-circle of the body around the CoM (radius rc = 1.65 u)
+      ctx.beginPath(); ctx.arc(ox, oy, rcU * u, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(245,231,211,.34)'; ctx.lineWidth = 1.6; ctx.stroke();
+      // the ball's big orbit (radius L - rc = 13.35 u)
+      ctx.beginPath(); ctx.arc(ox, oy, (L - rcU) * u, 0, Math.PI * 2);
+      ctx.setLineDash([3, 8]); ctx.strokeStyle = 'rgba(245,231,211,.16)'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.setLineDash([]);
+      // the pivot: a dark ring with a bone-white cross
+      ctx.beginPath(); ctx.arc(ox, oy, 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(8,11,17,.92)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(245,231,211,.92)'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox - 8.5, oy); ctx.lineTo(ox + 8.5, oy); ctx.moveTo(ox, oy - 8.5); ctx.lineTo(ox, oy + 8.5);
+      ctx.strokeStyle = 'rgba(245,231,211,.70)'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawIronballFront() {
+    if (!S.st) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    var u = unitPx;
+    for (var side = 0; side < nSide(); side++) {
+      var b = S.st.b[side];
+      if (!b || !b.ch || b.ch.id !== 'ironball') continue;
+      if (!(b.hp > 0)) continue;
+      var st = b.ibState || 'held';
+      var ch = b.ch, ib = ch.ib || {};
+      var bx = wx(b.ibBallX), by = wy(b.ibBallY);
+      var br = (b.ibBallR || ib.ballR || 2.5) * u;
+      var cx = wx(b.ibPx), cy = wy(b.ibPy);
+      var ox = wx(b.ibComX === undefined ? b.x : b.ibComX), oy = wy(b.ibComY === undefined ? b.y : b.ibComY);
+      var L = ib.len || 15, rcU = L * (ib.comK === undefined ? 0.11 : ib.comK);
+      var orbR = (L - rcU) * u;
+
+      // ---- ① the ball's sweep trail + afterimages (held only); the CoM pivot
+      // and the orbit guides live UNDER the bodies (drawIronballUnder)
+      if (st === 'held') {
+        var hist = b.ibHist;
+        if (hist && hist.length >= 2) {
+          var n = hist.length, sf = 0.40 + 0.60 * ((b.ibStage || 0) + 1) / 5;
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (var hi = 1; hi < n; hi++) {
+            var a0 = hist[hi - 1], aA = hist[hi];
+            var da = aA - a0;
+            if (da <= 0 || da > 0.6) continue;
+            var f = hi / (n - 1);
+            var al = (0.05 + 0.32 * Math.pow(f, 1.7)) * sf;
+            ctx.beginPath(); ctx.arc(ox, oy, orbR, a0, aA + 0.004);
+            ctx.strokeStyle = 'rgba(245,231,211,' + al.toFixed(3) + ')';
+            ctx.lineWidth = (0.08 + 0.27 * f) * br * (0.62 + 0.46 * sf);
+            ctx.stroke();
+          }
+          // afterimages on the fast turns (3rd turn on): two ghost balls behind
+          if ((b.ibStage || 0) >= 3) {
+            var back = [4, 9];
+            for (var gi = 0; gi < back.length; gi++) {
+              var idx = n - 1 - back[gi];
+              if (idx < 0) continue;
+              var ga = hist[idx];
+              var gx = ox + Math.cos(ga) * orbR, gy = oy + Math.sin(ga) * orbR;
+              ctx.beginPath(); ctx.arc(gx, gy, br * (0.90 - gi * 0.12), 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(130,142,160,' + (0.20 - gi * 0.06).toFixed(3) + ')'; ctx.fill();
+              ctx.strokeStyle = 'rgba(226,236,248,' + (0.44 - gi * 0.13).toFixed(3) + ')';
+              ctx.lineWidth = 2.2; ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      // ---- ② the short chain: every link an iron ring, alternating face-on / edge-on
+      var chn = b.ibChain;
+      var ballDrawn = false;
+      if (chn && chn.length >= 4) {
+        var N = chn.length / 2 - 1;
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (var li = 0; li < N; li++) {
+          var x1 = wx(chn[li * 2]), y1 = wy(chn[li * 2 + 1]);
+          var x2 = wx(chn[(li + 1) * 2]), y2 = wy(chn[(li + 1) * 2 + 1]);
+          var ddx = x2 - x1, ddy = y2 - y1;
+          var L2 = Math.hypot(ddx, ddy) || 1;
+          var ang = Math.atan2(ddy, ddx);
+          var mx2 = (x1 + x2) / 2, my2 = (y1 + y2) / 2;
+          var ln = L2 * 1.08;
+          var wd = br * (li % 2 === 0 ? 0.155 : 0.105);
+          ctx.save();
+          ctx.translate(mx2, my2); ctx.rotate(ang);
+          ctx.beginPath(); ctx.ellipse(0, 0, ln * 0.5, wd, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = IBC.o; ctx.lineWidth = Math.max(3.6, wd * 1.25); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, 0, ln * 0.5, wd, 0, 0, Math.PI * 2);
+          var lg = ctx.createLinearGradient(ln * 0.3, -wd, ln * 0.3, wd);
+          lg.addColorStop(0, '#E4EBF4'); lg.addColorStop(0.42, '#8D98A9'); lg.addColorStop(1, '#262C36');
+          ctx.strokeStyle = lg; ctx.lineWidth = Math.max(1.7, wd * 0.72); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // ---- ③ the ball: flight streaks while thrown, the sphere, a rest ring
+      if (st === 'fly') {
+        var vx = b.ibBvx || 0, vy = b.ibBvy || 0, vm = Math.hypot(vx, vy) || 1;
+        var ux = vx / vm, uy = vy / vm;
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (var k2 = 1; k2 <= 3; k2++) {
+          ctx.beginPath();
+          ctx.moveTo(bx - ux * br * (1.15 + k2 * 0.85), by - uy * br * (1.15 + k2 * 0.85));
+          ctx.lineTo(bx - ux * br * (2.1 + k2 * 1.25), by - uy * br * (2.1 + k2 * 1.25));
+          ctx.strokeStyle = 'rgba(226,236,248,' + (0.46 - k2 * 0.11).toFixed(3) + ')';
+          ctx.lineWidth = br * (0.32 - k2 * 0.07);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      paintIronball(bx, by, br);
+      // (v3 — the 100 % ready breathing ring around the ball is REMOVED too:
+      // no gauge-like ring UI is drawn around the ball or the character)
+      if (st === 'rest') {
+        // waiting to be picked up: a slow dashed ring says "retrieve me"
+        ctx.save();
+        ctx.beginPath(); ctx.arc(bx, by, br + 6.5 + 1.5 * Math.sin(S.now * 5), 0, Math.PI * 2);
+        ctx.setLineDash([4, 6]); ctx.lineDashOffset = -S.now * 14;
+        ctx.strokeStyle = 'rgba(245,231,211,.46)'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  // the dust puffs (radial, warm beige/brown/grey-brown) and the chips of the landing
+  function drawIronballFx() {
+    if (!S.ibDust.length && !S.ibDebris.length) return;
+    var i, k;
+    for (i = 0; i < S.ibDust.length; i++) {
+      var d = S.ibDust[i];
+      k = d.t / d.life;
+      if (k >= 1) continue;
+      var fade = k < 0.10 ? (k / 0.10) : Math.pow(1 - (k - 0.10) / 0.90, 1.5);
+      var rr = d.r * (0.55 + (d.grow - 0.55) * (1 - Math.pow(1 - k, 2.2)));
+      var al = d.a0 * fade;
+      if (al <= 0.012) continue;
+      var col = IBC.dust[d.tone] || IBC.dust[0];
+      var g = ctx.createRadialGradient(d.x - rr * 0.22, d.y - rr * 0.30, rr * 0.05, d.x, d.y, rr);
+      g.addColorStop(0.00, 'rgba(' + col + ',' + al.toFixed(3) + ')');
+      g.addColorStop(0.55, 'rgba(' + col + ',' + (al * 0.66).toFixed(3) + ')');
+      g.addColorStop(1.00, 'rgba(' + col + ',0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(d.x, d.y, rr, 0, Math.PI * 2); ctx.fill();
+    }
+    for (i = 0; i < S.ibDebris.length; i++) {
+      var c = S.ibDebris[i];
+      k = c.t / c.life;
+      if (k >= 1) continue;
+      var ca = Math.max(0, 1 - k * k);
+      ctx.save();
+      ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+      ctx.beginPath();
+      ctx.moveTo(-c.r, -c.r * 0.55); ctx.lineTo(c.r * 0.9, -c.r * 0.35);
+      ctx.lineTo(c.r * 0.55, c.r * 0.8); ctx.lineTo(-c.r * 0.7, c.r * 0.5);
+      ctx.closePath();
+      ctx.fillStyle = c.tone === 0 ? 'rgba(190,150,104,' + ca.toFixed(3) + ')'
+                    : (c.tone === 1 ? 'rgba(128,103,80,' + ca.toFixed(3) + ')'
+                                    : 'rgba(96,88,84,' + ca.toFixed(3) + ')');
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(30,20,12,' + (0.7 * ca).toFixed(3) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // the dust + chips a stopped ball throws out from the impact point (design px)
+  // v2: `scale` (default 1) multiplies the puff and chip counts for the big wall blast
+  function ibDustBurst(ix, iy, ux, uy, heavy, scale) {
+    var sc = unitPx / 9.54;
+    var px = -uy, py = ux;
+    var sm = scale || 1;
+    var n = Math.round((heavy ? 20 : 12) * sm);
+    for (var k = 0; k < n; k++) {
+      var sd = (k % 2 === 0) ? 1 : -1;
+      var flank = (26 + Math.random() * 118) * sc;
+      S.ibDust.push({
+        x: ix + px * (sd * (0.4 + Math.random() * 1.6) * unitPx) + ux * ((Math.random() - 0.35) * 24 * sc),
+        y: iy + py * (sd * (0.4 + Math.random() * 1.6) * unitPx) + uy * ((Math.random() - 0.35) * 24 * sc),
+        vx: px * sd * flank + ux * (20 + Math.random() * 88) * sc,
+        vy: py * sd * flank + uy * (20 + Math.random() * 88) * sc - (22 + Math.random() * 60) * sc,
+        r: (10 + Math.random() * 11) * sc,
+        grow: 2.2 + Math.random() * 0.9,
+        life: 0.50 + Math.random() * 0.36,
+        t: 0, a0: 0.54 + Math.random() * 0.20,
+        tone: Math.floor(Math.random() * 3)
+      });
+    }
+    var nd = Math.round((heavy ? 16 : 10) * sm);
+    for (var d = 0; d < nd; d++) {
+      var sdd = (Math.random() < 0.5) ? 1 : -1;
+      var vs = (60 + Math.random() * 170) * sc;
+      S.ibDebris.push({
+        x: ix + px * ((Math.random() - 0.5) * 2.0 * unitPx) + ux * ((Math.random() - 0.5) * 0.9 * unitPx),
+        y: iy + py * ((Math.random() - 0.5) * 2.0 * unitPx) + uy * ((Math.random() - 0.5) * 0.9 * unitPx),
+        vx: ux * (70 + Math.random() * 190) * sc + px * sdd * vs * 0.7,
+        vy: uy * (70 + Math.random() * 190) * sc + py * sdd * vs * 0.7 - (100 + Math.random() * 180) * sc,
+        g: 620 + Math.random() * 180,
+        r: (3.2 + Math.random() * 3.8) * sc,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 22,
+        life: 0.46 + Math.random() * 0.30,
+        t: 0, tone: Math.floor(Math.random() * 3)
+      });
+    }
+    if (S.ibDust.length > 620) S.ibDust.splice(0, S.ibDust.length - 620);
+    if (S.ibDebris.length > 260) S.ibDebris.splice(0, S.ibDebris.length - 260);
+  }
+
+  // v2 — an `ibcwall` event: an enemy the flying ball pushed along is planted
+  // on the wall (push channel zeroed in the engine — no rebound). Dust at its feet.
+  function ironballCarryWallFx(e) {
+    var hx = wx(e.x), hy = wy(e.y);
+    var ux = Math.cos(e.a || 0), uy = Math.sin(e.a || 0);
+    ibDustBurst(hx, hy, -ux, -uy, true);
+    ibDustBurst(hx, hy, uy, -ux, false);
+    ring(e.x, e.y, '#E9D8BC', 2.6);
+    ring(e.x, e.y, '#FFFFFF', 1.3);
+    punch(-ux, -uy, 12);
+    if (S.freeze < 0.045) S.freeze = 0.045;
+  }
+
+  // an `ibland` event: the ball stopped (hit 1 = boss body, 2 = wall, 3 = 1.25 s cap)
+  function ironballLandFx(e) {
+    var hx = wx(e.x), hy = wy(e.y);
+    var ang = e.a || 0;
+    var ux = Math.cos(ang), uy = Math.sin(ang);
+    if (e.hit === 1) {
+      // RAID boss: the ball stopped in front of the boss — dust both ways
+      ibDustBurst(hx, hy, ux, uy, true);
+      ibDustBurst(hx, hy, -ux, -uy, false);
+      zoomPunch(hx, hy, ZP_HEAVY);
+    } else if (e.hit === 2) {
+      // v2 — WALL SLAM: the iron ball has flown all the way to the wall (through
+      // any enemies on the way) and plants itself there: a BIG dust explosion —
+      // centre burst back into the room plus both side cones, a heap of chips,
+      // three expanding rings, a hard camera punch and a heavy freeze
+      ibDustBurst(hx, hy, -ux, -uy, true, 1.6);
+      ibDustBurst(hx, hy, -uy, ux, true, 1.0);
+      ibDustBurst(hx, hy, uy, -ux, true, 1.0);
+      ibDustBurst(hx, hy, -ux, -uy, true, 0.8);
+      ring(e.x, e.y, '#F5E7D3', 5.6);
+      ring(e.x, e.y, '#FFFFFF', 2.8);
+      ring(e.x, e.y, '#C98B5E', 3.8);
+      zoomPunch(hx, hy, ZP_HEAVY);
+      punch(-ux, -uy, 22);
+      S.flash = Math.min(0.60, S.flash + 0.12);
+      if (S.freeze < 0.075) S.freeze = 0.075;
+      playSfx('rook_wall', { x: e.x, y: e.y }, 0.98);
+    } else {
+      // the 1.25 s cap: the ball planted itself in the open — dust cones back
+      ibDustBurst(hx, hy, -ux, -uy, false);
+      ring(e.x, e.y, '#E9D8BC', 3.4);
+      ring(e.x, e.y, '#FFFFFF', 1.6);
+      punch(-ux, -uy, 8);
+      if (S.freeze < 0.05) S.freeze = 0.05;
+    }
+  }
+
+  // the thrown ball's heavy blow on a body (the `ult` event, cast 0). v2: the
+  // ball does NOT stop here — it goes on to the wall carrying the victim, so
+  // the contact itself throws the dust + sparks + hit-stop.
+  function ironballUltBurst(e) {
+    tfxOn(e.s);
+    var n = hitNormal(e), x = wx(e.x), y = wy(e.y);
+    var pal = fxPal(e.s);
+    ibDustBurst(x, y, n.x, n.y, true);
+    ibDustBurst(x, y, -n.x, -n.y, false);
+    for (var i = 0; i < 3; i++) ring(e.x, e.y, i === 1 ? '#ffffff' : '#F5E7D3', 3 + i * 3);
+    impactRing(e.x, e.y, n.x, n.y, pal.main, true);
+    sparkCone(x, y, n.x, n.y, 26, '#FFF7EA', 320, 1.35);
+    sparkCone(x, y, -n.x, -n.y, 14, '#C98B5E', 230, 2.2);
+    spark(x, y, 16, pal.main, 210);
+    S.freeze = Math.max(S.freeze, 0.14);       // 묵직한 히트스톱 (8–9 frames at 60 fps)
+    punch(n.x, n.y, 24);
+    S.flash = Math.min(0.70, S.flash + 0.14);
+    S.hitFlash = 1;
+    tfxOff();
+  }
 
   function drawChronosSphere(x, y, r, b, side, pal) {
     // v4 — the IVORY dial: the off-white matte body (pal = ivory) wears the

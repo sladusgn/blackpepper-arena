@@ -1621,6 +1621,51 @@
       hitUlt: 0.010,
       ultName: 'TIME FREEZE', ultKind: 'timefreeze',
       ultDur: 2.00, ultWind: 0, ultSlow: 0.30, ultFast: 1.40 },
+
+    // ⚫ IRONBALL — HAMMER THROW (20th fighter; 2026-12-31 isolated sample,
+    // work/20261231-ironball-sample/). No `omega` and no `shape`: the kit is
+    // its own tick (ironballTick) and its own ball state on the body.
+    //   · 기본기 — 쇠사슬 끝 철구를 잡고 회전(1회전 1.00x → 5회전 1.88x 가속).
+    //     무게중심(CoM)은 캐릭터 중심에서 철구 방향으로 사슬 길이의 11 %:
+    //     몸은 CoM 반대편을 작게 돌고 철구는 크게 돈다(1:9 공전).
+    //   · 1회전 완료마다 ult +20 % (5회전 = 100 %).
+    //   · 5회전 완료 즉시 HAMMER THROW: 철구를 상대 방향으로 투척(직선·관성).
+    //     벽/적중 시 튕기지 않고 정지(사슬은 바닥에 펼쳐짐), 무장 해제.
+    //   · 무장 해제 중 평타·게이지 충전 불가(0 % 고정), 철구 추격 이속 x1.20,
+    //     접촉 시 자동 회수 → 1회전(0 %)부터 재시작.
+    // `dmg` / `ultDmg` are RAW (hurt() multiplies by globalDmg 0.6341 x pw 1.0):
+    //   평타 HP 5.63 → 6.72 → 7.82 → 8.91 → 10.00 (1~5회전), 필살기 HP 16.50.
+    //
+    // 2026-12-31 BALANCE PATCH (20-character full league on the IRONBALL v3 engine,
+    // see work/20261231-ironball-balance-v3/REPORT.md):
+    // basic dmg 7.10/8.48/9.86/11.24/12.62 -> 8.875/10.60/12.325/14.05/15.775
+    // (HP 4.5..8.0 -> 5.63..10.00, x1.25) and ultDmg 42.58 -> 26.02 (HP 27.0 ->
+    // 16.50, x0.611). On the untouched v3 numbers IRONBALL read 60.87 % (480
+    // seeds/pair, 18,240 games) with a 29.8 % (BERSERKER) .. 85.0 % (HAMMER)
+    // spread; this basic-heavy cut lands the pooled 20-character league at
+    // ~50 % and lifts the floor to ~32 % while the ceiling falls to ~75 %.
+    // pw 1.0000, the 5-turn curve, knock/cd/throw/align/pickup/chaseBoost and
+    // the whole HAMMER THROW mechanism are untouched.
+    { id: 'ironball', en: 'IRONBALL', ko: '철구', icon: '🎱', r: 4.6, speed: 54, pw: 1.0000,
+      ultName: 'HAMMER THROW', ultKind: 'ironball', ultDur: 0, ultWind: 0,
+      ib: {
+        len: 15.0, comK: 0.11, ballR: 2.5, links: 10,
+        spinBase: 6.2832,                       // 1회전 각속도 (2π / 1.00 s)
+        curve: [1.00, 1.26, 1.42, 1.55, 1.88],  // 1~5회전 속도 배율 (세계육상 데이터 기반)
+        dmg: [8.875, 10.60, 12.325, 14.05, 15.775],  // 평타 raw = HP 5.63 / 6.72 / 7.82 / 8.91 / 10.00 (x1.25)
+        knock: [55, 60, 66, 72, 80],            // 평타 짧은 넉백
+        cd: 0.33,                                // 같은 상대 중복 히트 쿨다운 (s)
+        ultDmg: 26.02,                           // 필살기 raw = HP 16.50 (x0.611)
+        ultPush: 150, ultPushDecay: 7.0,        // v2: (예비) 감쇠 밀어내기 — 캐리를 못 하는 면역 대상용
+        carryMul: 1.00, carryStun: 0.40,        // v2: 벽까지 밀어내기 — 철구 속도 그대로 불도저 캐리, 캐리 중 최소 경직 유지
+        ultStun: 1.00,                           // 투척 직격 경직: ROOK CROSS SLAM 과 같은 stunT 1.0 s
+        knockDecay: 8.0,                         // 평타 밀어내기 감쇠 (≈7–10 u)
+        throwSpd: 120, throwDrag: 0.55, throwMax: 1.25, throwLead: 0.08,
+        alignTol: 0.1396,                       // v2: 접선 릴리스 정렬 임계각 8° (0.1396 rad)
+        alignTimeout: 1.50,                     // v2: 100 % 뒤 정렬 대기 최대 1.5 s (1.88× 로 1바퀴 0.53 s 안에 정렬됨)
+        pickupPad: 1.6,                         // v3: 접촉 회수 여유 — 회수 판정 d ≤ 몸 r + 철구 r + pickupPad (8.7 u). 스티어링 없음
+        chaseBoost: 1.20                        // v3: WEAPON OUT(rest) 이속 ×1.20 유지 — 방향은 자기 진행 방향 그대로(추격 없음)
+      } },
   ];
 
   var BYID = {};
@@ -1872,6 +1917,20 @@
       hrA: 0, mnA: 0, hrVel: (ch && ch.hrOmega) || 0, mnVel: (ch && ch.mnOmega) || 0,
       hrLast: -9, mnLast: -9, hrN: 0, mnN: 0, clkInit: false,
       lt: 0, ts: 1, _tf: false,
+      // ⚫ IRONBALL — 해머던지기 상태. ibState 'held'(회전) / 'fly'(투척) /
+      // 'rest'(착탄 정지). ibStage 는 완료한 회전 수(투척 전 0..4), ibRot 은
+      // 현재 회전의 누적 각도, ibAng 은 철구 방향, ibPx/ibPy 는 화면에 그릴
+      // 캐릭터 중심(CoM 에서 반대편으로 rc 만큼), ibBallX/Y 는 철구 중심,
+      // ibBvx/ibBvy 는 투척 속도, ibHist 는 철구 궤적(각도), ibChain 은 사슬
+      // 노드(월드 좌표 평탄화), ibC 는 Verlet 노드, ibHitAt 은 이 몸이 상대
+      // 철구에 마지막으로 맞은 시각(st.t). 다른 전사에게는 전부 무해한 값.
+      ibInit: false, ibState: 'held', ibStage: 0, ibRot: 0, ibAng: 0, ibPrev: 0, ibW: 0,
+      ibPx: 0, ibPy: 0, ibComX: 0, ibComY: 0, ibBallX: 0, ibBallY: 0, ibBallR: 2.5,
+      ibBvx: 0, ibBvy: 0, ibFlyT: 0, ibWait: 0, ibTurns: 0, ibThrows: 0, ibPicks: 0,
+      ibHist: [], ibChain: [], ibC: null, ibHitAt: -9,
+      ibPvx: 0, ibPvy: 0, ibPvK: 0,           // ⚫ IRONBALL 밀어내기 채널(감쇠, 벽에서 반동 없음)
+      ibReady: false, ibReadyT: 0, ibPrevErr: null, ibExtra: 0,   // v2: 5회전 완료(100 %) 후 접선 정렬 대기
+      ibHitSet: [], ibCarry: [],              // v2: 투척 1회당 중복 데미지 방지 + 불도저 캐리 목록
       killed: false
     };
   }
@@ -3532,7 +3591,9 @@
     if (b.ultHeld) { b.vx = 0; b.vy = 0; }
     // ...and a lance in its lunge is not shoved at all (see knockImmune)
     if (knockImmune(b)) { b.kvx = 0; b.kvy = 0; b.kHold = 0; }
-    var vx = b.vx + b.kvx, vy = b.vy + b.kvy;
+    // ⚫ IRONBALL — its damped shove channel rides beside vx / kv (zero for everyone else)
+    var ipx = b.ibPvx || 0, ipy = b.ibPvy || 0;
+    var vx = b.vx + b.kvx + ipx, vy = b.vy + b.kvy + ipy;
     var dist = Math.sqrt(vx * vx + vy * vy) * dt;
     var n = dist > b.r * 0.45 ? Math.ceil(dist / (b.r * 0.45)) : 1;
     var sdt = dt / n;
@@ -3548,21 +3609,30 @@
     for (var i = 0; i < n; i++) {
       // 🌙 MOON — the fall bends the line; the speed stays exactly what it was
       if (!moonOff(b)) moonPull(b, sdt);
-      b.x += (b.vx + b.kvx) * sdt;
-      b.y += (b.vy + b.kvy) * sdt;
-      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * STATS.rest; b.kvx = Math.abs(b.kvx); hit = true; }
-      else if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * STATS.rest; b.kvx = -Math.abs(b.kvx); hit = true; }
-      if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy) * STATS.rest; b.kvy = Math.abs(b.kvy); hit = true; }
+      b.x += (b.vx + b.kvx + ipx) * sdt;
+      b.y += (b.vy + b.kvy + ipy) * sdt;
+      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * STATS.rest; b.kvx = Math.abs(b.kvx); hit = true; ipx = 0; b.ibPvx = 0; }
+      else if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * STATS.rest; b.kvx = -Math.abs(b.kvx); hit = true; ipx = 0; b.ibPvx = 0; }
+      if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy) * STATS.rest; b.kvy = Math.abs(b.kvy); hit = true; ipy = 0; b.ibPvy = 0; }
       else if (b.y > H - b.r) {
         b.y = H - b.r;
         b.vy = -Math.abs(b.vy) * STATS.rest;
         b.kvy = -Math.abs(b.kvy);
+        ipy = 0; b.ibPvy = 0;
         moonHop(st, b);                 // 🌙 the floor hands back a real hop
         hit = true;
       }
     }
     b.kvx *= 1 - Math.min(1, kd * dt);
     b.kvy *= 1 - Math.min(1, kd * dt);
+    // ⚫ IRONBALL — the heavy push decays smoothly and stops (≤ 0.5 u/s); a wall
+    // already zeroed it above, so a pushed body never rebounds
+    if (ipx || ipy) {
+      var ibk = Math.max(0, 1 - (b.ibPvK || 7.0) * dt);
+      ipx *= ibk; ipy *= ibk;
+      b.ibPvx = Math.abs(ipx) < 0.5 ? 0 : ipx;
+      b.ibPvy = Math.abs(ipy) < 0.5 ? 0 : ipy;
+    }
     if (hit) onBounce(st, b);
     clampSpeed(b);
     // 🔨 LAUNCH ALIGN — a body in a launch (`kHold`: a hammer blow, the hook's
@@ -5775,21 +5845,30 @@
       // 🌙 a cell is a body like any other: the same fall, the same rule that
       // it bends the line and never the speed
       moonPull(cl, dz);
-      cl.x += (cl.vx + cl.kvx) * dz;
-      cl.y += (cl.vy + cl.kvy) * dz;
+      // ⚫ IRONBALL — the damped push channel on a cell too (zero for every other hit)
+      var cpx = cl.ibPvx || 0, cpy = cl.ibPvy || 0;
+      cl.x += (cl.vx + cl.kvx + cpx) * dz;
+      cl.y += (cl.vy + cl.kvy + cpy) * dz;
       cl.kvx *= 1 - Math.min(1, ckd * dz);
       cl.kvy *= 1 - Math.min(1, ckd * dz);
+      if (cpx || cpy) {
+        var cbk = Math.max(0, 1 - (cl.ibPvK || 7.0) * dz);
+        cpx *= cbk; cpy *= cbk;
+        cl.ibPvx = Math.abs(cpx) < 0.5 ? 0 : cpx;
+        cl.ibPvy = Math.abs(cpy) < 0.5 ? 0 : cpy;
+      }
       // the walls reflect the knock channel too, at full speed (STATS.rest is
       // 1.00), so a launched cell ricochets like a launched body — and the
-      // clamp itself keeps a fast cell inside the arena
+      // clamp itself keeps a fast cell inside the arena. The ⚫ push stops at a wall.
       var e2 = 0;
-      if (cl.x < e2 + cl.r) { cl.x = e2 + cl.r; cl.vx = Math.abs(cl.vx); cl.kvx = Math.abs(cl.kvx); }
-      else if (cl.x > W - e2 - cl.r) { cl.x = W - e2 - cl.r; cl.vx = -Math.abs(cl.vx); cl.kvx = -Math.abs(cl.kvx); }
-      if (cl.y < e2 + cl.r) { cl.y = e2 + cl.r; cl.vy = Math.abs(cl.vy); cl.kvy = Math.abs(cl.kvy); }
+      if (cl.x < e2 + cl.r) { cl.x = e2 + cl.r; cl.vx = Math.abs(cl.vx); cl.kvx = Math.abs(cl.kvx); cl.ibPvx = 0; }
+      else if (cl.x > W - e2 - cl.r) { cl.x = W - e2 - cl.r; cl.vx = -Math.abs(cl.vx); cl.kvx = -Math.abs(cl.kvx); cl.ibPvx = 0; }
+      if (cl.y < e2 + cl.r) { cl.y = e2 + cl.r; cl.vy = Math.abs(cl.vy); cl.kvy = Math.abs(cl.kvy); cl.ibPvy = 0; }
       else if (cl.y > H - e2 - cl.r) {
         cl.y = H - e2 - cl.r;
         cl.vy = -Math.abs(cl.vy);
         cl.kvy = -Math.abs(cl.kvy);
+        cl.ibPvy = 0;
         moonHop(st, cl);               // 🌙 the floor hands back a real hop
       }
       // a cell obeys exactly the speed rule its own leader does: one rule for
@@ -6876,7 +6955,9 @@
       }
       if (lockedWalk) rookAxisVel(b);
     } else if (km > 0) { b.kvx = 0; b.kvy = 0; }
-    var vx = b.vx + b.kvx, vy = b.vy + b.kvy;
+    // ⚫ IRONBALL — the damped shove channel on the rook too (zero for everyone else)
+    var ripX = b.ibPvx || 0, ripY = b.ibPvy || 0;
+    var vx = b.vx + b.kvx + ripX, vy = b.vy + b.kvy + ripY;
     var dist = Math.sqrt(vx * vx + vy * vy) * dt;
     var n = dist > b.r * 0.45 ? Math.ceil(dist / (b.r * 0.45)) : 1;
     var sdt = dt / n;
@@ -6885,15 +6966,21 @@
     if (b.kHold > 0) b.kHold = Math.max(0, b.kHold - dt);
     var hit = false;
     for (var i = 0; i < n; i++) {
-      b.x += (b.vx + b.kvx) * sdt;
-      b.y += (b.vy + b.kvy) * sdt;
-      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * STATS.rest; b.kvx = Math.abs(b.kvx); hit = true; }
-      else if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * STATS.rest; b.kvx = -Math.abs(b.kvx); hit = true; }
-      if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy) * STATS.rest; b.kvy = Math.abs(b.kvy); hit = true; }
-      else if (b.y > H - b.r) { b.y = H - b.r; b.vy = -Math.abs(b.vy) * STATS.rest; b.kvy = -Math.abs(b.kvy); hit = true; }
+      b.x += (b.vx + b.kvx + ripX) * sdt;
+      b.y += (b.vy + b.kvy + ripY) * sdt;
+      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * STATS.rest; b.kvx = Math.abs(b.kvx); hit = true; ripX = 0; b.ibPvx = 0; }
+      else if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * STATS.rest; b.kvx = -Math.abs(b.kvx); hit = true; ripX = 0; b.ibPvx = 0; }
+      if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy) * STATS.rest; b.kvy = Math.abs(b.kvy); hit = true; ripY = 0; b.ibPvy = 0; }
+      else if (b.y > H - b.r) { b.y = H - b.r; b.vy = -Math.abs(b.vy) * STATS.rest; b.kvy = -Math.abs(b.kvy); hit = true; ripY = 0; b.ibPvy = 0; }
     }
     b.kvx *= 1 - Math.min(1, kd * dt);
     b.kvy *= 1 - Math.min(1, kd * dt);
+    if (ripX || ripY) {
+      var rbk = Math.max(0, 1 - (b.ibPvK || 7.0) * dt);
+      ripX *= rbk; ripY *= rbk;
+      b.ibPvx = Math.abs(ripX) < 0.5 ? 0 : ripX;
+      b.ibPvy = Math.abs(ripY) < 0.5 ? 0 : ripY;
+    }
     if (hit) {
       if (b.rkDashOn) rookDashWall(st, b);
       else {
@@ -7775,6 +7862,456 @@
     }
   }
 
+  /* ---------------------------------------------------------- ⚫ IRONBALL
+     The 20th fighter (2026-12-31 isolated sample — work/20261231-ironball-
+     sample/). Every function below answers on its first line for a body that
+     is not an ironball, so every match without one is frame-for-frame the
+     same build.
+
+     HELD ('held') — the fighter grips the chain and the iron ball turns around
+     the CENTRE OF MASS, which sits `comK` 0.11 of the chain length from the
+     body's own centre toward the ball:
+        · the ANCHOR (b.x, b.y — the engine's physics circle, walls, collisions)
+          is that centre of mass;
+        · the body is drawn at  anchor - dir x rc   (small, heavy counter-circle)
+        · the ball is drawn at  anchor + dir x (L - rc)   (big circle)
+     Turn 1 spins at `spinBase` rad/s; every completed turn multiplies it by
+     `curve` (1.00 / 1.26 / 1.42 / 1.55 / 1.88) and banks +20 % of the gauge.
+     The ball sweeps the arc between last frame's angle and this frame's and
+     bites any hostile body it touches, once per `cd` seconds, for `dmg[stage]`
+     and a short tangential knock (`knock[stage]`).
+
+     THROW ('fly') — the instant the 5th turn completes (gauge 100 %) the ball
+     is released toward the opponent as a straight, inertial projectile
+     (`throwSpd`, light `throwDrag`): the chain is unpinned from the hand and
+     Verlet-simulates behind the ball. ONE blow (`ultDmg`, `ultKnock`, launch
+     `ultHold`) on a hostile body or cell; a wall or a body STOPS the ball
+     dead (no bounce) and the chain slumps to the floor ('rest').
+
+     DISARMED ('rest') — the fighter has no weapon: the gauge stays 0 %, no
+     basic blow is possible, and (v3) it does NOT chase the ball — no steering,
+     no homing: it keeps its own ordinary ball-battle bounce at x chaseBoost
+     (x1.20 speed). Touching the resting ball by chance picks it up
+     automatically → turn 1 (0 %) again. */
+  function ironballInit(a, ib) {
+    a.ibInit = true;
+    a.ibState = 'held'; a.ibStage = 0; a.ibRot = 0; a.ult = 0;
+    a.ibAng = a.wep.ang || 0; a.ibPrev = a.ibAng;
+    a.ibBallR = ib.ballR;
+    a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null; a.ibExtra = 0;
+    a.ibHitSet = []; a.ibCarry = [];
+    a.ibHist.length = 0;
+    var N = ib.links + 1, i;
+    a.ibC = { n: N, x: [], y: [], px: [], py: [] };
+    for (i = 0; i < N; i++) { a.ibC.x.push(a.x); a.ibC.y.push(a.y); a.ibC.px.push(a.x); a.ibC.py.push(a.y); }
+    ironballGeom(a, ib);
+    ironballChainHeld(a, ib);
+  }
+
+  // where the body and the ball sit this frame (world units)
+  // ⚫ v3 — a.x/a.y IS the drawn body centre (the fighter's ordinary circle: hit
+  // tests, boxer aim, wall bounce and body separation all read a.x/a.y, so they
+  // match the picture exactly). The centre of mass is the anchor point rc from
+  // the body toward the chain: ibCom = a.x/a.y + dir(ibAng) x rc (1.65 u), and
+  // the iron ball swings around that CoM at L - rc (13.35 u) — i.e. L (15 u)
+  // from the body. Same 1:9 orbit as v2, only the anchor moved to the body.
+  function ironballGeom(a, ib) {
+    var L = ib.len, rc = L * ib.comK;
+    if (a.ibState === 'held') {
+      var ca = Math.cos(a.ibAng), sa = Math.sin(a.ibAng);
+      a.ibPx = a.x; a.ibPy = a.y;
+      a.ibComX = a.x + ca * rc; a.ibComY = a.y + sa * rc;
+      var bx = a.x + ca * L, by = a.y + sa * L;
+      // the mat is the limit: a ball whose circle reaches a wall rides along it
+      if (bx < ib.ballR) bx = ib.ballR; else if (bx > W - ib.ballR) bx = W - ib.ballR;
+      if (by < ib.ballR) by = ib.ballR; else if (by > H - ib.ballR) by = H - ib.ballR;
+      a.ibBallX = bx; a.ibBallY = by;
+    } else {
+      a.ibComX = a.x; a.ibComY = a.y;
+      a.ibPx = a.x; a.ibPy = a.y;
+    }
+  }
+
+  // HELD: the chain runs taut from the hand to the ball with a small lag bow
+  // against the turn; `ibChain` is the flat world-coordinate node list the
+  // page paints (and the starting pose when the chain is released).
+  function ironballChainHeld(a, ib) {
+    var N = ib.links, C = a.ibC, i;
+    var ca = Math.cos(a.ibAng), sa = Math.sin(a.ibAng);
+    var hx = a.ibPx + ca * a.r * 0.85, hy = a.ibPy + sa * a.r * 0.85;
+    var bx = a.ibBallX, by = a.ibBallY;
+    var tx = -sa, ty = ca;                       // tangent (the direction it travels)
+    var lag = 0.22 * (1 + a.ibStage * 0.42);     // world units of bow
+    var ch = a.ibChain; ch.length = (N + 1) * 2;
+    for (i = 0; i <= N; i++) {
+      var f = i / N;
+      var bow = -Math.sin(Math.PI * f) * lag;
+      var x = hx + (bx - hx) * f + tx * bow;
+      var y = hy + (by - hy) * f + ty * bow;
+      ch[i * 2] = x; ch[i * 2 + 1] = y;
+      C.x[i] = x; C.y[i] = y; C.px[i] = x; C.py[i] = y;
+    }
+  }
+
+  // FLY / REST: the released chain trails the ball like a dragged rope — the
+  // head node IS the ball and every link keeps its own length pointing back
+  // where it was, so the chain bends along the flight path and lies in a
+  // natural curve on the floor where the ball stopped.
+  function ironballChainFollow(a, ib) {
+    var N = ib.links, C = a.ibC, i;
+    var seg = (ib.len - a.r * 0.85) / N;
+    C.x[N] = a.ibBallX; C.y[N] = a.ibBallY;
+    for (i = N - 1; i >= 0; i--) {
+      var dx = C.x[i] - C.x[i + 1], dy = C.y[i] - C.y[i + 1];
+      var d = Math.sqrt(dx * dx + dy * dy) || 1e-6;
+      var nx = C.x[i + 1] + dx / d * seg, ny = C.y[i + 1] + dy / d * seg;
+      if (nx < 0.5) nx = 0.5; else if (nx > W - 0.5) nx = W - 0.5;
+      if (ny < 0.5) ny = 0.5; else if (ny > H - 0.5) ny = H - 0.5;
+      C.x[i] = nx; C.y[i] = ny;
+    }
+    var ch = a.ibChain; ch.length = (N + 1) * 2;
+    for (i = 0; i <= N; i++) { ch[i * 2] = C.x[i]; ch[i * 2 + 1] = C.y[i]; }
+  }
+
+  // ⚫ the heavy shove: a low, damped push velocity in its own channel (moveBody
+  // / clonesStep integrate it and ZERO it at a wall — no hammer-style launch,
+  // no rebound). A basic blow pushes a few units, the thrown ball ≈21 u.
+  function ironballPush(ent, vx, vy, decay) {
+    ent.ibPvx = (ent.ibPvx || 0) + vx; ent.ibPvy = (ent.ibPvy || 0) + vy;
+    ent.ibPvK = decay;
+  }
+
+  // one sweep sample of the turning ball at (bx, by): bites hostile bodies and
+  // hostile clone cells, at most once per `cd` per victim
+  function ironballSwingHit(st, a, o, ib, bx, by, ang, stage) {
+    var i, br = ib.ballR, si = Math.min(4, stage);
+    var tx = -Math.sin(ang), ty = Math.cos(ang);     // the way the ball is travelling
+    if (o && o.hp > 0 && o.team !== a.team && !ghosted(o)) {
+      var dx = o.x - bx, dy = o.y - by, rsum = br + o.r;
+      if (dx * dx + dy * dy <= rsum * rsum && st.t - (o.ibHitAt === undefined ? -9 : o.ibHitAt) >= ib.cd) {
+        hurt(st, a, o, ib.dmg[si], bx, by, 'ibhit', false);
+        growHit(a);
+        if (!knockImmune(o)) ironballPush(o, tx * ib.knock[si], ty * ib.knock[si], ib.knockDecay);
+        o.ibHitAt = st.t;
+      }
+    }
+    for (i = 0; i < st.clones.length; i++) {
+      var cl = st.clones[i];
+      if (cl.team === a.team || cl.dead || cl.hp <= 0) continue;
+      var cdx = cl.x - bx, cdy = cl.y - by, cr = br + cl.r;
+      if (cdx * cdx + cdy * cdy <= cr * cr && st.t - (cl.ibHitAt === undefined ? -9 : cl.ibHitAt) >= ib.cd) {
+        var cdm = ib.dmg[si] * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw) * dmgScale(st);
+        hurtCell(st, cl, cdm, bx, by, a.side, 'ibhit', 'ironball');
+        if (!knockImmune(cl)) ironballPush(cl, tx * ib.knock[si] * 0.85, ty * ib.knock[si] * 0.85, ib.knockDecay);
+        cl.ibHitAt = st.t;
+      }
+    }
+  }
+
+  // v2 — the flying ball meets a hostile body / cell: it does NOT stop. The
+  // victim takes ONE heavy blow per throw (a.ibHitSet, no double billing), is
+  // stunned (ROOK 1.0 s stunT) and is then CARRIED along the ball's own heading
+  // (dir = normalize(ball.vx, ball.vy)) at the ball's speed — a low bulldozer
+  // push that runs all the way to the wall. The ONE exception is a RAID boss
+  // (o.boss): the ball stops dead in front of it and never passes behind.
+  // Returns 1 only when the ball is stopped (boss).
+  function ironballProbeHit(st, a, o, ib, ux, uy, sp) {
+    var br = ib.ballR, i;
+    var bx = a.ibBallX, by = a.ibBallY;
+    if (o && o.hp > 0 && o.team !== a.team && !ghosted(o)) {
+      var dx = o.x - bx, dy = o.y - by, rsum = br + o.r;
+      if (dx * dx + dy * dy <= rsum * rsum) {
+        if (o.boss) {
+          if (a.ibHitSet.indexOf(o) < 0) {
+            a.ibHitSet.push(o);
+            hurt(st, a, o, ib.ultDmg, bx, by, 'ult', false);
+            growHit(a);
+            if (o.hp > 0 && !superArmor(o)) o.stunT = Math.max(o.stunT || 0, ib.ultStun);
+          }
+          return 1;                          // 보스 몸체 앞에서 그대로 정지 (v1 규칙 유지)
+        }
+        if (a.ibHitSet.indexOf(o) < 0) {
+          a.ibHitSet.push(o);
+          hurt(st, a, o, ib.ultDmg, bx, by, 'ult', false);
+          growHit(a);
+          // v2: 관통(계속 비행) + 불도저 캐리 시작 — 방향은 오직 철구 진행 방향
+          if (!knockImmune(o)) {
+            ironballPush(o, ux * sp * ib.carryMul, uy * sp * ib.carryMul, 0);
+            if (o.hp > 0) a.ibCarry.push(o);
+          }
+          // 묵직한 경직: ROOK CROSS SLAM 과 같은 1.0 s stunT (superArmor 대상은 타격만)
+          if (o.hp > 0 && !superArmor(o)) o.stunT = Math.max(o.stunT || 0, ib.ultStun);
+        }
+      }
+    }
+    for (i = 0; i < st.clones.length; i++) {
+      var cl = st.clones[i];
+      if (cl.team === a.team || cl.dead || cl.hp <= 0) continue;
+      var cdx = cl.x - bx, cdy = cl.y - by, cr = br + cl.r;
+      if (cdx * cdx + cdy * cdy <= cr * cr) {
+        if (a.ibHitSet.indexOf(cl) < 0) {
+          a.ibHitSet.push(cl);
+          var cdm = ib.ultDmg * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw) * dmgScale(st);
+          hurtCell(st, cl, cdm, bx, by, a.side, 'ult', 'ironball', true);
+          // 클론 세포도 같은 속도로 불도저 캐리 — 둘러싸여도 진행 방향으로 길이 뚫린다
+          if (!knockImmune(cl)) {
+            ironballPush(cl, ux * sp * ib.carryMul, uy * sp * ib.carryMul, 0);
+            if (cl.hp > 0) a.ibCarry.push(cl);
+          }
+          if (cl.hp > 0 && !superArmor(cl)) cl.stunT = Math.max(cl.stunT || 0, ib.ultStun);
+        }
+      }
+    }
+    return 0;
+  }
+
+  // v2 — the bulldozer: every victim the flying ball has hit rides ahead of it
+  // at the ball's own speed along (ux, uy). Reaching the wall plants them
+  // there — the push channel is zeroed (no rebound) and an `ibcwall` event
+  // throws dust at their own feet. A dead / knock-immune victim is dropped.
+  function ironballCarryTick(st, a, ib, ux, uy, sp) {
+    var list = a.ibCarry;
+    if (!list || !list.length) return;
+    var spd = sp * ib.carryMul;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var v = list[i];
+      if (!(v.hp > 0) || knockImmune(v)) {
+        v.ibPvx = 0; v.ibPvy = 0; v.ibPvK = 0;
+        list.splice(i, 1);
+        continue;
+      }
+      var atWall = (ux < -1e-6 && v.x <= v.r + 0.02) || (ux > 1e-6 && v.x >= W - v.r - 0.02) ||
+                   (uy < -1e-6 && v.y <= v.r + 0.02) || (uy > 1e-6 && v.y >= H - v.r - 0.02);
+      if (atWall) {
+        v.ibPvx = 0; v.ibPvy = 0; v.ibPvK = 0;
+        list.splice(i, 1);
+        pushEv(st, { k: 'ibcwall', x: v.x, y: v.y, s: a.side, a: Math.atan2(uy, ux), d: 0 });
+        continue;
+      }
+      v.ibPvx = ux * spd; v.ibPvy = uy * spd; v.ibPvK = 0;    // 0 = 캐리 중 감쇠 없음 (매 프레임 철구 속도로 재설정)
+      if (!superArmor(v)) v.stunT = Math.max(v.stunT || 0, ib.carryStun);
+    }
+  }
+
+  // v2 — release angle: the ball leaves along the TANGENT of the turn it is
+  // already spinning in (no snap toward the opponent). `ang` is the ball's
+  // angle around the CoM (always increasing), so the tangent (direction of
+  // travel) is (-sin ang, cos ang). Returns the signed angle from that tangent
+  // to the target (`err`, rad; 0 = dead on) or null when there is no target.
+  function ironballAlign(a, st, ib, ang, bx, by) {
+    var F = st.fighters && st.fighters.length ? st.fighters : st.b;
+    var best = null, bd = 1e9, i;
+    for (i = 0; i < F.length; i++) {
+      var f = F[i];
+      if (!f || f === a || f.team === a.team || !(f.hp > 0) || ghosted(f)) continue;
+      var tx = f.x + (f.vx || 0) * ib.throwLead - bx, ty = f.y + (f.vy || 0) * ib.throwLead - by;
+      var d2 = tx * tx + ty * ty;
+      if (d2 < bd) { bd = d2; best = f; }
+    }
+    if (!best) return null;
+    var dx = best.x + (best.vx || 0) * ib.throwLead - bx, dy = best.y + (best.vy || 0) * ib.throwLead - by;
+    var dd = Math.sqrt(dx * dx + dy * dy);
+    if (dd < 1e-6) return null;
+    var tX = -Math.sin(ang), tY = Math.cos(ang);
+    var toX = dx / dd, toY = dy / dd;
+    var cross = tX * toY - tY * toX, dot = tX * toX + tY * toY;
+    return Math.atan2(cross, dot);
+  }
+
+  // the release: the ball leaves along the tangent it is already turning in
+  // (`dir` = tangent angle). `errDeg` is how far that tangent was from the
+  // target at release (the alignment proof), `extra` the turns past the 5th.
+  function ironballThrow(st, a, o, ib, dir, errDeg, extra) {
+    var bx = a.ibBallX, by = a.ibBallY;
+    var wt = a.ibReadyT || 0;                    // 100 % 도달 뒤 정렬을 기다린 시간 (s)
+    a.ibState = 'fly'; a.ibFlyT = 0;
+    a.ibBvx = Math.cos(dir) * ib.throwSpd; a.ibBvy = Math.sin(dir) * ib.throwSpd;
+    a.ibStage = 0; a.ibRot = 0; a.ult = 0;
+    a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null; a.ibExtra = 0;
+    a.ibHitSet = []; a.ibCarry = [];
+    a.ibThrows++;
+    a.ibHist.length = 0;
+    // the chain is released from the hand: its Verlet nodes start from the
+    // held pose and the last node is pinned to the ball from now on
+    pushEv(st, { k: 'ult', x: bx, y: by, s: a.side, c: 'ironball', d: 0, cast: 1 });
+    pushEv(st, { k: 'ibthrow', x: bx, y: by, s: a.side, a: dir, d: 0,
+                 err: errDeg, extra: extra || 0, wait: Math.round(wt * 1000) / 1000 });
+    st.shake = Math.min(1.2, st.shake + 0.30);
+  }
+
+  function ironballTick(st, a, o, dt) {
+    var ch = a.ch;
+    if (ch.id !== 'ironball') return;
+    if (!(a.hp > 0)) return;
+    var ib = ch.ib;
+    if (!a.ibInit) ironballInit(a, ib);
+    var L = ib.len, rc = L * ib.comK, br = ib.ballR, TAU2 = Math.PI * 2;
+
+    if (a.ibState === 'held') {
+      // ① the turn: angle, speed curve, gauge
+      var si = Math.min(4, a.ibStage);
+      var w = ib.spinBase * ib.curve[si];
+      var dA = w * dt;
+      a.ibPrev = a.ibAng;
+      a.ibAng += dA;
+      a.ibW = w;
+      a.ibRot += dA;
+      a.ibHist.push(a.ibPrev);
+      while (a.ibHist.length > 40) a.ibHist.shift();
+      // v3 — no CoM wall margin any more: a.x/a.y is the drawn body, so the
+      // ordinary moveBody wall clamp (b.x at r .. W - r) bounces it on the
+      // exact frame the body's rim reaches the wall. (v2 bounced the CoM at
+      // r + rc + 0.05, up to 3.3 u before the body touched anything.)
+      ironballGeom(a, ib);
+      // ② the swept arc: the ball bites whatever it touches (circle around the CoM)
+      var swCx = a.ibComX, swCy = a.ibComY;
+      var steps = Math.max(1, Math.ceil(dA / 0.05));
+      for (var s = 1; s <= steps; s++) {
+        var ang = a.ibPrev + dA * s / steps;
+        var bx = swCx + Math.cos(ang) * (L - rc), by = swCy + Math.sin(ang) * (L - rc);
+        if (bx < br) bx = br; else if (bx > W - br) bx = W - br;
+        if (by < br) by = br; else if (by > H - br) by = H - br;
+        ironballSwingHit(st, a, o, ib, bx, by, ang, si);
+        if (st.over) break;
+      }
+      if (!st.over) {
+        a.ult = Math.min(1, a.ibStage / 5);
+        if (a.ibRot >= TAU2) {
+          a.ibRot -= TAU2;
+          a.ibTurns++;
+          if (a.ibStage >= 5) a.ibExtra++;
+          if (a.ibStage < 5) {
+            a.ibStage++;
+            a.ult = a.ibStage / 5;
+            pushEv(st, { k: 'ibrot', x: a.x, y: a.y, s: a.side, n: a.ibStage, d: 0 });
+            if (a.ibStage >= 5) {
+              // v2: 100 % — 더 이상 순간 방향전환(스냅)하지 않는다. 1.88× 최고 속도
+              // 그대로 계속 돌며 접선이 목표와 정렬되는 순간을 기다린다(readyToRelease).
+              a.ibReady = true; a.ibReadyT = 0; a.ibPrevErr = null; a.ult = 1;
+              pushEv(st, { k: 'ibready', x: a.ibBallX, y: a.ibBallY, s: a.side, d: 0 });
+            }
+          }
+        }
+        if (a.ibState === 'held' && a.ibReady) {
+          // v2: 접선 릴리스 — 철구의 실제 회전 접선(-sin, cos)과 목표 방향의 각도
+          // 오차가 임계각(alignTol 12°) 안에 들거나 직전→현재 프레임에 부호가
+          // 교차하면, 그 접선(회전 관성) 방향 그대로 릴리스한다.
+          a.ibReadyT += dt;
+          var rbx = a.ibBallX, rby = a.ibBallY;
+          var err = ironballAlign(a, st, ib, a.ibAng, rbx, rby);
+          var tol = ib.alignTol, timeUp = a.ibReadyT >= ib.alignTimeout;
+          var doRel = false, relAng = a.ibAng, relErrDeg = 0;
+          if (err !== null && a.ibPrevErr !== null && (err < 0) !== (a.ibPrevErr < 0) &&
+              Math.abs(err) < 0.70 && Math.abs(a.ibPrevErr) < 0.70) {
+            // 직전→현재 프레임에 오차 부호가 교차(±180° 가지가 아니라 진짜 0 교차):
+            // 두 표본을 선형 보간해 접선이 목표를 정확히 스치는 교차 각도를 잡는다.
+            var cf = a.ibPrevErr / (a.ibPrevErr - err);
+            if (cf < 0) cf = 0; else if (cf > 1) cf = 1;
+            relAng = a.ibAng - dA * (1 - cf);
+            // 그 교차 순간의 철구 위치에서 실제 정렬 오차를 잰다 (검증용 기록)
+            var orbC = L - rc;
+            var bxC = swCx + Math.cos(relAng) * orbC, byC = swCy + Math.sin(relAng) * orbC;
+            if (bxC < br) bxC = br; else if (bxC > W - br) bxC = W - br;
+            if (byC < br) byC = br; else if (byC > H - br) byC = H - br;
+            var ec = ironballAlign(a, st, ib, relAng, bxC, byC);
+            relErrDeg = ec === null ? 0 : ec * 180 / Math.PI;
+            doRel = true;
+          } else if (err !== null && Math.abs(err) <= tol) {
+            relErrDeg = err * 180 / Math.PI;
+            doRel = true;
+          } else if (timeUp) {
+            relErrDeg = err === null ? 999 : err * 180 / Math.PI;   // 안전 타임아웃: 그래도 접선 방향 그대로
+            doRel = true;
+          }
+          if (doRel) {
+            var tdir = relAng + Math.PI / 2;           // 접선(회전 관성) 방향 그대로
+            ironballThrow(st, a, o, ib, tdir, Math.round(relErrDeg * 100) / 100, a.ibExtra);
+          } else {
+            a.ibPrevErr = err;
+          }
+        }
+      }
+      if (a.ibState === 'held') {
+        ironballGeom(a, ib);
+        ironballChainHeld(a, ib);
+        return;
+      }
+    }
+
+    if (a.ibState === 'fly') {
+      a.ibFlyT += dt;
+      var dr = Math.max(0, 1 - ib.throwDrag * dt);
+      a.ibBvx *= dr; a.ibBvy *= dr;
+      var sp = len2(a.ibBvx, a.ibBvy) || 1;
+      var ux = a.ibBvx / sp, uy = a.ibBvy / sp;
+      var sub = 3, landed = 0;
+      for (var q = 0; q < sub && !landed; q++) {
+        a.ibBallX += a.ibBvx * dt / sub; a.ibBallY += a.ibBvy * dt / sub;
+        // a wall stops the ball dead — no bounce
+        if (a.ibBallX <= br) { a.ibBallX = br; landed = 2; }
+        else if (a.ibBallX >= W - br) { a.ibBallX = W - br; landed = 2; }
+        if (!landed) {
+          if (a.ibBallY <= br) { a.ibBallY = br; landed = 2; }
+          else if (a.ibBallY >= H - br) { a.ibBallY = H - br; landed = 2; }
+        }
+        // v2: 일반 적·클론 세포를 만나도 멈추지 않는다 — 보스(o.boss)만 막는다 (landed = 1)
+        if (!landed) landed = ironballProbeHit(st, a, o, ib, ux, uy, sp);
+      }
+      // v2: 불도저 캐리 — 맞은 적은 철구 진행 방향 그대로 벽까지 함께 밀려난다
+      if (!landed) ironballCarryTick(st, a, ib, ux, uy, sp);
+      if (!landed && a.ibFlyT >= ib.throwMax) landed = 3;
+      if (landed) {
+        a.ibState = 'rest';
+        a.ibBvx = 0; a.ibBvy = 0; a.ibWait = 0;
+        // v2: 철구가 멈추면 캐리 중인 적도 그 자리에서 멈춘다 (벽 반동 없음)
+        for (var ci = 0; ci < a.ibCarry.length; ci++) {
+          var cv = a.ibCarry[ci];
+          cv.ibPvx = 0; cv.ibPvy = 0; cv.ibPvK = 0;
+        }
+        a.ibCarry.length = 0;
+        pushEv(st, { k: 'ibland', x: a.ibBallX, y: a.ibBallY, s: a.side, hit: landed,
+                     a: Math.atan2(uy, ux), n: a.ibHitSet.length, d: 0 });
+      }
+      a.ibPx = a.x; a.ibPy = a.y;
+      ironballChainFollow(a, ib);
+      return;
+    }
+
+    // 'rest' — disarmed (WEAPON OUT): gauge locked at 0 %, no basic blow, and
+    // v3: NO chase. No steering toward the ball, no homing — but the WEAPON OUT
+    // speed buff stays: the body keeps its OWN heading and travels at
+    // base x chaseBoost (x1.20, 54 → 64.8 u/s) while disarmed (stunned frames
+    // keep the stun's own damping). It only gets the ball back by luck: the
+    // moment its body touches the resting ball (contact radius d ≤ body r +
+    // ball r + pickupPad) it picks it up → turn 1 (0 %) again. If nobody ever
+    // touches it, it stays disarmed.
+    a.ult = 0;
+    a.ibWait += dt;
+    var dx = a.ibBallX - a.x, dy = a.ibBallY - a.y;
+    var d = Math.sqrt(dx * dx + dy * dy) || 1e-6;
+    if (!(a.stunT > 0)) {
+      var vs = len2(a.vx, a.vy);
+      if (vs > 0.5) {
+        var want = a.base * ib.chaseBoost * (a.spdJit || 1);
+        var bf = want / vs;
+        a.vx *= bf; a.vy *= bf;            // direction = its own travel, magnitude = x1.20
+      }
+    }
+    if (d <= a.r + br + ib.pickupPad) {
+      a.ibState = 'held'; a.ibStage = 0; a.ibRot = 0; a.ult = 0;
+      a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null; a.ibExtra = 0; a.ibHitSet = []; a.ibCarry = [];
+      a.ibAng = Math.atan2(dy, dx); a.ibPrev = a.ibAng;
+      a.ibPicks++;
+      a.ibHist.length = 0;
+      pushEv(st, { k: 'ibpick', x: a.ibBallX, y: a.ibBallY, s: a.side, d: 0 });
+      ironballGeom(a, ib);
+      ironballChainHeld(a, ib);
+      return;
+    }
+    a.ibPx = a.x; a.ibPy = a.y;
+    ironballChainFollow(a, ib);
+  }
+
   function fireTick(st, a, o, dt) {
     var ch = a.ch;
     // 🧹 v17 — 2v2: a downed shooter fires nothing
@@ -7883,6 +8420,9 @@
     // 🎲 GAMBLER — a pure betting gauge: chip throws are the ONLY source, so
     // damage dealt / taken (and every other caller) never charges it
     if (b.ch && b.ch.ultKind === 'dice') return;
+    // ⚫ IRONBALL — the gauge IS its rotation counter (20 % a turn): the damage
+    // channels never feed it, so every other caller is refused here
+    if (b.ch && b.ch.ultKind === 'ironball') return;
     if (b.ultAct > 0) return;               // nothing banks during a cast
     if (b.ult >= 1) return;
     // 🪐 SATURN v14 — the ULT SPD multiplier is gone: every fighter, SATURN
@@ -8582,6 +9122,11 @@
     a.satPull = 0; a.satBurst = 0;
     a.surge = false; a.awake = false; a.diceOn = false;
     a.wvMode = 0;
+    // ⚫ IRONBALL — a downed fighter's ball stops where it is (no more blows)
+    if (a.id === 'ironball') { a.ibState = 'rest'; a.ibBvx = 0; a.ibBvy = 0; a.ibStage = 0; a.ult = 0;
+      a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null;
+      if (a.ibCarry) { for (var kc = 0; kc < a.ibCarry.length; kc++) { a.ibCarry[kc].ibPvx = 0; a.ibCarry[kc].ibPvy = 0; } a.ibCarry.length = 0; }
+      a.ibHitSet = []; a.ibCarry = []; }
     a.pin = false; a.pinBy = -1;
     a.stunT = 0;
     a.vx = 0; a.vy = 0; a.kvx = 0; a.kvy = 0; a.kHold = 0;
@@ -8637,6 +9182,7 @@
     for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) satTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
     for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) chronosTick(st, a, o, dt * (a.ts || 1)); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) ironballTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
     for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) bombTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
@@ -8801,6 +9347,10 @@
     // ⏳ the chronos's two clock hands (a no-op for every other fighter)
     chronosTick(st, first, second, dt * (first.ts || 1));
     chronosTick(st, second, first, dt * (second.ts || 1));
+
+    // ⚫ the ironball's hammer throw (a no-op for every other fighter)
+    ironballTick(st, first, second, dt * (first.ts || 1));
+    ironballTick(st, second, first, dt * (second.ts || 1));
 
     // 💣 the bomber's throw clock: one C4 pack a `bombCd` (the blaster's
     // fireTick in a heavier hand, on the same alternating order)
