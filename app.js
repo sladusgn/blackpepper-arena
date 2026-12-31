@@ -17180,9 +17180,10 @@
   function drawIronballUnder() {
     if (!S.st) return;
     ctx.save();
-    // ⚫ v23.5.2: NO arena-rect clip — while HELD the ball (and its orbit guide /
-    // sweep trail) swings the full chain length past the wall line, so cutting
-    // at the mat would make it vanish mid-arc. The canvas edge is the only bound.
+    // ⚫ v23.5.3: restore the arena-rect clip — the ball still spins past the
+    // wall in physics, but its orbit guide / trail must not bleed over the HUD
+    // and bottom cards.
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
       if (!b || !b.ch || b.ch.id !== 'ironball' || !(b.hp > 0)) continue;
@@ -17214,9 +17215,9 @@
   function drawIronballFront() {
     if (!S.st) return;
     ctx.save();
-    // ⚫ v23.5.2: NO arena-rect clip — a freely spinning / just-released ball
-    // outside the mat (and the chain that drags in from outside) must render
-    // whole; the HUD and cards are painted after this, so they still sit on top.
+    // ⚫ v23.5.3: restore the arena-rect clip so the iron ball, chain and sweep
+    // trail are cut cleanly at the arena border (HUD / bottom cards stay clean).
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
     var u = unitPx;
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
