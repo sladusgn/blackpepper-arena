@@ -165,15 +165,30 @@
     hollowmoon:{ a:'#A5F3FC', b:'#22D3EE', c:'#164E63', hot:'#ECFEFF', rgb:'165,243,252' }
   };
   var P = [PAL.sword, PAL.speedy, PAL.sword, PAL.speedy];  // palettes of the current match (2v2: [0..3] = team palettes)
-  // Phase 1 — 2v2 TEAM palette: BLACK (idx 0,1) and SILVER (idx 2,3). BLACK's
-  // ball wears the SAME black pen outline (blackRim) and black face ink as every
-  // other fighter; its body is a lifted charcoal grey (#414858 — the hit-lit
-  // SWORD tone) so the matte gradient separates from the #111827 floor while
-  // staying far from SILVER #D7DEEB; #C9D3E6 lives in the top light and HUD.
-  var TEAM_BLACK = { main:'#414858', bright:'#C9D3E6', dark:'#07090E', rgb:'65,72,88' };
-  var TEAM_SILVER = { main:'#D7DEEB', bright:'#F7FAFF', dark:'#8A97B3', rgb:'215,222,235' };
-  var TEAM_BLACK_UI = { main:'#C9D3E6', bright:'#F7FAFF', dark:'#3A4152', rgb:'201,211,230' };
-  var TEAM_SILVER_UI = { main:'#D7DEEB', bright:'#F7FAFF', dark:'#8A97B3', rgb:'215,222,235' };
+  // Phase 1 — 2v2 TEAM palette: BLACK (idx 0,1) and SILVER (idx 2,3).
+  // v23.1.0 — BLACK / SILVER unify. BLACK's BODY stays the v23.0.1 charcoal
+  // grey (#414858, bright #C9D3E6 top light, dark #07090E bottom shade) so the
+  // black-ink brows and mouth stay crisp on it — rolled back unchanged from
+  // v23.0.1 (no bodyHi/bodyLo override: matteBody falls through to bright/dark
+  // and the 2v2 BLACK ball gradient is byte-identical to v23.0.1). Only the
+  // extra v23.1.0 fields are added: `rim` (teamRim gunmetal band), `rimHi`,
+  // `accent` (HUD point grey #9CA3AF). SILVER wears the bright cold metallic
+  // silver: #E2E8F0 body / #F8FAFC glow / #94A3B8 slate; its bodyHi/bodyLo
+  // drive the matte body.
+  var TEAM_BLACK = { main:'#414858', bright:'#C9D3E6', dark:'#07090E', rgb:'65,72,88',
+                     rim:'#4B5563', rimHi:'#C9D3E6', accent:'#9CA3AF' };
+  var TEAM_SILVER = { main:'#E2E8F0', bright:'#F8FAFC', dark:'#94A3B8', rgb:'226,232,240',
+                      bodyHi:'#F8FAFC', bodyLo:'#94A3B8', rim:'#94A3B8', rimHi:'#F8FAFC', accent:'#F8FAFC' };
+  var TEAM_BLACK_UI = { main:'#CBD5E1', bright:'#F1F5F9', dark:'#4B5563', rgb:'203,213,225' };
+  var TEAM_SILVER_UI = { main:'#E2E8F0', bright:'#F8FAFC', dark:'#94A3B8', rgb:'226,232,240' };
+  // v23.1.0 — the 2v2 EFFECT palette (rings / sparks / trails / paint / ult
+  // light). Same field names as ULT_COL (a / b / c / hot / rgb): BLACK's light
+  // is the point grey #9CA3AF · gunmetal #4B5563 · white-hot #F1F5F9; SILVER's
+  // is #E2E8F0 · #94A3B8 · white-hot #F8FAFC.
+  var TEAM_BLACK_FX = { main:'#9CA3AF', bright:'#CBD5E1', dark:'#4B5563', rgb:'156,163,175',
+                        a:'#9CA3AF', b:'#4B5563', c:'#1F2430', hot:'#F1F5F9' };
+  var TEAM_SILVER_FX = { main:'#E2E8F0', bright:'#F8FAFC', dark:'#94A3B8', rgb:'226,232,240',
+                         a:'#E2E8F0', b:'#94A3B8', c:'#475569', hot:'#F8FAFC' };
   // HUD accents — the same palette for every fighter except MATADOR: its ball
   // stays charcoal (P), while its name, HP bar, cards, corner brackets and
   // picker chips wear a bright silver so the HUD reads on the dark floor
@@ -262,17 +277,97 @@
     return S.st.b[foeIdx(i)] || null;
   }
   function foePal(i) { return P[foeIdx(i)]; }
-  // 2v2 team rim: BLACK wears NO extra ring at all — blackRim already draws the
-  // full black pen outline, and the old white glint arc (r - 4.0) sat ON that
-  // outline and broke the BLACK border (v17 2026-12-26: the black border must
-  // run unbroken all the way round, so the arc is gone). SILVER keeps its cool
-  // steel inner line. Nothing is drawn in 1v1.
+
+  // ---- v23.1.0 · 2v2 TEAM palette helpers (no-ops outside 2v2) -----------
+  function team2v2() { return !!(S.st && S.st.mode === '2v2'); }
+  function teamFxPal(side) { return side >= 2 ? TEAM_SILVER_FX : TEAM_BLACK_FX; }
+  // the effect palette of a side: 2v2 → the team's FX palette, else P[side]
+  function fxPal(side) { return team2v2() ? teamFxPal(side) : (P[side] || P[0]); }
+  // the ultimate's light (was ULT_COL[id]): 2v2 → the caster's team palette
+  function ultCol(id, side) {
+    if (team2v2()) return teamFxPal(side | 0);
+    return ULT_COL[id];
+  }
+
+  // ---- v23.1.0 · 2v2 TEAM FX TINT SCOPE ------------------------------------
+  // One colour source for every EFFECT a fighter throws: in 2v2 it is the
+  // team's FX light (BLACK point grey / gunmetal / white-hot · SILVER silver /
+  // slate / white-hot), in 1v1 / FFA / RAID the character's own hue. A scope
+  // (tfxOn(side) … tfxOff()) marks the casting side; while it is on, tfxCol()
+  // maps every CHROMATIC literal handed to the canvas by luminance onto the
+  // team ramp. Neutrals (white-hot cores, steel, ink) pass through, and the
+  // weapon art / faces / status marks are drawn outside any scope.
+  var TFX = -1, TFXF = 0;
+  function tfxOn(side, force) {
+    TFX = (team2v2() && side !== undefined && side !== null) ? (side | 0) : -1;
+    TFXF = force ? 1 : 0;
+  }
+  function tfxOff() { TFX = -1; TFXF = 0; }
+  function tfxRgb(h) { var n = parseInt(h.slice(1), 16); return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255); }
+  var TFX_RE = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.eE+-]+)\s*)?\)$/;
+  function tfxCol(c) {
+    if (TFX < 0 || !team2v2() || typeof c !== 'string') return c;
+    var r, g, b, a = '1', m;
+    if (c.charCodeAt(0) === 35) {                       // '#rrggbb' / '#rgb'
+      if (c.length === 7) { r = parseInt(c.slice(1, 3), 16); g = parseInt(c.slice(3, 5), 16); b = parseInt(c.slice(5, 7), 16); }
+      else if (c.length === 4) { r = parseInt(c.charAt(1) + c.charAt(1), 16); g = parseInt(c.charAt(2) + c.charAt(2), 16); b = parseInt(c.charAt(3) + c.charAt(3), 16); }
+      else return c;
+    } else if (c.charCodeAt(0) === 114) {               // 'rgb(…)' / 'rgba(…)'
+      m = TFX_RE.exec(c);
+      if (!m) return c;
+      r = +m[1]; g = +m[2]; b = +m[3];
+      if (m[4] !== undefined) a = m[4];
+    } else return c;
+    if (isNaN(r) || isNaN(g) || isNaN(b)) return c;
+    var mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    var mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    var L = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    if (!TFXF) { if (mx - mn < 40) return c; }          // neutral steel / white / ink stays
+    else if (mx - mn < 12 && L > 0.92) return c;         // forced scope (ice-silver): pure white stays
+    var t = teamFxPal(TFX);
+    var key = L >= 0.80 ? 'hot' : (L >= 0.50 ? 'a' : (L >= 0.26 ? 'b' : 'c'));
+    return 'rgba(' + tfxRgb(t[key]) + ',' + a + ')';
+  }
+  (function installTeamTintHooks() {
+    if (typeof CanvasRenderingContext2D === 'undefined') return;
+    var P2 = CanvasRenderingContext2D.prototype;
+    ['fillStyle', 'strokeStyle', 'shadowColor'].forEach(function (prop) {
+      var d = Object.getOwnPropertyDescriptor(P2, prop);
+      if (!d || !d.set || !d.get) return;
+      Object.defineProperty(P2, prop, {
+        configurable: true,
+        get: function () { return d.get.call(this); },
+        set: function (v) { d.set.call(this, typeof v === 'string' ? tfxCol(v) : v); }
+      });
+    });
+    if (typeof CanvasGradient !== 'undefined' && CanvasGradient.prototype.addColorStop) {
+      var acs = CanvasGradient.prototype.addColorStop;
+      CanvasGradient.prototype.addColorStop = function (o, c) { return acs.call(this, o, typeof c === 'string' ? tfxCol(c) : c); };
+    }
+  })();
+  // v23.1.0 — 2v2 team rim: BLACK wears a gunmetal rim band ON the black pen
+  // edge (black hairline inside and out) plus a cool-steel keyline outside so the
+  // charcoal body never sinks into the dark slate mat; SILVER keeps its cool
+  // steel inner line and adds a bright silver glow keyline. Nothing in 1v1,
+  // and nothing at all is drawn in 1v1 / FFA / RAID.
   function teamRim(side, x, y, r) {
     if (!S.st || S.st.mode !== '2v2') return;
-    if (side < 2) return;                    // BLACK — no arc over the black rim
     ctx.save();
-    ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - 1.4), 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(138,151,179,.95)'; ctx.lineWidth = Math.max(1.8, r * 0.085); ctx.stroke();
+    if (side < 2) {
+      // v23.1.0 BLACK — charcoal body on the dark slate mat: a gunmetal
+      // rim band laid ON the black pen edge (black hairline inside and out) plus
+      // a crisp cool-steel keyline just outside, so BLACK never sinks in.
+      ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - EDGE * 0.5), 0, Math.PI * 2);
+      ctx.strokeStyle = TEAM_BLACK.rim; ctx.lineWidth = Math.max(1.8, r * 0.085); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, r + 0.9, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(203,213,225,.90)'; ctx.lineWidth = 1.7; ctx.stroke();
+    } else {
+      // SILVER — the cool steel inner line + a bright silver glow keyline
+      ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - 1.4), 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(148,163,184,.95)'; ctx.lineWidth = Math.max(1.8, r * 0.085); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, r + 0.9, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(248,250,252,.92)'; ctx.lineWidth = 1.8; ctx.stroke();
+    }
     ctx.restore();
   }
   // pad the per-side page arrays to n fighters (2 in 1v1 — a no-op)
@@ -2211,7 +2306,7 @@
       var a = Math.random() * Math.PI * 2;
       var v = (spd || 60) * (0.35 + Math.random() * 0.9);
       S.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-                     life: 0.22 + Math.random() * 0.30, max: 0.5, col: col, r: 1.2 + Math.random() * 1.7 });
+                     life: 0.22 + Math.random() * 0.30, max: 0.5, col: tfxCol(col), r: 1.2 + Math.random() * 1.7 });
     }
     if (S.parts.length > 210) S.parts.splice(0, S.parts.length - 210);
   }
@@ -2227,13 +2322,13 @@
       var v = spd * (0.45 + Math.random() * 0.85);
       S.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
                      life: 0.11 + Math.random() * 0.19, max: 0.30,
-                     col: col, r: 1.5 + Math.random() * 1.6, st: 1 });
+                     col: tfxCol(col), r: 1.5 + Math.random() * 1.6, st: 1 });
     }
     if (S.parts.length > 210) S.parts.splice(0, S.parts.length - 210);
   }
 
   function ring(x, y, col, r0) {
-    S.rings.push({ x: x, y: y, r: r0 || 3, life: 0.34, max: 0.34, col: col });
+    S.rings.push({ x: x, y: y, r: r0 || 3, life: 0.34, max: 0.34, col: tfxCol(col) });
     if (S.rings.length > 24) S.rings.shift();
   }
 
@@ -2300,7 +2395,7 @@
   // twin, so a white splash always means the white body).
   function paintSplat(e, heavy) {
     if (!(e.d > 0)) return;
-    var pal = P[e.v];
+    var pal = fxPal(e.v);   // v23.1.0 — 2v2: the victim's TEAM paint palette
     if (!pal) return;
     var body = (e.k === 'chip' || e.k === 'clone' || (e.k === 'ult' && !e.cast))
              ? (struckCell(e) || S.st.b[e.v]) : S.st.b[e.v];
@@ -2317,7 +2412,7 @@
   // blow now answers with its paint spray, its sparks and a small coloured
   // wave that never grows into a white circle around the mat.
   function impactRing(x, y, nx, ny, col, big) {
-    S.impacts.push({ x: x, y: y, nx: nx, ny: ny, col: col, big: big ? 1 : 0,
+    S.impacts.push({ x: x, y: y, nx: nx, ny: ny, col: tfxCol(col), big: big ? 1 : 0,
                      t: 0, life: big ? 0.30 : 0.21 });
     if (S.impacts.length > 10) S.impacts.shift();
   }
@@ -2525,7 +2620,7 @@
     var heavy = kind === 'hammer' || kind === 'boxerupper';
     var cell = struckCell(e);
     var n = hitNormal(e);
-    var pal = P[e.s] || P[0];
+    var pal = fxPal(e.s);   // v23.1.0 — 2v2 team sparks/ring
     var col = pal.main;
     var hx = wx(e.x), hy = wy(e.y);
     var d = e.d || 0;
@@ -2639,7 +2734,8 @@
   // sum: a hammer inside a dagger flurry still only stops the clock once.
   function hitFeel(e, big) {
     var n = hitNormal(e);
-    var col = e.s === 0 ? C.left : C.right;
+    var col = (S.st && S.st.mode === '2v2') ? (e.s >= 2 ? TEAM_SILVER.bright : TEAM_BLACK.bright)   // v23.1.0 — 2v2 team impact ring (side 1 used to fall through to C.right)
+            : (e.s === 0 ? C.left : C.right);
     var hx = wx(e.x), hy = wy(e.y);
     // 🥊 v3 — a HOOK scythe blow now lands with the heavy feel (the user:
     // 「360도 평타도 낫이 꽂힐 때 타격감이 살아있게」): the hammer's own hit-stop
@@ -2699,7 +2795,7 @@
   // the blow (toward whoever threw it), one hard kick and the barrier's own
   // voice. The ring itself never shouts — it just breathes while it stands.
   function barrierBreak(e) {
-    var pal = P[e.s] || P[0];
+    var pal = fxPal(e.s);
     var hot = '#ff4fd8';
     var hx = wx(e.x), hy = wy(e.y);
     var atk = S.st && S.st.b[e.v];
@@ -2754,7 +2850,7 @@
     // 🎨 the thorn's answer lands on the attacker: its own colour splashes off
     // the body the spikes came out of
     paintBurst(wx(tgt.x), wy(tgt.y), Math.max(8, (tgt.r || 4) * unitPx),
-               Math.atan2(tgt.y - src.y, tgt.x - src.x), P[e.v], bar);
+               Math.atan2(tgt.y - src.y, tgt.x - src.x), fxPal(e.v), bar);
 
     // the direction the blow came FROM — only the ordinary share's spark cone
     // still uses it (the fired-back beam is gone)
@@ -2996,6 +3092,7 @@
   }
 
   function clawSwipeFx(e) {
+    tfxOn(e.s);
     var b = S.st && S.st.b[e.s];
     var vic = S.st && foeBody(e.s);
     var aim = e.a === undefined || e.a === null ? 0 : e.a;
@@ -3022,6 +3119,7 @@
               mirFx ? CLAW_LIME_HOT : CLAW_VENOM_HOT, 165, 0.65);
     sparkCone(wx(cxp), wy(cyp), Math.cos(aim), Math.sin(aim), 3,
               mirFx ? CLAW_LIME : CLAW_VENOM, 75, 1.35);
+    tfxOff();
   }
 
   function venomFx(e) {
@@ -3053,6 +3151,7 @@
     var v = e.v === undefined ? foeIdx(e.s) : e.v;
     var b = S.st && S.st.b[v], me = S.st && S.st.b[e.s];
     if (!b) return;
+    tfxOn(e.s);
     var ang = me ? Math.atan2(b.y - me.y, b.x - me.x) : 0;
     var cx = wx(b.x), cy = wy(b.y);
     S.claws.push({ x: b.x, y: b.y, a: ang, t: 0, life: 0.46,
@@ -3060,15 +3159,16 @@
     if (S.claws.length > 10) S.claws.shift();
     S.venomPulse[v] = 1;
     S.venomTint = 0.22;
-    S.bursts.push({ x: b.x, y: b.y, t: 0, life: 0.55, r: b.r });
+    S.bursts.push({ x: b.x, y: b.y, t: 0, life: 0.55, r: b.r, s: e.s });
     if (S.bursts.length > 4) S.bursts.shift();
     var bMir = P[e.s] === MIRROR;
     spark(cx, cy, 22, bMir ? CLAW_LIME : CLAW_VENOM, 195);
     spark(cx, cy, 12, bMir ? CLAW_LIME_HOT : CLAW_VENOM_HOT, 150);
-    venomSmoke(b.x, b.y, b.r, bMir);   // 🐾 the purple cloud, big and slow
+    venomSmoke(b.x, b.y, b.r, bMir, e.s);   // 🐾 the purple cloud, big and slow
     punch(e.s === 0 ? 1 : -1, -0.25, 16);
     zoomPunch(cx, cy, ZP_ULT);
     if (S.freeze < 0.05) S.freeze = 0.05;
+    tfxOff();
   }
 
   /* 🐾 TOXIC BURST's VENOM SMOKE (2026-12-14 — the user's brief: "독 클로
@@ -3092,13 +3192,13 @@
      never `st.rng`, so no seed, no match clock and no damage number can move
      because of it. */
   var VS_MAIN = 0, VS_HOT = 1, VS_DEEP = 2, VS_LIME = 3;
-  function venomSmoke(bx, by, R, lime) {
+  function venomSmoke(bx, by, R, lime, side) {
     var rpx = Math.max(9, (R || 4.4) * unitPx);
     var R0 = R || 4.4;                                    // body radius, world units
     function puff(sx, sy, ex, ey, r0, r1, life, front, a0, tone) {
       S.venomSmoke.push({ sx: sx, sy: sy, ex: ex, ey: ey, r0: r0, r1: r1,
                           t: 0, life: life, tone: lime ? VS_LIME : tone,
-                          front: front, a0: a0, wob: Math.random() * 6.283 });
+                          front: front, a0: a0, wob: Math.random() * 6.283, s: side });
     }
     // 0 · the fat core: opens at the body's centre and swells past two bodies —
     // it is what makes the burst read as ONE "팡"
@@ -3206,6 +3306,7 @@
   // a few to each side), then fall, so a stream sweeping across the arena keeps
   // leaving fresh spatter wherever its end currently sits.
   function bloodWallSplat(e) {
+    tfxOn(e.s);
     var a = e.a === undefined ? 0 : e.a;
     var bx = -Math.cos(a), by = -Math.sin(a);      // straight back down the jet
     var sx = -by, sy = bx;                         // across it
@@ -3213,11 +3314,13 @@
     bloodSplat(e.x, e.y, sx, sy, 4, 175, 1.1);
     bloodSplat(e.x, e.y, -sx, -sy, 4, 175, 1.1);
     ring(e.x, e.y, BLOOD.wine, 2.0);
+    tfxOff();
   }
 
   // 🩸 one TICK of the jet on a body — light on purpose (ten land in a cast):
   // droplets thrown off the entry point along the flow, and a thin dark ring.
   function bloodHitFx(e) {
+    tfxOn(e.s);
     var n = hitNormal(e);
     var hx = wx(e.x), hy = wy(e.y);
     bloodSplat(e.x, e.y, -n.x, -n.y, 9, 250, 1.9);
@@ -3243,9 +3346,11 @@
     sparkCone(hx, hy, n.x, n.y, 5, '#fff1f3', 155, 0.75);
     sparkCone(hx, hy, -n.x, -n.y, 3, BLOOD.warm, 95, 1.4);
     ring(e.x, e.y, '#ffffff', 0.8);
+    tfxOff();
   }
   function drainFx(e) {
     if (!(e.d > 0)) return;
+    tfxOn(e.s);
     var big = e.d > 5.4 ? 1 : 0;
     var n = Math.max(6, Math.min(14, Math.round(4 + e.d * 1.7)));
     S.drains.push({ x0: e.x, y0: e.y, side: e.s, t: 0, n: n, d: e.d, big: big });
@@ -3255,6 +3360,7 @@
     ring(e.x, e.y, BLOOD.wine, 0.7 + Math.min(1.4, e.d * 0.12));
     var hb = S.st.b[e.s];
     if (hb) hb._drainGlow = 1;
+    tfxOff();
   }
 
   function drawDrainFx() {
@@ -3266,6 +3372,7 @@
     ctx.clip();
     for (i = 0; i < S.drains.length; i++) {
       d = S.drains[i];
+      tfxOn(d.side);
       hb = S.st.b[d.side];
       if (!hb) continue;
       tx = wx(hb.x); ty = wy(hb.y);
@@ -3369,6 +3476,7 @@
       }
     }
     ctx.restore();
+    tfxOff();
   }
 
   /* 🧛 THE SWING ARC — the scythe does not turn, so the edge that reads as an
@@ -3423,6 +3531,7 @@
     ctx.globalCompositeOperation = 'lighter';
     for (i = 0; i < S.vswings.length; i++) {
       var v = S.vswings[i];
+      tfxOn(v.s);
       // the arc is taken from the engine's own `arc` + `dir`, not re-derived by
       // wrapping the two end angles: a 3.80 rad sweep is wider than half a turn,
       // and wrapping it would fold it into a 2.48 rad arc pointing the other way
@@ -3544,6 +3653,7 @@
     }
     ctx.restore();
     ctx.restore();
+    tfxOff();
   }
 
   /* ⚔️ THE GREATSWORD'S SWING (2026-12-15) — the user's brief: "묵직한 호를
@@ -3565,6 +3675,7 @@
   var GS_HOT = '#FFD9A8', GS_STEEL = '#FFE9D2', GS_IRON = '#F04414';
 
   function gsSwingFx(e) {
+    tfxOn(e.s);
     var wnd = e.wind || 0.17, durr = e.dur || 0.26;
     S.bswings.push({ x: e.x, y: e.y, s: e.s, a0: e.a0, a1: e.a1, dir: e.dir || 1,
                      aim: e.a, r: e.r || (4.8 + 12.6), t: 0,
@@ -3583,6 +3694,7 @@
       spark(wx(e.x) + Math.cos(aa) * rr, wy(e.y) + Math.sin(aa) * rr,
             1, i % 2 ? GS_HOT : GS_IRON, 120);
     }
+    tfxOff();
   }
 
   function drawGSFx() {
@@ -3593,6 +3705,7 @@
     ctx.clip();
     for (var i = 0; i < S.bswings.length; i++) {
       var v = S.bswings[i];
+      tfxOn(v.s);
       var delta = (v.dir || 1) * (v.arc || 2.95);
       var dur = v.dur || 0.26, wnd = v.wind || 0;
       var fT = v.t - wnd;                          // the SWEEP's own clock
@@ -3671,6 +3784,7 @@
       ctx.restore();
     }
     ctx.restore();
+    tfxOff();
   }
 
   /* ⚔️ THE AWAKENED BODY (HP ≤ 20) — PASSIVE ②'s own picture, read straight off
@@ -3681,6 +3795,11 @@
   function drawBerserkAura(b, x, y, r) {
     if (!b || !b.ch || b.ch.id !== 'berserker' || !(b.hp > 0)) return;
     var t = S.now;
+    // v23.1.0 — 2v2: the aura wears the team's light (BLACK point grey / SILVER glow)
+    var baRgb = (S.st && S.st.mode === '2v2') ? fxPal(b.side).rgb : null;
+    var baLo = baRgb ? 'rgba(' + baRgb + ',' : 'rgba(255,70,25,';
+    var baMid = baRgb ? 'rgba(' + baRgb + ',' : 'rgba(255,84,32,';
+    var baHi = baRgb ? 'rgba(' + baRgb + ',' : 'rgba(255,122,61,';
     if (!b.awake) {
       if (b.hp >= 85) return;
       var heat = Math.max(0, Math.min(1, (85 - b.hp) / 64)); // 85 → 21 HP
@@ -3689,14 +3808,14 @@
       ctx.globalCompositeOperation = 'lighter';
       ctx.beginPath();
       ctx.arc(x, y, r + 1.8, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255,70,25,' + ((0.06 + 0.22 * heat) * (0.7 + 0.3 * hpulse)).toFixed(3) + ')';
+      ctx.strokeStyle = baLo + ((0.06 + 0.22 * heat) * (0.7 + 0.3 * hpulse)).toFixed(3) + ')';
       ctx.lineWidth = 1.2 + 1.6 * heat;
       ctx.stroke();
       if (heat > 0.45) {
         var ph0 = ((t * (0.45 + 0.3 * heat)) % 1);
         ctx.beginPath();
         ctx.arc(x, y, r * (1.06 + 0.34 * ph0), 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255,84,32,' + (0.22 * heat * (1 - ph0) * (1 - ph0)).toFixed(3) + ')';
+        ctx.strokeStyle = baMid + (0.22 * heat * (1 - ph0) * (1 - ph0)).toFixed(3) + ')';
         ctx.lineWidth = 1.0 + 1.6 * (1 - ph0);
         ctx.stroke();
       }
@@ -3711,7 +3830,7 @@
       var rr = r * (1.10 + 0.62 * ph);
       ctx.beginPath();
       ctx.arc(x, y, rr, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255,84,32,' + (0.44 * (1 - ph) * (1 - ph)).toFixed(3) + ')';
+      ctx.strokeStyle = baMid + (0.44 * (1 - ph) * (1 - ph)).toFixed(3) + ')';
       ctx.lineWidth = 1.2 + 3.4 * (1 - ph);
       ctx.stroke();
     }
@@ -3719,7 +3838,7 @@
     var pulse = 0.5 + 0.5 * Math.sin(t * 7.5 + b.side * 1.7);
     ctx.beginPath();
     ctx.arc(x, y, r + 2.4, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,122,61,' + (0.16 + 0.24 * pulse).toFixed(3) + ')';
+    ctx.strokeStyle = baHi + (0.16 + 0.24 * pulse).toFixed(3) + ')';
     ctx.lineWidth = 2.6;
     ctx.stroke();
     ctx.restore();
@@ -3743,16 +3862,18 @@
         if (Math.random() > 0.15 + 0.55 * heat) continue;
       }
       var R = b.r * unitPx;
+      tfxOn(s);
       var ang = Math.random() * Math.PI * 2;
       var rad = R * (0.35 + Math.random() * 0.75);
       var px = wx(b.x) + Math.cos(ang) * rad;
       var py = wy(b.y) + Math.sin(ang) * rad;
       S.parts.push({ x: px, y: py, vx: (Math.random() - 0.5) * 26,
                      vy: -34 - Math.random() * 46, life: 0.30 + Math.random() * 0.34,
-                     max: 0.64, col: Math.random() < 0.4 ? '#FFC24A' : '#FF7A3D',
+                     max: 0.64, col: tfxCol(Math.random() < 0.4 ? '#FFC24A' : '#FF7A3D'),
                      r: (b.awake ? 1.5 : 1.0) + Math.random() * (b.awake ? 1.9 : 1.2), g: -26, st: 1 });
       if (S.parts.length > 230) S.parts.splice(0, S.parts.length - 230);
     }
+    tfxOff();
   }
 
   /* ⚔️ SELF IMPALE — the price frame (the engine's `selfstab`). The blade is
@@ -3762,6 +3883,7 @@
      No hit-stop beyond a single heavy frame: the fight must keep running (no
      cut-in, no freeze — the user's own rule for this build). */
   function selfStabFx(e) {
+    tfxOn(e.s);
     var b = S.st.b[e.s];
     var cost = e.d || 0;
     var big = 1 + Math.min(1.0, cost / 22);
@@ -3775,8 +3897,8 @@
     // character-colored paint burst on both entry & exit wounds (same style as hit splatter)
     var cx0 = wx(e.x), cy0 = wy(e.y);
     var pR = Math.max(8, (b ? b.r : 4.8) * unitPx);
-    paintBurst(cx0, cy0, pR, impA, P[e.s], true);
-    paintBurst(cx0, cy0, pR, impA + Math.PI, P[e.s], true);
+    paintBurst(cx0, cy0, pR, impA, fxPal(e.s), true);
+    paintBurst(cx0, cy0, pR, impA + Math.PI, fxPal(e.s), true);
     // dense crimson splatter droplets bursting outward
     for (var i = 0; i < 24; i++) {
       var ba = Math.random() * Math.PI * 2;
@@ -3801,6 +3923,7 @@
     if (!S.muted) playSfx('ult_berserker');
     var qb = S.ultSfx[e.s];
     if (qb) qb.fired = true;
+    tfxOff();
   }
 
   /* 🧛 PIERCING BLOOD — 천혈(穿血). The cast's first beat, drawn where the bat
@@ -3813,6 +3936,7 @@
   function drawBloodCharge(b, side) {
     var ch = b.ch, t = b.ultT, wind = ch.ultWind || 0;
     if (!(wind > 0) || t > wind + 0.02) return;
+    tfxOn(side);
     var k = Math.min(1, t / wind), e = k * k;
     var pw = E.bloodPower ? E.bloodPower(b) : 1;
     var aim = b.ultAim === undefined ? b.ang : b.ultAim;
@@ -3892,6 +4016,7 @@
       ctx.stroke();
     }
     ctx.restore();
+    tfxOff();
   }
 
   /* ==================================================== 🎲 GAMBLER — DICE FX
@@ -3905,6 +4030,7 @@
                    'CHIP SPEED x2', 'CHIPS HOMING', 'x2 + HOMING + DMG'];
 
   function diceFaceFx(e) {
+    tfxOn(e.s);
     var v = e.v || 0;
     if (v === 1) playSfx('gambler_dice1');
     else if (v === 6) playSfx('gambler_jackpot');
@@ -3926,6 +4052,7 @@
     } else {
       punch(e.s === 0 ? 1 : -1, 0, 7);
     }
+    tfxOff();
   }
 
   function handleEvents() {
@@ -3933,7 +4060,8 @@
     if (!ev.length) return;
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i];
-      var col = e.s === 0 ? C.left : C.right;
+      var col = (S.st && S.st.mode === '2v2') ? (e.s >= 2 ? TEAM_SILVER.bright : TEAM_BLACK.bright)
+              : (e.s === 0 ? C.left : C.right);   // v23.1.0 — 2v2 team sparks
       if (e.k === 'bounce') {
         if (e.sp && e.sp > 1.2) spark(wx(e.x), wy(e.y), 3, '#9fd8ff', 34);
         bounceSfx(e);                       // 🔊 "통통", half volume + 45 ms gap
@@ -3979,9 +4107,11 @@
         // showing for the rest of the fight (drawBerserkAura)
         var awb = S.st.b[e.s];
         if (awb) {
+          tfxOn(e.s);
           ring(awb.x, awb.y, '#FF4520', 5.0);
           ring(awb.x, awb.y, '#FFC24A', 2.4);
           spark(wx(awb.x), wy(awb.y), 20, '#FF7A3D', 150);
+          tfxOff();
           punch(e.s === 0 ? 1 : -1, 0, 12);
           zoomPunch(wx(awb.x), wy(awb.y), ZP_HEAVY);
           S.flash = Math.min(0.6, S.flash + 0.12);
@@ -3995,6 +4125,7 @@
         var pb = S.st.b[e.s];
         var px0 = wx(e.x), py0 = wy(e.y);
         var pa = 1 + Math.min(0.8, (e.d || 0) / 26);
+        tfxOn(e.s);
         ring(e.x, e.y, '#5C0114', 3.6 * pa);
         ring(e.x, e.y, BLOOD.blood, 2.0 * pa);
         ring(e.x, e.y, BLOOD.wine, 1.0 * pa);
@@ -4004,6 +4135,7 @@
           spark(px0 + Math.cos(pda) * pdr, py0 + Math.sin(pda) * pdr,
                 2, pd % 3 ? '#6B0116' : '#8C0D24', 150 * pa);
         }
+        tfxOff();
         if (pb) punch(e.s === 0 ? 1 : -1, 0, 9);
         S.flash = Math.min(0.55, S.flash + 0.07);
         // 🩸 the BAR MUST NOT JUMP (2026-12-14): the engine has already taken
@@ -4040,17 +4172,17 @@
             S.ultBanner = { side: e.s, name: uc.ultName || uc.en, t: 0, dur: 0.58, pal: P[e.s], cid: e.c };
             S.ultRing = 1;
             if (ub) {
-              ring(ub.x, ub.y, ULT_COL.boxer.a, 3.4);
-              ring(ub.x, ub.y, ULT_COL.boxer.hot, 1.5);
-              spark(wx(ub.x), wy(ub.y), 9, ULT_COL.boxer.a, 100);
+              ring(ub.x, ub.y, ultCol('boxer', e.s).a, 3.4);
+              ring(ub.x, ub.y, ultCol('boxer', e.s).hot, 1.5);
+              spark(wx(ub.x), wy(ub.y), 9, ultCol('boxer', e.s).a, 100);
             }
           } else {
             S.ultBanner = { side: e.s, name: uc.ultName || uc.en, t: 0, dur: 1.05, pal: P[e.s], cid: e.c };
             S.ultRing = 1;
             S.flash = Math.min(0.55, S.flash + 0.16);
             if (ub) {
-              ring(ub.x, ub.y, P[e.s].main, 5);
-              spark(wx(ub.x), wy(ub.y), 18, ULT_COL[e.c] ? ULT_COL[e.c].a : P[e.s].bright, 130);
+              ring(ub.x, ub.y, fxPal(e.s).main, 5);
+              spark(wx(ub.x), wy(ub.y), 18, ultCol(e.c, e.s) ? ultCol(e.c, e.s).a : P[e.s].bright, 130);
             }
           }
           ultCast(e);                       // charge, or the instant voice —
@@ -4088,9 +4220,9 @@
             // number the bar just lost (the fire itself is per-pack)
             var dbe = S.st.b[e.v];
             if (dbe) {
-              ring(dbe.x, dbe.y, ULT_COL.bomber.hot, 5.0);
-              ring(dbe.x, dbe.y, ULT_COL.bomber.b, 2.6);
-              spark(wx(dbe.x), wy(dbe.y), 18, ULT_COL.bomber.a, 190);
+              ring(dbe.x, dbe.y, ultCol('bomber', e.s).hot, 5.0);
+              ring(dbe.x, dbe.y, ultCol('bomber', e.s).b, 2.6);
+              spark(wx(dbe.x), wy(dbe.y), 18, ultCol('bomber', e.s).a, 190);
             }
           } else if (e.c === 'matador') {
             // 🐂 EL TORO! — the bull's horn blow (or the 10 % self-hit: the
@@ -4127,8 +4259,8 @@
           S.hitFlash = 1;
           if (S.freeze < 0.085) S.freeze = 0.085;
           if (dbt) {
-            ring(dbt.x, dbt.y, ULT_COL.bomber.a, 6);
-            ring(dbt.x, dbt.y, ULT_COL.bomber.hot, 2.2);
+            ring(dbt.x, dbt.y, ultCol('bomber', e.s).a, 6);
+            ring(dbt.x, dbt.y, ultCol('bomber', e.s).hot, 2.2);
             punch(e.s === 0 ? 1 : -1, 0, 20);
             fineShake(2.6);
           }
@@ -4150,8 +4282,8 @@
             var hAng = hb.wep.ang;
             var hx0 = wx(hb.x + Math.cos(hAng) * (hb.r + E.wepLen(hb)));
             var hy0 = wy(hb.y + Math.sin(hAng) * (hb.r + E.wepLen(hb)));
-            ring(hb.x, hb.y, ULT_COL.hammer.a, 6);
-            spark(hx0, hy0, 10, ULT_COL.hammer.a, 120);
+            ring(hb.x, hb.y, ultCol('hammer', e.s).a, 6);
+            spark(hx0, hy0, 10, ultCol('hammer', e.s).a, 120);
             S.flash = Math.min(0.7, S.flash + 0.14);
             punch(1, 0.15, 12);
           } else if (hb) {
@@ -4169,8 +4301,8 @@
           S.dashLine[e.s] = { x0: e.x, y0: e.y, a: e.a, t: 0, live: 1 };
           if (db) {
             sparkCone(wx(e.x), wy(e.y), -Math.cos(e.a), -Math.sin(e.a), 16,
-                      ULT_COL.spear.hot, 320, 1.5);
-            ring(e.x, e.y, ULT_COL.spear.a, 3);
+                      ultCol('spear', e.s).hot, 320, 1.5);
+            ring(e.x, e.y, ultCol('spear', e.s).a, 3);
             punch(Math.cos(e.a), Math.sin(e.a), 18);
             S.flash = Math.min(0.7, S.flash + 0.10);
           }
@@ -4181,8 +4313,8 @@
         if (e.c === 'spear' && !stunHidden(S.st.b[e.s])) {
           var dwl = S.dashLine[e.s];
           if (dwl) { dwl.x1 = e.x; dwl.y1 = e.y; dwl.t = 0; }
-          sparkCone(wx(e.x), wy(e.y), 0, 0, 14, ULT_COL.spear.hot, 300, 6.28);
-          ring(e.x, e.y, ULT_COL.spear.a, 4);
+          sparkCone(wx(e.x), wy(e.y), 0, 0, 14, ultCol('spear', e.s).hot, 300, 6.28);
+          ring(e.x, e.y, ultCol('spear', e.s).a, 4);
           ring(e.x, e.y, '#FFFFFF', 2);
           punch(e.s === 0 ? 1 : -1, 0, 11);
           S.freeze = Math.max(S.freeze, 0.03);
@@ -4193,8 +4325,8 @@
         if (!sb || ultVis(sb)) {        // 🥊 a stunned charge draws no lock line
           ultStrike(e);                       // 🔱 the lance leaves the charge
           if (sb) {
-            ring(sb.x, sb.y, ULT_COL.spear.a, 3);
-            spark(wx(sb.x), wy(sb.y), 12, ULT_COL.spear.hot, 150);
+            ring(sb.x, sb.y, ultCol('spear', e.s).a, 3);
+            spark(wx(sb.x), wy(sb.y), 12, ultCol('spear', e.s).hot, 150);
             if (sb.ultAim !== undefined) {
               S.lock = { x: wx(sb.x), y: wy(sb.y), a: sb.ultAim, t: 0, life: 0.40, s: e.s };
             }
@@ -4278,7 +4410,7 @@
         ultHitBurst(ure);
       } else if (e.k === 'spikewave') {
         spark(wx(e.x), wy(e.y), 7, P[e.s].bright, 95);
-        impactRing(e.x, e.y, 0, -1, P[e.s].main, false);
+        impactRing(e.x, e.y, 0, -1, fxPal(e.s).main, false);
         sfxImpact({ k: 'ult', x: e.x, y: e.y, d: e.d, s: e.s, v: foeIdx(e.s), c: e.c });
       } else if (e.k === 'ultend') {
         // 🩸 the cast is over: whatever blood was still on the display is
@@ -4356,14 +4488,14 @@
         // little spark on the body, no haul, no wall
         var hb2 = S.st.b[e.v];
         if (hb2) {
-          ring(hb2.x, hb2.y, ULT_COL.hook.a, 2.4);
-          spark(wx(hb2.x), wy(hb2.y), 10, ULT_COL.hook.hot, 150);
+          ring(hb2.x, hb2.y, ultCol('hook', e.s).a, 2.4);
+          spark(wx(hb2.x), wy(hb2.y), 10, ultCol('hook', e.s).hot, 150);
           punch(e.s === 0 ? 1 : -1, 0, 8);
         }
       } else if (e.k === 'hookblock') {
         // ⛓️ a SPIKE BARRIER answered the grab: the shield ate it
         ring(e.x, e.y, '#ff4fd8', 3.2);
-        ring(e.x, e.y, ULT_COL.hook.a, 1.6);
+        ring(e.x, e.y, ultCol('hook', e.s).a, 1.6);
         spark(wx(e.x), wy(e.y), 10, '#ff4fd8', 140);
       } else if (e.k === 'chipthrow') {
         // 🎲 GAMBLER — a 0-dmg chip leaves along the spinning arm: a small puff
@@ -4817,8 +4949,10 @@
         msw.whooshed = true;
         playSfx('matador_cape');
         var tipR = (msw.r || 13.4) * unitPx * 0.97;
+        tfxOn(msw.s);
         spark(wx(msw.x) + Math.cos(msw.aim || 0) * tipR,
               wy(msw.y) + Math.sin(msw.aim || 0) * tipR, 4, '#F5C542', 150);
+        tfxOff();
       }
       if (msw.t > msw.life) S.matSwings.splice(msi, 1);
     }
@@ -5280,7 +5414,7 @@
 
   // The daggers' cyclone: every recorded sample drawn as an arc at that
   // radius, so a fast spin leaves a smooth ribbon instead of a chorded ring.
-  function drawDaggerTrail(b, tr, ultra) {
+  function drawDaggerTrail(b, tr, ultra, side) {
     var n = tr.length / 2;
     if (n < 2) return;
     var cx = wx(b.x), cy = wy(b.y);
@@ -5289,6 +5423,9 @@
     // ~3.1 rad in a cast (1.6 rad on a normal swing) instead of a closed ring
     var aNew = tr[(n - 1) * 2];
     var win = ultra ? 3.10 : 1.60;
+    // v23.1.0 — 2v2: the cyclone wake wears the team's light instead of emerald/cyan
+    var dHead = '#22D3EE', dTail = '#34D399';
+    if (S.st && S.st.mode === '2v2') { dHead = fxPal(side).bright; dTail = fxPal(side).a; }
     ctx.lineCap = 'round';
     for (var i = 1; i < n; i++) {
       var a0 = tr[(i - 1) * 2], r0 = tr[(i - 1) * 2 + 1];
@@ -5314,7 +5451,7 @@
         var ta = Math.min(0.52, 0.05 + 0.46 * Math.pow(fm, 1.7)) * (ultra ? 1.05 : 0.70);
         ctx.beginPath();
         ctx.arc(cx, cy, rad, a0 + da * g0, a0 + da * g1 + (da > 0 ? 0.006 : -0.006));
-        ctx.strokeStyle = hexA(fm > 0.45 ? '#22D3EE' : '#34D399', ta);
+        ctx.strokeStyle = hexA(fm > 0.45 ? dHead : dTail, ta);
         ctx.lineWidth = (0.8 + 3.6 * Math.pow(fm, 1.4)) * (1 + 0.95 * ultra);
         ctx.stroke();
       }
@@ -5328,7 +5465,7 @@
       ctx.beginPath();
       ctx.arc(cx, cy, (b.r + E.wepLen(b)) * unitPx, aNew, b.wep.ang + (gap > 0 ? 0.006 : -0.006));
       var taH = Math.min(0.52, 0.05 + 0.46) * (ultra ? 1.05 : 0.70);
-      ctx.strokeStyle = hexA('#22D3EE', taH);
+      ctx.strokeStyle = hexA(dHead, taH);
       ctx.lineWidth = (0.8 + 3.6) * (1 + 0.95 * ultra);
       ctx.stroke();
     }
@@ -5367,7 +5504,7 @@
       var b = S.st.b[side];
       if (!(b.hp > 0)) continue;               // 🧹 v17 — no wake behind a downed body
       var pal = P[side];
-      var ut = ULT_COL[b.ch.id];
+      var ut = ultCol(b.ch.id, side);
       var uv = ultVis(b);
       var col = (uv && ut) ? ut.rgb : pal.rgb;
       var ultra = uv ? 1 : 0;
@@ -5375,7 +5512,7 @@
       // jagged polygon, so their wake follows the sampled ARC instead — emerald
       // where it is old and cooling, cyan at the live edge
       if (b.ch.id === 'dagger') {
-        drawDaggerTrail(wepView(b), tr, ultra);
+        drawDaggerTrail(wepView(b), tr, ultra, side);
         continue;
       }
       // CRIMSON THRUST locks its angle and EXCALIBUR draws its own crescent, so
@@ -6543,6 +6680,7 @@
 
   // Mach cones + crimson speed streaks behind the lunging lance
   function spearShock(b) {
+    tfxOn(b.side);
     var g = bladeGeom(b, b.wep.ang);
     var u = unitPx;
     ctx.save();
@@ -6583,6 +6721,7 @@
       ctx.stroke();
     }
     ctx.restore();
+    tfxOff();
   }
 
   // the streak a lunging ultimate leaves behind its BODY (the angular trail
@@ -6592,7 +6731,7 @@
       var tp = S.posTrail[s];
       if (!tp || tp.length < 3) continue;
       var b = S.st.b[s];
-      var tint = ULT_COL[b.ch.id] || P[s];
+      var tint = ultCol(b.ch.id, s) || P[s];
       if (!(b.hp > 0) || !ultVis(b) || !tint) continue;   // 🧹 v17 — no wake from a downed body
       var n = tp.length;
       ctx.lineCap = 'round';
@@ -6630,7 +6769,7 @@
   }
 
   // ---- lightning: a discharge is a SNAPSHOT of jagged, forking paths --------
-  function spawnBolt(x, y, sc) {
+  function spawnBolt(x, y, sc, sd) {
     var n = 9 + Math.floor(Math.random() * 4);
     for (var i = 0; i < n; i++) {
       var a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
@@ -6645,7 +6784,7 @@
         pts.push([cx, cy]);
       }
       S.bolts.push({ pts: pts, t: 0, life: 0.26 + Math.random() * 0.34,
-                     w: (1.1 + Math.random() * 1.5) * sc, hot: Math.random() < 0.5 });
+                     w: (1.1 + Math.random() * 1.5) * sc, hot: Math.random() < 0.5, s: sd });
       if (pts.length > 3) {
         var mid = pts[1 + Math.floor(Math.random() * (pts.length - 2))];
         var fa = a + (Math.random() < 0.5 ? 1 : -1) * (0.7 + Math.random() * 0.6);
@@ -6658,21 +6797,21 @@
           fpts.push([fx, fy]);
         }
         S.bolts.push({ pts: fpts, t: 0, life: 0.20 + Math.random() * 0.26,
-                       w: (0.8 + Math.random() * 1.0) * sc, hot: Math.random() < 0.5 });
+                       w: (0.8 + Math.random() * 1.0) * sc, hot: Math.random() < 0.5, s: sd });
       }
     }
     if (S.bolts.length > 160) S.bolts.splice(0, S.bolts.length - 160);
   }
 
   // ---- one jagged strand of lightning -------------------------------------
-  function boltStrand(x, y, ang, len, steps, jag, w, life) {
+  function boltStrand(x, y, ang, len, steps, jag, w, life, sd) {
     var pts = [[x, y]], cx = x, cy = y, st = len / Math.max(1, steps);
     for (var i = 1; i <= steps; i++) {
       var a = ang + (Math.random() - 0.5) * jag;
       cx += Math.cos(a) * st; cy += Math.sin(a) * st;
       pts.push([cx, cy]);
     }
-    S.bolts.push({ pts: pts, t: 0, life: life, w: w, hot: Math.random() < 0.42 });
+    S.bolts.push({ pts: pts, t: 0, life: life, w: w, hot: Math.random() < 0.42, s: sd });
   }
 
   // 🔨 THUNDER BURST — THUNDER SMASH landing. The old beat was one small
@@ -6685,6 +6824,7 @@
   //   · the hardest flash and the longest stagger a single blow gets (0.105 s
   //     of hit-stop, the camera's 24 cap).
   function thunderBurst(e) {
+    tfxOn(e.s);
     var x = wx(e.x), y = wy(e.y);
     var n = hitNormal(e);
     var R = AR.s * 0.62;
@@ -6695,41 +6835,42 @@
       var steps = 8 + Math.floor(Math.random() * 4);
       var w = 2.4 + Math.random() * 2.2;
       var life = 0.30 + Math.random() * 0.20;
-      boltStrand(x, y, a, len, steps, 0.62, w, life);
+      boltStrand(x, y, a, len, steps, 0.62, w, life, e.s);
       // forks: a strand that leaves the trunk halfway out and splits away
       for (var f = 0; f < 2; f++) {
         var fa = a + (Math.random() < 0.5 ? 1 : -1) * (0.5 + Math.random() * 0.7);
         boltStrand(x + Math.cos(a) * len * 0.42, y + Math.sin(a) * len * 0.42,
                    fa, len * (0.30 + Math.random() * 0.25), 4 + Math.floor(Math.random() * 3),
-                   0.7, w * 0.55, life * 0.8);
+                   0.7, w * 0.55, life * 0.8, e.s);
       }
     }
     // the three wide bolts that carry the eye to the arena's edge
     for (i = 0; i < 3; i++) {
       a = i / 3 * Math.PI * 2 + Math.random() * 0.9;
       boltStrand(x, y, a, AR.s * (0.62 + Math.random() * 0.28), 9, 0.5,
-                 5.0 + Math.random() * 1.8, 0.20 + Math.random() * 0.10);
+                 5.0 + Math.random() * 1.8, 0.20 + Math.random() * 0.10, e.s);
     }
-    spawnBolt(x, y, 1.6);                 // the crackle on the body itself
+    spawnBolt(x, y, 1.6, e.s);                 // the crackle on the body itself
     // wide electric sparks: white core cone out of the blow, cyan and yellow burst
     sparkCone(x, y, n.x, n.y, 30, '#ffffff', 380, 1.9);
-    sparkCone(x, y, -n.x, -n.y, 16, ULT_COL.hammer.a, 260, 2.4);
-    spark(x, y, 26, ULT_COL.hammer.a, 265);
-    spark(x, y, 18, ULT_COL.hammer.b, 305);
+    sparkCone(x, y, -n.x, -n.y, 16, ultCol('hammer', e.s).a, 260, 2.4);
+    spark(x, y, 26, ultCol('hammer', e.s).a, 265);
+    spark(x, y, 18, ultCol('hammer', e.s).b, 305);
     // the shockwaves: four rings, the outermost nearly the whole floor
     ring(e.x, e.y, '#ffffff', 4);
-    ring(e.x, e.y, ULT_COL.hammer.a, 9);
-    ring(e.x, e.y, ULT_COL.hammer.b, 15);
-    ring(e.x, e.y, ULT_COL.hammer.c, 22);
-    impactRing(e.x, e.y, n.x, n.y, ULT_COL.hammer.a, true);
-    impactRing(e.x, e.y, -n.y, n.x, ULT_COL.hammer.b, true);
-    cutMark(e, ULT_COL.hammer.hot, 190, 1.4);
+    ring(e.x, e.y, ultCol('hammer', e.s).a, 9);
+    ring(e.x, e.y, ultCol('hammer', e.s).b, 15);
+    ring(e.x, e.y, ultCol('hammer', e.s).c, 22);
+    impactRing(e.x, e.y, n.x, n.y, ultCol('hammer', e.s).a, true);
+    impactRing(e.x, e.y, -n.y, n.x, ultCol('hammer', e.s).b, true);
+    cutMark(e, ultCol('hammer', e.s).hot, 190, 1.4);
     S.flash = Math.min(1, S.flash + 0.34);
     S.hitFlash = 1;
     S.freeze = Math.max(S.freeze, 0.52);   // 0.484s crack + ~36ms beat before boom
     S.boomArm = true;
     playSfx('crack');
     punch(n.x, n.y, 24);
+    tfxOff();
   }
 
   // 🔱 SPEAR BURST — the crimson lance's blow as it passes THROUGH the body:
@@ -6737,9 +6878,10 @@
   // marks, a white cone along the line and a red one back down it, and the
   // camera kick along the thrust.
   function spearBurst(e) {
+    tfxOn(e.s);
     var n = hitNormal(e);
     var x = wx(e.x), y = wy(e.y);
-    var pal = ULT_COL.spear;
+    var pal = ultCol('spear', e.s);
     for (var i = 0; i < 5; i++) {
       ring(e.x, e.y, i === 0 ? '#FFFFFF' : (i === 1 ? pal.hot : pal.a), 3 + i * 4.5);
     }
@@ -6754,6 +6896,7 @@
     S.hitFlash = 1;
     S.freeze = Math.max(S.freeze, 0.085);
     punch(n.x, n.y, 22);
+    tfxOff();
   }
 
   // ⚔️ EXCALIBUR'S HIT — the blow the user picked: 🌟 황금 십자 검기 + 빛기둥
@@ -6773,6 +6916,7 @@
   // is why it can be this loud without dropping a frame.
   var excalT = -9;
   function excaliburBurst(e) {
+    tfxOn(e.s);
     var n = hitNormal(e);
     var x = wx(e.x), y = wy(e.y);
     if (S.now - excalT > 0.02) {          // one pillar per blow, never two stacked
@@ -6782,20 +6926,21 @@
         // the cross is struck ACROSS the blow (a + for an upright cut, an X for
         // a diagonal one), so it reads as the blade having passed through
         a: Math.atan2(n.y, n.x) + Math.PI * 0.5 + (Math.random() - 0.5) * 0.7,
-        t: 0, life: 0.32
+        t: 0, life: 0.32, s: e.s
       });
       if (S.excal.length > 3) S.excal.shift();
     }
     // the sparks: gold out of the blade, white back through it
-    spark(x, y, 18, ULT_COL.sword.a, 300);
-    sparkCone(x, y, n.x, n.y, 12, ULT_COL.sword.hot, 330, 1.15);
-    sparkCone(x, y, -n.x, -n.y, 6, ULT_COL.sword.b, 215, 2.1);
-    cutMark(e, ULT_COL.sword.hot, 168, 1.1);
+    spark(x, y, 18, ultCol('sword', e.s).a, 300);
+    sparkCone(x, y, n.x, n.y, 12, ultCol('sword', e.s).hot, 330, 1.15);
+    sparkCone(x, y, -n.x, -n.y, 6, ultCol('sword', e.s).b, 215, 2.1);
+    cutMark(e, ultCol('sword', e.s).hot, 168, 1.1);
     S.flash = Math.min(0.78, S.flash + 0.11);
     S.hitFlash = 0.32;
     S.goldTint = 0.22;
     S.freeze = Math.max(S.freeze, 0.13);
     punch(n.x, n.y, 24);
+    tfxOff();
   }
 
   // every OTHER ultimate's own blow (the dagger vortex above all): one step
@@ -6805,7 +6950,7 @@
   var ultHitT = -9;
   function ultHitBurst(e) {
     var n = hitNormal(e), x = wx(e.x), y = wy(e.y);
-    var pal = P[e.s] || P[0];
+    var pal = fxPal(e.s);   // v23.1.0 — 2v2 team burst
     for (var i = 0; i < 3; i++) ring(e.x, e.y, i === 1 ? '#ffffff' : pal.bright, 3 + i * 3);
     impactRing(e.x, e.y, n.x, n.y, pal.main, true);
     sparkCone(x, y, n.x, n.y, 22, '#ffffff', 290, 1.3);
@@ -6827,8 +6972,9 @@
   // a crimson shockwave, a white-hot streak through the body, the splatter
   // thrown ahead of it, and a hard kick.
   function vampireBurst(e) {
+    tfxOn(e.s);
     var n = hitNormal(e), x = wx(e.x), y = wy(e.y);
-    var UC = ULT_COL.vampire;
+    var UC = ultCol('vampire', e.s);
     for (var i = 0; i < 3; i++) ring(e.x, e.y, i === 1 ? '#FFFFFF' : UC.a, 3.4 + i * 3.6);
     impactRing(e.x, e.y, n.x, n.y, UC.a, true);
     var cb = S.st.b[e.s];
@@ -6862,6 +7008,7 @@
       punch(n.x, n.y, 20);
       S.flash = Math.min(0.62, S.flash + 0.12);
     }
+    tfxOff();
   }
 
   // the taut crimson thread a WITCH HUNTER blow leaves behind (0.34 s)
@@ -6894,7 +7041,7 @@
     var n = hitNormal(e);
     var a = Math.atan2(n.y, n.x) + Math.PI * 0.5 + (Math.random() - 0.5) * 0.55;
     S.cuts.push({ x: e.x, y: e.y, a: a, len: len || 120, w: (scale || 1) * 10,
-                  col: col || '#ffffff', t: 0, life: 0.22 });
+                  col: tfxCol(col || '#ffffff'), t: 0, life: 0.22 });
     if (S.cuts.length > 14) S.cuts.shift();
   }
 
@@ -6952,6 +7099,7 @@
     var top = AR.y, bot = AR.y + AR.s;
     for (var i = 0; i < S.excal.length; i++) {
       var ex = S.excal[i];
+      tfxOn(ex.s);
       var t = ex.t, k = Math.min(1, t / ex.life);
       var fa = 1 - k * k;                   // full on the first frame, held, then let go
       var fc = Math.pow(fa, 0.45);           // the white cores hold their heat to the end
@@ -7049,6 +7197,7 @@
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    tfxOff();
   }
 
   function drawBolts() {
@@ -7059,10 +7208,13 @@
       var bo = S.bolts[i];
       var a = Math.max(0, 1 - bo.t / bo.life);
       var col = bo.hot ? '34,211,238' : '253,224,71';
+      // v23.1.0 — 2v2: the bolt wears the caster's team light (BLACK point grey / white-hot, SILVER silver)
+      var bHex = 'rgba(' + col + ',1)';
+      if (team2v2() && bo.s !== undefined) { var bfx = teamFxPal(bo.s); bHex = bo.hot ? bfx.hot : bfx.a; }
       ctx.globalAlpha = a * 0.18;
-      strokePts(bo.pts, 'rgba(' + col + ',1)', bo.w * 4.2);
+      strokePts(bo.pts, bHex, bo.w * 4.2);
       ctx.globalAlpha = a * 0.95;
-      strokePts(bo.pts, 'rgba(' + col + ',1)', bo.w);
+      strokePts(bo.pts, bHex, bo.w);
       ctx.globalAlpha = a;
       strokePts(bo.pts, 'rgba(255,255,255,1)', bo.w * 0.45);
     }
@@ -7080,7 +7232,7 @@
     if (ch.ultKind === 'weave') return;
     var span = (ch.ultWind || 0) > 0 ? ch.ultWind : 0.42;
     if (t > span + 0.08) return;
-    var tint = ULT_COL[ch.id];
+    var tint = ultCol(ch.id, side);
     var rgb = tint ? tint.rgb : P[side].rgb;
     var cx = wx(b.x), cy = wy(b.y), r = b.r * unitPx;
     var k = Math.min(1, t / span), e = k * k;
@@ -7127,6 +7279,7 @@
   function drawClawCharge(b, side) {
     var ch = b.ch, t = b.ultT, wind = ch.ultWind || 0;
     if (t > wind + 0.02) return;
+    tfxOn(side);
     var aim = b.ultAim === undefined ? (b.ang || 0) : b.ultAim;
     var k = wind > 0 ? Math.min(1, t / wind) : 1;
     var cx = wx(b.x), cy = wy(b.y), r = b.r * unitPx;
@@ -7154,6 +7307,7 @@
     ctx.lineWidth = 2.2;
     ctx.stroke();
     ctx.restore();
+    tfxOff();
   }
 
   // ---- EXCALIBUR's half-turn: one wide luminous golden crescent -------------
@@ -7169,6 +7323,7 @@
     var swT = b.ch.ultSweep || 0.42;
     var span = Math.PI * Math.min(1, (b.ultT - wind) / swT);
     if (span < 0.01) return;
+    tfxOn(b.side);
     var a0 = b.ultBack === undefined ? b.wep.ang - span : b.ultBack;
     var fade = b.ultDone ? Math.max(0, Math.min(1, b.ultAct / 0.34)) : 1;
     var rIn = rTip * 0.70, rOut = rTip * 1.02;
@@ -7205,6 +7360,7 @@
       ctx.stroke();
     }
     ctx.restore();
+    tfxOff();
   }
 
   var EDGE = 5.4;            // rim thickness in design px — outer edge sits exactly on b.r
@@ -7618,16 +7774,17 @@
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
     // 2 · the soft top light: a wide, low-contrast sheen, the way velvet takes a
     //     softbox — a direction, never a specular point
+    var pHi = pal.bodyHi || pal.bright, pLo = pal.bodyLo || pal.dark;   // v23.1.0 — 2v2 team bodies carry their own sheen
     var tl = ctx.createLinearGradient(x, y - r, x, y + r * 0.30);
-    tl.addColorStop(0, hexA(pal.bright, 0.60));
-    tl.addColorStop(1, hexA(pal.bright, 0));
+    tl.addColorStop(0, hexA(pHi, 0.60));
+    tl.addColorStop(1, hexA(pHi, 0));
     ctx.fillStyle = tl;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
     // 3 · the velvet shade: the pile darkens toward the bottom silhouette, so the
     //     ball still sits in the room without any rim light
     var sh = ctx.createLinearGradient(x, y + r * 0.10, x, y + r);
-    sh.addColorStop(0, hexA(pal.dark, 0));
-    sh.addColorStop(1, hexA(pal.dark, 0.95));
+    sh.addColorStop(0, hexA(pLo, 0));
+    sh.addColorStop(1, hexA(pLo, 0.95));
     ctx.fillStyle = sh;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
     ctx.restore();
@@ -8270,6 +8427,7 @@
     //    other fx): 1·2 jab snap line · 3 hook wide arc · 4 finisher beam
     for (s = 0; s < nSide(); s++) {
       var hb = S.st.b[s], hrec = S.boxPunch[s];
+      tfxOn(s);
       if (!hb || !(hb.hp > 0) || !hb.ch || hb.ch.id !== 'boxer' || !hrec || !hrec.st) continue;
       var harm = S.boxArm[s];
       var haim = (harm && harm.init) ? harm.ang : (hb.ang || 0);
@@ -8278,6 +8436,7 @@
       else if (hrec.st === 3) drawBoxerHookTrail(hb, hpx, hpy, hpr, hrec, haim);
       else if (hrec.st === 4) drawBoxerFinisherTrail(hb, hpx, hpy, hpr, hrec, haim);
     }
+    tfxOff();
     // 1) the weave dash: afterimage ghosts along the line already travelled,
     //    plus two white speed lines while the dash is live
     for (s = 0; s < nSide(); s++) {
@@ -8328,6 +8487,7 @@
     //    speed lines riding past it, and the hard burst ring
     for (i = 0; i < S.boxFinisherHits.length; i++) {
       var up = S.boxFinisherHits[i];
+      tfxOn(up.s);
       var k = up.t / up.life;
       if (k >= 1) continue;
       var cx2 = wx(up.x), cy2 = wy(up.y);
@@ -8375,6 +8535,7 @@
       }
       ctx.restore();
     }
+    tfxOff();
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -9901,6 +10062,7 @@
       ctx.lineCap = 'round';
       for (var hh = 0; hh < S.hookSwings.length; hh++) {
         var hv = S.hookSwings[hh];
+        tfxOn(hv.s);
         var hdelta = (hv.dir || 1) * (hv.arc || 2.7);
         var hwnd = hv.wind || 0, hdur = hv.dur || 0.17;
         var hft = hv.t - hwnd;                       // the SWEEP's own clock
@@ -9951,7 +10113,7 @@
             var rv = rTr * (tr ? 1 : 0.985);
             ctx.lineTo(hcx + Math.cos(aa) * rv, hcy + Math.sin(aa) * rv);
           }
-          ctx.strokeStyle = hexA(tr ? ULT_COL.hook.a : ULT_COL.hook.b,
+          ctx.strokeStyle = hexA(tr ? ultCol('hook', hv.s).a : ultCol('hook', hv.s).b,
                                  (tr ? 0.16 : 0.22) * hfade);
           ctx.lineWidth = tr ? 1.2 : 2.0;
           ctx.stroke();
@@ -9961,12 +10123,13 @@
         ctx.beginPath();
         ctx.arc(hcx, hcy, hR * 0.93, htip - 0.10 * (hv.dir || 1), htip + 0.02 * (hv.dir || 1),
                 (hv.dir || 1) < 0);
-        ctx.strokeStyle = hexA(ULT_COL.hook.hot, 0.62 * hfade);
+        ctx.strokeStyle = hexA(ultCol('hook', hv.s).hot, 0.62 * hfade);
         ctx.lineWidth = 2.6;
         ctx.stroke();
       }
       ctx.restore();
     }
+    tfxOff();
     // ① the chain that is OUT right now (live off the engine's own books)
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
@@ -9986,7 +10149,7 @@
           var gx = tr.x0 + (b.x - tr.x0) * gf, gy = tr.y0 + (b.y - tr.y0) * gf;
           ctx.beginPath();
           ctx.arc(wx(gx), wy(gy), b.r * unitPx * (0.42 + 0.22 * gf), 0, Math.PI * 2);
-          ctx.strokeStyle = hexA(ULT_COL.hook.a, (0.30 * fade * (1 - gf * 0.7)).toFixed(3));
+          ctx.strokeStyle = hexA(ultCol('hook', side).a, (0.30 * fade * (1 - gf * 0.7)).toFixed(3));
           ctx.lineWidth = 2.2;
           ctx.stroke();
         }
@@ -9998,7 +10161,7 @@
           var tailX = wx(tr.x0) + nx, tailY = wy(tr.y0) + ny;
           ctx.moveTo(tailX, tailY);
           ctx.lineTo(wx(b.x) + nx, wy(b.y) + ny);
-          ctx.strokeStyle = hexA(ULT_COL.hook.hot, (0.30 * fade).toFixed(3));
+          ctx.strokeStyle = hexA(ultCol('hook', side).hot, (0.30 * fade).toFixed(3));
           ctx.lineWidth = sI === 0 ? 4.4 : 2.4;
           ctx.stroke();
         }
@@ -10006,7 +10169,7 @@
         ctx.beginPath();
         ctx.moveTo(wx(tr.x0), wy(tr.y0));
         ctx.lineTo(wx(b.x), wy(b.y));
-        ctx.strokeStyle = hexA(ULT_COL.hook.a, (0.22 * fade).toFixed(3));
+        ctx.strokeStyle = hexA(ultCol('hook', side).a, (0.22 * fade).toFixed(3));
         ctx.lineWidth = 2.0;
         ctx.stroke();
         ctx.restore();
@@ -10022,6 +10185,7 @@
     // leading edge and the mint wake behind it.
     for (var hsI = 0; hsI < S.hookSlashes.length; hsI++) {
       var sl = S.hookSlashes[hsI];
+      tfxOn(sl.s);
       var sp = Math.min(1, sl.t / sl.life);
       var sa = Math.pow(1 - sp, 0.75);
       if (sa <= 0.02) continue;
@@ -10062,16 +10226,17 @@
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(scx, scy, sR * 0.96, Math.max(a0, aNow - 0.30), aNow);
-      ctx.strokeStyle = hexA(ULT_COL.hook.hot, (0.85 * sa).toFixed(3));
+      ctx.strokeStyle = hexA(ultCol('hook', sl.s).hot, (0.85 * sa).toFixed(3));
       ctx.lineWidth = Math.max(2.6, 5.2 * unitPx * 0.5);
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(scx, scy, sR * 0.80, a0, aNow);
-      ctx.strokeStyle = hexA(ULT_COL.hook.a, (0.30 * sa).toFixed(3));
+      ctx.strokeStyle = hexA(ultCol('hook', sl.s).a, (0.30 * sa).toFixed(3));
       ctx.lineWidth = 2.0;
       ctx.stroke();
       ctx.restore();
     }
+    tfxOff();
     // ② the wall the slam left: a black crack with the soul still in it
     for (var i = S.hookCracks.length - 1; i >= 0; i--) {
       var c = S.hookCracks[i];
@@ -10091,7 +10256,7 @@
       ctx.fill();
       ctx.beginPath();
       ctx.ellipse(1.6 * unitPx, 0, 4.6 * unitPx, 3.2 * unitPx, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = hexA(ULT_COL.hook.b, (0.30 * a).toFixed(3));
+      ctx.strokeStyle = hexA(ultCol('hook', c.s || 0).b, (0.30 * a).toFixed(3));
       ctx.lineWidth = 1.1;
       ctx.stroke();
       // the seams: five short cracks running IN from the wall, each with one
@@ -10111,7 +10276,7 @@
         ctx.lineWidth = 6.4;
         ctx.lineJoin = 'miter';
         ctx.stroke();
-        ctx.strokeStyle = hexA(ULT_COL.hook.a, (0.95 * a).toFixed(3));
+        ctx.strokeStyle = hexA(ultCol('hook', c.s || 0).a, (0.95 * a).toFixed(3));
         ctx.lineWidth = 2.4;
         ctx.stroke();
         ctx.strokeStyle = 'rgba(246,255,252,' + (0.80 * a).toFixed(3) + ')';
@@ -10194,9 +10359,9 @@
       var gy = jy + Math.sin(ang) * k * tipD * 0.58;
       var gr = 2.6 * unitPx * k;
       var grd = ctx.createRadialGradient(gx, gy, gr * 0.06, gx, gy, gr);
-      grd.addColorStop(0.00, hexA(ULT_COL.hook.hot, (0.30 * glow).toFixed(3)));
-      grd.addColorStop(0.45, hexA(ULT_COL.hook.a, (0.17 * glow).toFixed(3)));
-      grd.addColorStop(1.00, hexA(ULT_COL.hook.a, '0'));
+      grd.addColorStop(0.00, hexA(ultCol('hook', b.side).hot, (0.30 * glow).toFixed(3)));
+      grd.addColorStop(0.45, hexA(ultCol('hook', b.side).a, (0.17 * glow).toFixed(3)));
+      grd.addColorStop(1.00, hexA(ultCol('hook', b.side).a, '0'));
       ctx.fillStyle = grd;
       ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
@@ -10225,7 +10390,7 @@
     var ang = b.hkAng || 0;
     var ux = Math.cos(ang), uy = Math.sin(ang);
     var u = unitPx;
-    var pal = ULT_COL.hook;
+    var pal = ultCol('hook', b.side);
     var cx = wx(b.x), cy = wy(b.y);
     var hfx = cx + ux * b.r * 0.85 * u, hfy = cy + uy * b.r * 0.85 * u;   // the fist
     var KB = 1.45;                 // the planted weapon's scale (the stamp's size)
@@ -10314,7 +10479,7 @@
   // shockwave the line carries.
   function drawHookAnchors() {
     if (!S.hookAnchors.length) return;
-    var pal = ULT_COL.hook;
+    var pal;   // v23.1.0 — per-anchor team light (set in the loop)
     var sc = unitPx / 9.54;
     ctx.save();
     ctx.beginPath();
@@ -10322,6 +10487,7 @@
     ctx.clip();
     for (var i = 0; i < S.hookAnchors.length; i++) {
       var A2 = S.hookAnchors[i];
+      pal = ultCol('hook', A2.s);
       var p = A2.t / A2.life;
       if (p >= 1) continue;
       var x1 = wx(A2.x), y1 = wy(A2.y);
@@ -10621,13 +10787,13 @@
       // ⚓ ANCHOR SLAM — the chain is NOT fired down the line: the steel is
       // driven FLAT along the floor from the fist (see drawHookAnchorLive),
       // so the hand only gets a small snap of light, never a forward cone.
-      ring(b.x, b.y, ULT_COL.hook.a, 3.0);
-      spark(hx, hy, 8, ULT_COL.hook.a, 120);
+      ring(b.x, b.y, ultCol('hook', e.s).a, 3.0);
+      spark(hx, hy, 8, ultCol('hook', e.s).a, 120);
       punch(Math.cos(e.a), Math.sin(e.a), 5);
     } else {
-      sparkCone(hx, hy, Math.cos(e.a), Math.sin(e.a), 12, ULT_COL.hook.a, 240, 0.7);
-      sparkCone(hx, hy, Math.cos(e.a), Math.sin(e.a), 6, ULT_COL.hook.hot, 170, 1.1);
-      ring(b.x, b.y, ULT_COL.hook.a, 3.4);
+      sparkCone(hx, hy, Math.cos(e.a), Math.sin(e.a), 12, ultCol('hook', e.s).a, 240, 0.7);
+      sparkCone(hx, hy, Math.cos(e.a), Math.sin(e.a), 6, ultCol('hook', e.s).hot, 170, 1.1);
+      ring(b.x, b.y, ultCol('hook', e.s).a, 3.4);
       punch(Math.cos(e.a), Math.sin(e.a), 15);
     }
     var q = S.ultSfx[e.s];
@@ -10645,9 +10811,9 @@
     // so it gets the same bite and nothing else.
     var v = S.st.b[e.v];
     if (!v) return;
-    ring(v.x, v.y, ULT_COL.hook.a, 2.6);
-    ring(v.x, v.y, ULT_COL.hook.hot, 1.2);
-    spark(wx(v.x), wy(v.y), 12, ULT_COL.hook.a, 170);
+    ring(v.x, v.y, ultCol('hook', e.s).a, 2.6);
+    ring(v.x, v.y, ultCol('hook', e.s).hot, 1.2);
+    spark(wx(v.x), wy(v.y), 12, ultCol('hook', e.s).a, 170);
     zoomPunch(wx(v.x), wy(v.y), ZP_LIGHT);
     if (S.freeze < 0.045) S.freeze = 0.045;
     playSfx('hit_hook', { x: v.x, y: v.y });   // the steel biting in
@@ -10672,26 +10838,26 @@
     // this is the STEEL's answer: one wide scythe arc, its own voice, the
     // shockwave, the sparks and a hard hit-stop (the user: 「경직도 빡세게」).
     playSfx('ult_hook_slam', { x: e.x, y: e.y });
-    S.hookSlashes.push({ x: e.x, y: e.y, a: e.a || 0, r: e.r || 18, t: 0, life: 0.40 });
+    S.hookSlashes.push({ x: e.x, y: e.y, a: e.a || 0, r: e.r || 18, t: 0, life: 0.40, s: e.s });
     if (S.hookSlashes.length > 4) S.hookSlashes.shift();
-    ring(e.x, e.y, ULT_COL.hook.a, 7.4);
-    ring(e.x, e.y, ULT_COL.hook.hot, 3.0);
+    ring(e.x, e.y, ultCol('hook', e.s).a, 7.4);
+    ring(e.x, e.y, ultCol('hook', e.s).hot, 3.0);
     ring(e.x, e.y, '#ffffff', 1.4);
     sparkCone(wx(e.x), wy(e.y), Math.cos(e.a || 0), Math.sin(e.a || 0),
-              26, ULT_COL.hook.a, 330, 1.7);
+              26, ultCol('hook', e.s).a, 330, 1.7);
     sparkCone(wx(e.x), wy(e.y), Math.cos(e.a || 0), Math.sin(e.a || 0),
-              10, ULT_COL.hook.hot, 210, 2.3);
+              10, ultCol('hook', e.s).hot, 210, 2.3);
     punch(Math.cos(e.a || 0), Math.sin(e.a || 0), 24);
     zoomPunch(wx(e.x), wy(e.y), ZP_HEAVY);
     S.hitFlash = 1;
     S.flash = Math.min(0.8, S.flash + 0.26);
     if (S.freeze < 0.115) S.freeze = 0.115;        // 🥊 the hard stop
-    impactRing(e.x, e.y, Math.cos(e.a || 0), Math.sin(e.a || 0), ULT_COL.hook.a, true);
+    impactRing(e.x, e.y, Math.cos(e.a || 0), Math.sin(e.a || 0), ultCol('hook', e.s).a, true);
   }
 
   function hookMissFx(e) {
-    spark(wx(e.x), wy(e.y), 7, ULT_COL.hook.a, 90);
-    ring(e.x, e.y, ULT_COL.hook.b, 1.4);
+    spark(wx(e.x), wy(e.y), 7, ultCol('hook', e.s).a, 90);
+    ring(e.x, e.y, ultCol('hook', e.s).b, 1.4);
   }
 
   /* ---- 🧛 THE SOUL SCYTHE -------------------------------------------------
@@ -11731,7 +11897,7 @@
       var c = cs[i];
       var x = wx(c.x), y = wy(c.y);
       var rpx = Math.max(2.5, c.r * unitPx);
-      if (c.armed) drawChipTrail(c, rpx);
+      if (c.armed) { tfxOn(c.side); drawChipTrail(c, rpx); tfxOff(); }
       paintDiceChip(x, y, rpx, c.ang + tt * 5.0, c.armed, c.friendly);
     }
     ctx.restore();
@@ -11762,6 +11928,7 @@
     if (!S.st) return;
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side], ch = b.ch;
+      tfxOn(side);
       if (!ch || ch.id !== 'gambler' || !(b.hp > 0)) continue;
       if (!(b.ultAct > 0) || ch.ultKind !== 'dice') continue;
       var wind = ch.ultWind || 0;
@@ -11806,6 +11973,7 @@
       ctx.fillText(tag, dx, ty + 0.5);
       ctx.restore();
     }
+    tfxOff();
   }
 
   /* ==================================================== 🐂 MATADOR — MUELETA & EL TORO!
@@ -11836,11 +12004,13 @@
   // 🐂 the 90 % — the horns grazed past: a gold ring, a little spark and the
   // OLÉ! word (drawMatFx); no sound yet (the spec leaves the voice for later)
   function oleFx(e) {
+    tfxOn(e.s);
     S.matOles.push({ x: e.x, y: e.y, s: e.s, t: 0, life: 0.66, a: e.a, d: e.d });
     if (S.matOles.length > 4) S.matOles.shift();
     ring(e.x, e.y, '#F5C542', 4.2);
     ring(e.x, e.y, '#FFFBEB', 1.8);
     spark(wx(e.x), wy(e.y), 10, '#F5C542', 160);
+    tfxOff();
   }
 
   // 🐂 EL TORO! breaks out of the wall BEHIND the opponent (e.sx / e.sy is that
@@ -11849,6 +12019,7 @@
   // frame the engine's toroOn ends — toroSndStep), dust and a hard kick down
   // the charge line
   function toroFireFx(e) {
+    tfxOn(e.s);
     var side = e.s;
     if (S.toroSnd[side]) { sfxStop(S.toroSnd[side], 0.05); S.toroSnd[side] = null; }
     S.toroSnd[side] = sfxHold('matador_bull', 0, true);
@@ -11861,6 +12032,7 @@
     fineShake(2.2);
     S.flash = Math.min(0.6, S.flash + 0.10);
     zoomPunch(sx, sy, ZP_NORMAL);          // 🎥 the wall the bull broke out of
+    tfxOff();
   }
 
   // every frame: the bull's gallop clip rides the engine's own toroOn — the
@@ -11921,9 +12093,10 @@
   // Presentation only: the engine's event is read, never written.
   var SAT_TICK_FLASH = 0.10;        // s: the victim flash pulse on each tick
   function satRingTickFx(e) {
+    tfxOn(e.s);
     var rec = S.satTicks;
     var vside = (e.v !== undefined) ? e.v : foeIdx(e.s);
-    rec.push({ x: e.x, y: e.y, a: e.a || 0, t: S.now, side: vside });
+    rec.push({ x: e.x, y: e.y, a: e.a || 0, t: S.now, side: vside, sside: e.s });
     if (rec.length > 32) rec.shift();
     var px = wx(e.x), py = wy(e.y);
     var ca = Math.cos(e.a || 0), sa = Math.sin(e.a || 0);
@@ -11955,6 +12128,7 @@
     spark(px, py, 10, '#F8E0A6', 200);
     spark(px, py, 5, '#FFF8E6', 140);
     sparkCone(px + ca * 30, py + sa * 30, ca, sa, 6, '#FFF8E6', 240, 0.85);
+    tfxOff();
   }
 
   // 🪐 SATURN v13 (2026-12-26) — SUPERNOVA. The reworked SINGULARITY ends its
@@ -11976,6 +12150,7 @@
   var SAT_NOVA_VIOLET = '150,96,255';   // #9660FF — the violet arm
   var SAT_NOVA_DEEP   = '109,59,181';   // #6D3BB5 — the deep violet
   function satNovaFx(e) {
+    tfxOn(e.s);
     var b = S.st && S.st.b ? S.st.b[e.s] : null;
     var br = e.r || (b && b.ch && b.ch.burstR) || 20;
     var R = br * unitPx;
@@ -12015,6 +12190,7 @@
     // ⑤ one-shot voice: the generic blast clip (the saturn_pull loop fades out
     //    on its own when the cast clock ends — see satSndStep)
     playSfx('boom', { x: e.x, y: e.y });
+    tfxOff();
   }
 
   // 🪐 every frame: the two held SATURN clips ride the engine's own state.
@@ -12043,8 +12219,9 @@
   // (0.52 s: 쩌저적 → 쾅 — `crack` now, `boom` when the freeze lifts via
   // S.boomArm) and the heaviest camera kick. hit_hammer rang from hitFeel.
   function matadorBurst(e) {
+    tfxOn(e.s);
     var n = hitNormal(e), x = wx(e.x), y = wy(e.y);
-    var pal = ULT_COL.matador;
+    var pal = ultCol('matador', e.s);
     var i;
     for (i = 0; i < 4; i++) ring(e.x, e.y, i === 0 ? '#FFFFFF' : (i === 1 ? pal.hot : pal.a), 4 + i * 4.6);
     impactRing(e.x, e.y, n.x, n.y, pal.b, true);
@@ -12062,6 +12239,7 @@
     punch(n.x, n.y, 24);
     fineShake(3.0);
     zoomPunch(x, y, ZP_HEAVY);
+    tfxOff();
   }
 
   // 🧣 THE MUELETA — painted from the engine's own Verlet nodes (b.cape). The
@@ -12297,6 +12475,7 @@
     // ① the wind-up telegraph — a dashed gold line down the locked charge line
     for (var s2 = 0; s2 < nSide(); s2++) {
       var b2 = S.st.b[s2];
+      tfxOn(s2);
       if (!b2 || b2.ch.id !== 'matador' || !(b2.hp > 0)) continue;
       if (!(b2.ultAct > 0) || b2.ch.ultKind !== 'toro' || b2.toroFire) continue;
       var wnd2 = b2.ch.ultWind || 0;
@@ -12325,6 +12504,7 @@
     ctx.lineCap = 'round';
     for (var i = 0; i < S.matSwings.length; i++) {
       var m = S.matSwings[i];
+      tfxOn(m.s);
       var delta = (m.dir || 1) * (m.arc || 1.75);
       var fT = m.t - m.wind;
       if (fT < 0) continue;
@@ -12355,6 +12535,7 @@
     // ③ OLÉ! — the gold word popping off the matador who slipped the horns
     for (var j = 0; j < S.matOles.length; j++) {
       var o = S.matOles[j];
+      tfxOn(o.s);
       var kk = o.t / o.life;
       if (kk >= 1) continue;
       var pop = 1 - Math.pow(1 - Math.min(1, o.t / 0.16), 3);
@@ -12377,6 +12558,7 @@
       ctx.restore();
     }
     ctx.restore();
+    tfxOff();
   }
 
   /* ==================================================== ♜ ROOK — AXIS DASH & CROSS SLAM
@@ -12479,13 +12661,15 @@
   }
 
   function rookDashFx(e) {
+    tfxOn(e.s);
     var b = S.st && S.st.b[e.s];
     var rpx = (b ? b.r : 4.6) * unitPx;
     var sx = wx(e.x) - (e.dx || 0) * rpx;
     var sy = wy(e.y) - (e.dy || 0) * rpx;
     sparkCone(sx, sy, -(e.dx || 0), -(e.dy || 0), 8, '#8A93B5', 130, 1.4);
-    ring(e.x - (e.dx || 0) * (b ? b.r : 4.6), e.y - (e.dy || 0) * (b ? b.r : 4.6), ULT_COL.rook.a, 2.2);
+    ring(e.x - (e.dx || 0) * (b ? b.r : 4.6), e.y - (e.dy || 0) * (b ? b.r : 4.6), ultCol('rook', e.s).a, 2.2);
     S.flash = Math.min(0.5, S.flash + 0.03);
+    tfxOff();
   }
 
   // ♜ THE DASH HITS THE FAR WALL (`rookwall`). 2026-12-22, the user: 「돌진후
@@ -12502,6 +12686,7 @@
   // (kick + fine buzz + heavy zoom punch + the S.rkQ quake) with a 2-frame
   // hit-stop. Everything is page-side; no engine value moves.
   function rookWallFx(e) {
+    tfxOn(e.s);
     var b = S.st && S.st.b[e.s];
     var br = b ? b.r : 4.6;
     var rpx = br * unitPx;
@@ -12512,17 +12697,17 @@
     var heavy = !!e.ult;
     playSfx('rook_wall', { x: e.x, y: e.y });
     // ① the clean wall-impact record (clipped to the mat in drawRkWalls)
-    S.rkWalls.push({ x: cwx, y: cwy, ux: ux, uy: uy, t: 0,
+    S.rkWalls.push({ x: cwx, y: cwy, ux: ux, uy: uy, t: 0, s: e.s,
                      life: heavy ? 0.44 : 0.36, heavy: heavy, br: br });
     if (S.rkWalls.length > 6) S.rkWalls.shift();
     // ② the game's own arena-clipped contact shockwave, at the wall point
-    impactRing(cwx, cwy, nx, ny, ULT_COL.rook.b, true);
+    impactRing(cwx, cwy, nx, ny, ultCol('rook', e.s).b, true);
     impactRing(cwx, cwy, nx, ny, '#FFFFFF', false);
     // ③ directional sparks thrown back off the wall: a white-hot core cone,
     // slate shards and rook-indigo embers + a burst of dots on the contact
     sparkCone(ix, iy, nx, ny, heavy ? 30 : 26, '#FFFFFF', heavy ? 370 : 330, 1.30);
     sparkCone(ix, iy, nx, ny, heavy ? 18 : 15, '#8A93B5', heavy ? 310 : 275, 1.85);
-    sparkCone(ix, iy, nx, ny, heavy ? 10 : 9, ULT_COL.rook.a, heavy ? 250 : 215, 2.30);
+    sparkCone(ix, iy, nx, ny, heavy ? 10 : 9, ultCol('rook', e.s).a, heavy ? 250 : 215, 2.30);
     spark(ix, iy, heavy ? 22 : 18, '#6B78E8', heavy ? 300 : 260);
     // ④ dust thrown off both flanks of the wall and stone chips kicked inward
     rookWallBurst(ix, iy, ux, uy, heavy);
@@ -12538,6 +12723,7 @@
     S.flash = Math.min(0.7, S.flash + (heavy ? 0.16 : 0.13));
     S.hitFlash = Math.max(S.hitFlash, heavy ? 0.85 : 0.7);
     if (S.freeze < 0.035) S.freeze = 0.035;  // a 2-frame stop on the crash
+    tfxOff();
   }
 
   // ♜ THE DASH BLOW ON A BODY (`rook` event) — 2026-12-22, the user:
@@ -12559,6 +12745,7 @@
   //   · voice     rook_hit, once (sfxImpact → hitSoundFor 'rook')
   // Presentation only: the engine's event is read, never written.
   function rookHitFeel(e) {
+    tfxOn(e.s);
     var n = hitNormal(e);
     var hx = wx(e.x), hy = wy(e.y);
     var ab = S.st && S.st.b[e.s], vb = S.st && S.st.b[e.v];
@@ -12592,17 +12779,17 @@
 
     // ④ the contact burst: the wall crash's palette (white-hot, slate, indigo)
     // thrown ALONG the charge, plus a small back splash — clean streaks only
-    impactRing(e.x, e.y, n.x, n.y, ULT_COL.rook.b, true);
+    impactRing(e.x, e.y, n.x, n.y, ultCol('rook', e.s).b, true);
     impactRing(e.x, e.y, n.x, n.y, '#FFFFFF', false);
     sparkCone(hx, hy, ux, uy, 26, '#FFFFFF', 350, 1.22);
     sparkCone(hx, hy, ux, uy, 14, '#8A93B5', 285, 1.78);
-    sparkCone(hx, hy, ux, uy, 9, ULT_COL.rook.a, 235, 2.25);
-    sparkCone(hx, hy, -ux, -uy, 6, ULT_COL.rook.b, 150, 1.9);
+    sparkCone(hx, hy, ux, uy, 9, ultCol('rook', e.s).a, 235, 2.25);
+    sparkCone(hx, hy, -ux, -uy, 6, ultCol('rook', e.s).b, 150, 1.9);
     spark(hx, hy, 16, '#6B78E8', 250);
 
     // ⑤ the impact record (drawRkHits): the shock ring, the core flash, the
     // speed streaks — plus the short chip/dust burst, inside the mat
-    S.rkHits.push({ x: e.x, y: e.y, ux: ux, uy: uy, t: 0, life: 0.30,
+    S.rkHits.push({ x: e.x, y: e.y, ux: ux, uy: uy, t: 0, life: 0.30, s: e.s,
                     br: (vb ? vb.r : 4.6) });
     if (S.rkHits.length > 4) S.rkHits.shift();
     rookHitBurst(hx, hy, ux, uy);
@@ -12610,6 +12797,7 @@
     // ⑥ the blow's own voice — rook_hit, once (sfxImpact throttles and pays
     // from the shared token bucket, like every other hit)
     sfxImpact(e);
+    tfxOff();
   }
 
   // the short chip + dust burst of a dash blow (rookHitBurst): a few puffs
@@ -12710,10 +12898,11 @@
   //   ③ the first 0.10 s: short streaks thrown inward along the normal
   function drawRkWalls() {
     if (!S.rkWalls.length) return;
-    var pal = ULT_COL.rook;
+    var pal;   // v23.1.0 — per-record team light (set in the loop)
     var sc = unitPx / 9.54;
     for (var i = 0; i < S.rkWalls.length; i++) {
       var w = S.rkWalls[i];
+      pal = ultCol('rook', w.s);
       var k = w.t / w.life;
       if (k >= 1) continue;
       var cx = wx(w.x), cy = wy(w.y);
@@ -12791,10 +12980,11 @@
   //      (white / point-indigo lines), straddling the body
   function drawRkHits() {
     if (!S.rkHits.length) return;
-    var pal = ULT_COL.rook;
+    var pal;   // v23.1.0 — per-record team light (set in the loop)
     var sc = unitPx / 9.54;
     for (var i = 0; i < S.rkHits.length; i++) {
       var w = S.rkHits[i];
+      pal = ultCol('rook', w.s);
       var k = w.t / w.life;
       if (k >= 1) continue;
       var cx = wx(w.x), cy = wy(w.y);
@@ -12862,7 +13052,8 @@
   // bands; this is the floor: the spread wave record, the dust/chips and the
   // camera stop.
   function rookSlamFx(e) {
-    var pal = ULT_COL.rook;
+    tfxOn(e.s);
+    var pal = ultCol('rook', e.s);
     // THE LANDING VOICE — the user's pick #3 (rook_crossslam, onset 0 ms /
     // peak 271 ms): held in S.rkSlamSnd[side] and stopped at 2.00 s (1.80 s
     // full + 0.20 s fade), or at once on death / match end / reset (rkSlamSndStep)
@@ -12891,6 +13082,7 @@
     if (S.rkSlams.length > 3) S.rkSlams.shift();
     // the centre blows out on the impact frame itself (4 directions, small)
     for (var ci = 0; ci < 4; ci++) rookSlamBurst(e.x, e.y, ci * Math.PI * 0.5, 1.25, 3, ci < 2 ? 1 : 0);
+    tfxOff();
   }
 
   // one station of the cross shockwave, in world coords: dust puffs thrown to
@@ -12947,10 +13139,11 @@
   // clouds (drawRkDust) and the stone chips (drawRkDebris) carry the rest.
   function drawRkSlams() {
     if (!S.rkSlams.length) return;
-    var pal = ULT_COL.rook;
+    var pal;   // v23.1.0 — per-record team light (set in the loop)
     var sc = unitPx / 9.54;
     for (var i = 0; i < S.rkSlams.length; i++) {
       var w = S.rkSlams[i];
+      pal = ultCol('rook', w.s);
       var p = w.t / w.life;
       if (p >= 1) continue;
       var wk = Math.min(1, w.t / w.dur);
@@ -13068,8 +13261,9 @@
   // CROSS SLAM's blow on a body (the k:'ult' event of the landing): the
   // THUNDER SMASH storm in the royal indigo point light
   function rookUltBurst(e) {
+    tfxOn(e.s);
     var n = hitNormal(e), x = wx(e.x), y = wy(e.y);
-    var pal = ULT_COL.rook, i;
+    var pal = ultCol('rook', e.s), i;
     for (i = 0; i < 4; i++) ring(e.x, e.y, i === 0 ? '#FFFFFF' : (i === 1 ? pal.hot : pal.a), 4 + i * 4.6);
     impactRing(e.x, e.y, n.x, n.y, pal.b, true);
     impactRing(e.x, e.y, -n.y, n.x, pal.a, true);
@@ -13084,6 +13278,7 @@
     punch(n.x, n.y, 24);
     fineShake(3.0);
     zoomPunch(x, y, ZP_HEAVY);
+    tfxOff();
   }
 
   function drawRookFx() {
@@ -13098,6 +13293,7 @@
     for (s = 0; s < nSide(); s++) {
       b = S.st.b[s]; ch = b ? b.ch : null;
       if (!b || !ch || ch.id !== 'rook' || !(b.hp > 0)) continue;
+      tfxOn(s);
       // ② the dash's speed lines, afterimages and chevrons (CROSS SLAM has no
       // charge — its landing wave is drawn below as ④)
       var dashOn = b.rkDashOn;
@@ -13152,6 +13348,7 @@
     drawRkDust();
     drawRkDebris();
     ctx.restore();
+    tfxOff();
   }
 
   /* ==================================================== 💣 BOMBER — C4 & REMOTE
@@ -13376,7 +13573,7 @@
           var ty1 = wy(p.y - p.vy * kk + 0.5 * bg * kk * kk);
           var fk = 1 - ti / 10;
           ctx.globalAlpha = 0.10 + 0.46 * fk;
-          ctx.fillStyle = ULT_COL.bomber.a;
+          ctx.fillStyle = ultCol('bomber', p.side).a;
           ctx.beginPath();
           ctx.arc(tx1, ty1, s * (0.07 + 0.17 * fk), 0, Math.PI * 2);
           ctx.fill();
@@ -13390,7 +13587,7 @@
       if (casting) {
         var pu = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(S.now * 38 + i * 0.9));
         ctx.beginPath(); ctx.arc(x, y, s * 0.82, 0, Math.PI * 2);
-        ctx.strokeStyle = hexA(ULT_COL.bomber.b, 0.50 * pu);
+        ctx.strokeStyle = hexA(ultCol('bomber', p.side).b, 0.50 * pu);
         ctx.lineWidth = 1.7;
         ctx.stroke();
       }
@@ -13446,14 +13643,24 @@
   // one blast record: the four shells are built here once (angles, start radii,
   // drift, delays), then only drawn — a DETONATE can throw thirty of these in
   // one frame and none of them should cost a gradient
-  function isaacBoom(x, y, r, big) {
+  function isaacBoom(x, y, r, big, side) {
     var life = big ? 0.94 : 0.78;
+    // v23.1.0 — 2v2: the blast palette wears the bomber's TEAM light (the soot
+    // char stays charcoal). Resolved here once, so the puff-sprite cache is
+    // keyed by the team colour and never shared with the 1v1 fire palette.
+    var BCOL = BOOM_COL;
+    if (team2v2()) {
+      tfxOn(side);
+      BCOL = { core: '#FFFFFF', cream: tfxCol(BOOM_COL.cream), amber: tfxCol(BOOM_COL.amber),
+               ember: tfxCol(BOOM_COL.ember), char: BOOM_COL.char };
+      tfxOff();
+    }
     var b = { x: x, y: y, t: 0, life: life, r: r, big: !!big,
-              rings: [{ c: BOOM_COL.char, n: big ? 12 : 10, d0: 0.86, d1: 1.55, r0: 0.26, r1: 0.50, del: 0.08, lf: 0.74, up: -0.72, ou: 0 },
-                      { c: BOOM_COL.ember, n: big ? 8 : 7, d0: 0.60, d1: 1.32, r0: 0.30, r1: 0.52, del: 0.04, lf: 0.56, up: -0.36, ou: 1 },
-                      { c: BOOM_COL.amber, n: big ? 8 : 7, d0: 0.42, d1: 1.10, r0: 0.30, r1: 0.52, del: 0.02, lf: 0.50, up: -0.24, ou: 1 },
-                      { c: BOOM_COL.cream, n: big ? 9 : 8, d0: 0.26, d1: 0.92, r0: 0.26, r1: 0.46, del: 0.00, lf: 0.42, up: -0.14, ou: 1 }],
-              puffs: [] };
+              rings: [{ c: BCOL.char, n: big ? 12 : 10, d0: 0.86, d1: 1.55, r0: 0.26, r1: 0.50, del: 0.08, lf: 0.74, up: -0.72, ou: 0 },
+                      { c: BCOL.ember, n: big ? 8 : 7, d0: 0.60, d1: 1.32, r0: 0.30, r1: 0.52, del: 0.04, lf: 0.56, up: -0.36, ou: 1 },
+                      { c: BCOL.amber, n: big ? 8 : 7, d0: 0.42, d1: 1.10, r0: 0.30, r1: 0.52, del: 0.02, lf: 0.50, up: -0.24, ou: 1 },
+                      { c: BCOL.cream, n: big ? 9 : 8, d0: 0.26, d1: 0.92, r0: 0.26, r1: 0.46, del: 0.00, lf: 0.42, up: -0.14, ou: 1 }],
+              puffs: [], pal: BCOL };
     for (var ri = 0; ri < b.rings.length; ri++) {
       var R = b.rings[ri];
       for (var i = 0; i < R.n; i++) {
@@ -13529,6 +13736,7 @@
       var b = S.booms[i];
       var x = wx(b.x), y = wy(b.y);
       var T = b.t;
+      var BC = b.pal || BOOM_COL;   // v23.1.0 — 2v2 team blast palette (resolved at spawn)
       // ① the light UNDER the cloud — a white-hot flash for the first frames and
       // a warm halo just outside it, drawn FIRST so the cartoon blobs sit
       // crisply in front of the light instead of drowning in it
@@ -13536,10 +13744,10 @@
       if (fk < 1) {
         var fr = b.r * unitPx * (0.62 + 0.78 * Math.pow(fk, 0.38));
         ctx.globalAlpha = (1 - fk * fk) * 0.98;
-        ctx.drawImage(puffSprite(BOOM_COL.core), x - fr, y - fr, fr * 2, fr * 2);
+        ctx.drawImage(puffSprite(BC.core), x - fr, y - fr, fr * 2, fr * 2);
         ctx.globalAlpha = (1 - fk) * 0.40;
         var fr2 = fr * 1.28;
-        ctx.drawImage(puffSprite(BOOM_COL.amber), x - fr2, y - fr2, fr2 * 2, fr2 * 2);
+        ctx.drawImage(puffSprite(BC.amber), x - fr2, y - fr2, fr2 * 2, fr2 * 2);
       }
       // ② the cluster on top of it: every blob grows out of its start size,
       // drifts out and fades — the dark rim first, the cream cluster last, so
@@ -13559,14 +13767,14 @@
         var rr = (pf.r0 + (pf.r1 - pf.r0) * e) * unitPx;
         var cx2 = x + Math.cos(pf.a) * pf.d * e * unitPx;
         var cy2 = y + Math.sin(pf.a) * pf.d * e * unitPx + pf.drift * e * unitPx;
-        var al = pf.sp === BOOM_COL.char ? 0.72 * Math.min(1, 2.2 * (1 - k))
+        var al = pf.sp === BC.char ? 0.72 * Math.min(1, 2.2 * (1 - k))
                                         : Math.min(1, 3.2 * (1 - k));
         if (pf.ou) {
           // the cartoon edge: a charcoal blob a little larger underneath, then
           // the colour on top — the dark rim that is left showing is the line
           // the reference draws around every blob
           ctx.globalAlpha = al;
-          ctx.drawImage(puffSprite(BOOM_COL.char), cx2 - rr * 1.13, cy2 - rr * 1.13,
+          ctx.drawImage(puffSprite(BC.char), cx2 - rr * 1.13, cy2 - rr * 1.13,
                         rr * 2.26, rr * 2.26);
           ctx.drawImage(puffSprite(pf.sp), cx2 - rr, cy2 - rr, rr * 2, rr * 2);
         } else {
@@ -13606,7 +13814,7 @@
   // soot and chips. No sound and no hit-stop — the `detonate` frame owns both,
   // so a thirty-pack stack is ONE 쾅, not thirty.
   function bombBlastFx(e) {
-    isaacBoom(e.x, e.y, 9.2 + Math.random() * 0.8, false);
+    isaacBoom(e.x, e.y, 9.2 + Math.random() * 0.8, false, e.s);
   }
 
   // 💣 a pack latching onto the wall: a small grey puff in the direction it met
@@ -13655,11 +13863,11 @@
       ctx.lineCap = 'round';
       // the red glow the line leaves in the air
       ctx.globalAlpha = 0.20 * df;
-      ctx.strokeStyle = ULT_COL.spear.b; ctx.lineWidth = 34;
+      ctx.strokeStyle = ultCol('spear', s).b; ctx.lineWidth = 34;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       // the beam of the cut
       ctx.globalAlpha = 0.82 * df;
-      ctx.strokeStyle = ULT_COL.spear.a; ctx.lineWidth = 9;
+      ctx.strokeStyle = ultCol('spear', s).a; ctx.lineWidth = 9;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       // white-hot core, thinner than the eye expects
       ctx.globalAlpha = 0.95 * df;
@@ -13672,7 +13880,7 @@
         ctx.fillStyle = '#FFFFFF'; ctx.fill();
         ctx.globalAlpha = 0.30;
         ctx.beginPath(); ctx.arc(x2, y2, 18, 0, Math.PI * 2);
-        ctx.fillStyle = ULT_COL.spear.a; ctx.fill();
+        ctx.fillStyle = ultCol('spear', s).a; ctx.fill();
       }
       ctx.globalAlpha = 1;
       ctx.restore();
@@ -13742,6 +13950,7 @@
       ctx.clip();
       for (i = 0; i < S.bbeams.length; i++) {
         var bm = S.bbeams[i];
+        tfxOn(bm.side);
         // ③ THE CHASE — the caster owns the line for as long as its cast runs
         if (bm.live) {
           var lb = S.st && S.st.b[bm.side];
@@ -13873,6 +14082,7 @@
 
     for (s = 0; s < nSide(); s++) {
       b = S.st.b[s]; ch = b.ch; pal = P[s];
+      tfxOn(s);
       cx = wx(b.x); cy = wy(b.y);
       r = b.r * unitPx;
       if (!ultVis(b)) continue;
@@ -14001,6 +14211,7 @@
       }
     }
 
+    tfxOff();
     // 🔨 the lightning the smash throws (and its crackle) — drawn over the
     // fighters, inside the arena so it never reaches the stat cards
     if (S.bolts.length) {
@@ -14025,7 +14236,7 @@
       ctx.beginPath();
       ctx.moveTo(lk.x, lk.y);
       ctx.lineTo(lk.x + Math.cos(lk.a) * 1500, lk.y + Math.sin(lk.a) * 1500);
-      ctx.strokeStyle = ULT_COL.spear.a;
+      ctx.strokeStyle = ultCol('spear', lk.s).a;
       ctx.lineWidth = 2.6;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -14667,6 +14878,7 @@
     // TOXIC BURST dash (the generic speed trail read as a green club here)
     for (s = 0; s < nSide(); s++) {
       var pb = S.st.b[s];
+      tfxOn(s);
       if (!pb || !pb.ch || pb.ch.id !== 'claw' || !(pb.ultAct > 0)) continue;
       var pw = pb.ch.ultWind || 0;
       if (pb.ultT < pw || pb.ultDone) continue;
@@ -14694,6 +14906,7 @@
       ctx.restore();
     }
 
+    tfxOff();
     // ---- 2 · POISON aura, one per poisoned side + ONE PILL PER POISONED BODY
     for (s = 0; s < nSide(); s++) {
       var v = S.st.venom ? S.st.venom[s] : null;
@@ -14815,6 +15028,7 @@
     ctx.clip();
     for (var s = 0; s < nSide(); s++) {
       var b = S.st.b[s];
+      tfxOn(s);
       if (!b || !b.ch || b.ch.id !== 'claw' || !(b.hp > 0)) continue;
       var arm = S.clawArm[s];
       // both fists can be live at once: the left is still coming back when the
@@ -14932,6 +15146,7 @@
       }                                  // ← per-fist loop
     }
     ctx.restore();
+    tfxOff();
   }
 
   // 🐾 THE CUTS — the three steel crescents a swipe leaves, drawn in their own
@@ -14947,6 +15162,7 @@
     ctx.clip();
     for (var i = 0; i < S.claws.length; i++) {
       var c = S.claws[i];
+      tfxOn(c.s);
       var k = c.t / c.life;
       if (k >= 1) continue;
       var mirS = P[c.s] === MIRROR;
@@ -14981,6 +15197,7 @@
       }
     }
     ctx.restore();
+    tfxOff();
   }
 
   // 🐾 TOXIC BURST's venom bloom — drawn UNDER the fighters (the page calls it
@@ -14995,6 +15212,7 @@
     ctx.clip();
     for (var i = 0; i < S.bursts.length; i++) {
       var bb = S.bursts[i], bk = bb.t / bb.life;
+      tfxOn(bb.s);
       var ba = Math.max(0, 1 - bk);
       if (ba <= 0.01) continue;
       var bx2 = wx(bb.x), by2 = wy(bb.y);
@@ -15023,6 +15241,7 @@
       }
     }
     ctx.restore();
+    tfxOff();
   }
 
   // 🐾 the smoke of TOXIC BURST's hit, drawn in TWO passes off one array. The
@@ -15051,6 +15270,7 @@
     ctx.clip();
     for (var p2 = 0; p2 < S.venomSmoke.length; p2++) {
       var q = S.venomSmoke[p2];
+      tfxOn(q.s);
       if (!!q.front !== !!front) continue;
       var k = q.t / q.life;
       var grow = 1 - Math.pow(1 - k, 2.3);
@@ -15070,6 +15290,7 @@
       ctx.beginPath(); ctx.arc(px2, py2, rad, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+    tfxOff();
   }
 
   // 🐾 TOXIC BURST's landing washes the floor violet for ~0.22 s (the same
@@ -15368,6 +15589,7 @@
   function bloodSuckFx(side) {
     var b = S.st && S.st.b[side];
     if (!b) return;
+    tfxOn(side);
     var r = b.r * unitPx;
     var cx = wx(b.x), cy = wy(b.y);
     var aim = b.ultAim === undefined ? b.ang : b.ultAim;
@@ -15384,10 +15606,11 @@
       S.parts.push({ x: sx, y: sy,
                      vx: dx / m * sp - dy / m * sw, vy: dy / m * sp + dx / m * sw,
                      life: 0.12 + Math.random() * 0.12, max: 0.24,
-                     col: q < 0.30 ? '#E11D48' : (q < 0.72 ? '#8C0D24' : '#5C0114'),
+                     col: tfxCol(q < 0.30 ? '#E11D48' : (q < 0.72 ? '#8C0D24' : '#5C0114')),
                      r: 1.0 + Math.random() * 1.3, st: 1 });
     }
     if (S.parts.length > 210) S.parts.splice(0, S.parts.length - 210);
+    tfxOff();
   }
 
   /* ------------------------------------------------------------------- hud */
@@ -15812,8 +16035,8 @@
        1줄: 이름(바깥쪽, 아이콘은 바깥) + 필살기 이름 + % / ACTIVE (안쪽)
        2줄: 대표 스탯 1개 (label + 큰 숫자) — 설명줄 없음
      사이: 게이지 바 5px (3.33d). kind:
-       'black'  — 2v2 BLACK: #10131b 바탕 + #C9D3E6 1d 보더
-       'silver' — 2v2 SILVER: #D7DEEB 바탕 + 어두운 잉크 (#111827)
+       'black'  — 2v2 BLACK: #111318 바탕 + #4B5563 보더 + #9CA3AF 좌측 레일
+       'silver' — 2v2 SILVER: #E2E8F0 바탕 + 어두운 잉크 (#111827) + #94A3B8 우측 레일
        'char'   — FFA·RAID: 캐릭터 컬러 1d 보더 + 2d(3px) 좌측 레일 ------------- */
   function drawSlimCard(i, x, ry, w, h, kind) {
     var b = S.st.b[i], ch = b.ch;
@@ -15831,17 +16054,21 @@
       ctx.fillStyle = pal.main;
       ctx.fillRect(x, ry, 2, h);
     } else if (isLight) {
-      ctx.fillStyle = '#D7DEEB';
+      ctx.fillStyle = TEAM_SILVER.main;              // v23.1.0 SILVER slab #E2E8F0
       ctx.fillRect(x, ry, w, h);
       ctx.strokeStyle = 'rgba(7,11,20,.92)';
       ctx.lineWidth = 1.2;
       ctx.strokeRect(x + 0.6, ry + 0.6, w - 1.2, h - 1.2);
+      ctx.fillStyle = TEAM_SILVER.dark;              // team accent rail (outer/right edge)
+      ctx.fillRect(x + w - 2, ry, 2, h);
     } else {
-      ctx.fillStyle = '#10131b';
+      ctx.fillStyle = '#111318';                    // v23.1.0 BLACK slab (not TEAM_BLACK.main — that is the charcoal BALL body #414858)
       ctx.fillRect(x, ry, w, h);
-      ctx.strokeStyle = '#C9D3E6';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 0.5, ry + 0.5, w - 1, h - 1);
+      ctx.strokeStyle = TEAM_BLACK.rim;              // gunmetal border #4B5563
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x + 0.6, ry + 0.6, w - 1.2, h - 1.2);
+      ctx.fillStyle = TEAM_BLACK.accent;             // team accent rail (outer/left edge)
+      ctx.fillRect(x, ry, 2, h);
     }
     var isR = isLight;                 // SILVER (right column) reads right-aligned
     var ko = !(b.hp > 0);
@@ -15882,7 +16109,7 @@
     var gx = x + pad, gw = w - pad * 2, gy = ry + 28, gh = 3.33;
     ctx.fillStyle = isLight ? 'rgba(17,24,39,.18)' : 'rgba(255,255,255,.14)';
     ctx.fillRect(gx, gy, gw, gh);
-    ctx.fillStyle = casting ? '#ffb703' : (uf >= 0.999 ? '#ffd24a' : (isLight ? '#3b4a67' : pal.main));
+    ctx.fillStyle = casting ? '#ffb703' : (uf >= 0.999 ? '#ffd24a' : (isLight ? '#64748B' : (kind === 'char' ? pal.main : TEAM_BLACK_UI.main)));
     if (isR) ctx.fillRect(gx + gw - gw * uf, gy, gw * uf, gh);
     else ctx.fillRect(gx, gy, gw * uf, gh);
     // row 2 — ONE representative stat (40px value / 19px label @1080)
@@ -15901,7 +16128,7 @@
       vfs = Math.max(13, vfs * (room / vw) * 0.99);
     }
     var baseY = ry + 60.7;
-    var vcol = (kind === 'char') ? pal.bright : ink;
+    var vcol = (kind === 'char') ? pal.bright : (isLight ? '#111827' : TEAM_BLACK_UI.main);   // v23.1.0 — BLACK point #CBD5E1
     if (isR) {
       var vleft = x + w - pad - vw;
       ctx.textAlign = 'left';
@@ -16274,6 +16501,7 @@
       var b = S.st.b[i];
       if (!b || !b.ch || b.ch.ultKind !== 'timefreeze' || !(b.hp > 0)) continue;
       if (!(b.ultOn && b.ultAct > 0)) continue;
+      tfxOn(i, 1);
       var ch = b.ch, dur = ch.ultDur || 1.2;
       var age = dur - b.ultAct;
       var k = Math.min(1, age / 0.10) * Math.min(1, b.ultAct / 0.16);
@@ -16298,6 +16526,7 @@
       ctx.strokeRect(AR.x + 2, AR.y + 2, AR.s - 4, AR.s - 4);
       ctx.restore();
     }
+    tfxOff();
   }
 
   // ⏳ TIME FREEZE — the top layer (over the bodies, with the other fx)
@@ -16309,6 +16538,7 @@
       if (b && b.ch && b.ch.ultKind === 'timefreeze' && b.hp > 0 && b.ultOn && b.ultAct > 0) { c = b; break; }
     }
     if (!c) return;
+    tfxOn(c.side, 1);
     var ch = c.ch, dur = ch.ultDur || 1.2;
     var age = dur - c.ultAct;
     var k = Math.min(1, age / 0.10) * Math.min(1, c.ultAct / 0.16);
@@ -16344,6 +16574,7 @@
     ctx.strokeStyle = 'rgba(203,213,225,' + (0.85 * k).toFixed(3) + ')';
     ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.stroke();
     ctx.restore();
+    tfxOff();
   }
 
   /* ===================================================== 🪐 SATURN — 18th FIGHTER
@@ -16500,6 +16731,7 @@
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
       if (!b || b.ch.id !== 'saturn' || !(b.hp > 0)) continue;
+      tfxOn(side);
       var cx = wx(b.x), cy = wy(b.y);
       var R = satRingPx(b);
       var hot = Math.max(0, Math.min(1, b.satRingHot || 0));
@@ -16653,6 +16885,7 @@
       }
       ctx.restore();
     }
+    tfxOff();
   }
 
   // 🪐 SATURN v3 (2026-12-25) — BLACK CUBE form during GRAVITY PULL.
@@ -17051,6 +17284,7 @@
     if (!tk || !tk.length) return;
     for (var i = 0; i < tk.length; i++) {
       var c = tk[i];
+      tfxOn(c.sside);
       var age = S.now - c.t;
       if (age < 0 || age > 0.34) continue;
       var kk = age / 0.34;
@@ -17123,6 +17357,7 @@
       ctx.stroke();
       ctx.restore();
     }
+    tfxOff();
   }
 
   // 🪐 SATURN v13 — the supernova storm: two expanding shockwave rings (a
@@ -17141,6 +17376,7 @@
     ctx.lineCap = 'round';
     for (var n = 0; n < ns.length; n++) {
       var r = ns[n];
+      tfxOn(r.side);
       var age = S.now - r.t0;
       if (age < 0) continue;
       var cx = r.cx, cy = r.cy, R = r.R;
@@ -17214,6 +17450,7 @@
       }
     }
     ctx.restore();
+    tfxOff();
   }
 
   // 🪐 v13 — the engine's own `b.satBurst` (1 -> 0 over `ultLinger` 0.35 s): a
@@ -17247,6 +17484,7 @@
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
       if (!b || b.ch.id !== 'saturn' || !(b.hp > 0)) continue;
+      tfxOn(side);
       ctx.save();
       ctx.beginPath();
       ctx.rect(AR.x, AR.y, AR.s, AR.s);
@@ -17261,6 +17499,7 @@
     ctx.beginPath();
     ctx.rect(AR.x, AR.y, AR.s, AR.s);
     ctx.clip();
+    tfxOff();
     drawSaturnTicks();
     drawSatNovas();
     ctx.restore();
@@ -17296,10 +17535,10 @@
     // team labels (top corners, above row 1)
     ctx.textAlign = 'left';
     ctx.font = '900 10px "Barlow Condensed","Pretendard",sans-serif';
-    ctx.fillStyle = '#C9D3E6';
+    ctx.fillStyle = TEAM_BLACK.accent;         // v23.1.0 — BLACK point grey
     ctx.fillText('BLACK', AR.x, 33);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#D7DEEB';
+    ctx.fillStyle = TEAM_SILVER.bright;        // v23.1.0 — SILVER glow
     ctx.fillText('SILVER', AR.x + AR.s, 33);
     for (var i = 0; i < 4; i++) {
       var b = st ? st.b[i] : null;
@@ -17307,7 +17546,9 @@
       var ny = row ? 82 : 54;
       if (b) {
         ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
-        ctx.fillStyle = uiPalOf(b.ch.id).bright;
+        // v23.1.0 — team names (was the character's own UI palette):
+        // BLACK #CBD5E1 light steel · SILVER #F8FAFC glow
+        ctx.fillStyle = isR ? TEAM_SILVER.bright : TEAM_BLACK_UI.main;
         awLabel(b.ch.icon, b.ch.en, isR ? AR.x + AR.s : AR.x, ny, isR ? 'right' : 'left', isR);
       }
     }
@@ -17386,7 +17627,7 @@
           ctx.lineWidth = 7.5;
           var wtw = (S.st.winner === 0 ? 'BLACK WINS' : 'SILVER WINS');
           ctx.strokeText(wtw, DW / 2, by);
-          ctx.fillStyle = (S.st.winner === 0 ? '#C9D3E6' : '#F7FAFF');
+          ctx.fillStyle = (S.st.winner === 0 ? TEAM_BLACK.bright : TEAM_SILVER.bright);
           ctx.fillText(wtw, DW / 2, by);
           ctx.restore(); ctx.textBaseline = 'alphabetic';
         } else {
@@ -17432,7 +17673,7 @@
       var ba = kk < 0.12 ? kk / 0.12 : Math.max(0, 1 - (kk - 0.12) / 0.88);
       var sc = 1 + Math.max(0, 0.20 - kk * 0.8) * 0.7;    // the slam, short and inside the strap
       var name = ub.name;
-      var utc = ULT_COL[ub.cid];
+      var utc = ultCol(ub.cid, ub.side);
       var cy = AR.y + 30;                                  // strap centre, inside the mat
       ctx.save();
       ctx.beginPath();
@@ -17456,10 +17697,10 @@
       ctx.lineJoin = 'round';
       ctx.strokeStyle = 'rgba(4,6,11,.92)';
       ctx.strokeText(name, DW / 2, cy);
-      ctx.fillStyle = utc ? utc.a : ub.pal.bright;
+      ctx.fillStyle = utc ? (team2v2() ? utc.hot : utc.a) : ub.pal.bright;   // v23.1.0 — 2v2 team light
       ctx.fillText(name, DW / 2, cy);
       ctx.globalAlpha = Math.min(1, ba) * 0.9;
-      ctx.fillStyle = utc ? utc.b : ub.pal.main;
+      ctx.fillStyle = utc ? (team2v2() ? utc.a : utc.b) : ub.pal.main;
       ctx.fillRect(DW / 2 - tw / 2 - 16, cy + 24, tw + 32, 2);
       ctx.restore();
       ctx.textBaseline = 'alphabetic';
@@ -19418,51 +19659,61 @@
     drawBossBites();   // 🕷️ fangs snapping shut on the bitten victim
     ctx.restore();
   }
-  /* ---- v23.0.1 — 🕷️ RAID top HUD flipped: party names on the LEFT (one row of
-     three), boss name on the RIGHT (right-aligned, name then icon like 1v1's
-     right-hand label). No mode tag, no timer, no HP bars / numbers; the whole
-     block sits on one baseline right above the arena top (84d → 403px @1080,
-     ~20px over the mat at 424px). ------------------------------------------- */
+  /* ---- v23.1.0 — 🕷️ RAID top HUD (09:28 확정 스펙): party names are a
+     VERTICAL three-row stack on the LEFT (CLONE / BERSERKER / DAGGERS) in the
+     original 20px party font, the boss name a single roomy right-aligned line
+     (HOLLOW MOON / SPIDER / PYRAMID) in the original 34.67px boss font — NO
+     font auto-shrink and no gap squeezing. Every row sits in the band above
+     the arena top (AR.y = 98 design → 424 px @1080) and below design y 0
+     (screen 277 px), clear of the top hook pill (screen 104..178) and of the
+     arena frame. S._hudRaid holds this frame's measured geometry. ---------- */
   function drawHudRaid() {
     var st = S.st, B = st.boss, boss = st.b[B.side];
+    var FONT = '"Barlow Condensed","Pretendard",sans-serif';
+    var PARTY_FS = 20, BOSS_FS = 34.67;     // original fonts — never shrunk
+    var PITCH = 26;                         // line pitch of the 3-row party stack
+    var baseY = 84;                         // bottom row baseline (as v23.0.1's single row)
     ctx.textBaseline = 'alphabetic';
-    var baseY = 84;
-    // RIGHT: boss name (phase 2 turns it crimson)
-    ctx.font = '800 34.67px "Barlow Condensed","Pretendard",sans-serif';
-    ctx.fillStyle = B.phase >= 2 ? '#E11D48' : U[B.side].bright;
-    awLabel(boss.ch.icon, boss.ch.en, AR.x + AR.s, baseY, 'right', true);
-    // LEFT: three party names on one row — SPEAR · HOOK · ROOK (dead = dimmed)
-    ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
-    var sp = ctx.measureText(' ').width;
-    var ws = [], total = 0, i;
+    // ① measure: the party rows at their 20px font, the boss at its own 34.67px
+    ctx.font = '800 ' + PARTY_FS + 'px ' + FONT;
+    var spP = ctx.measureText(' ').width;
+    var ws = [], partyW = 0, i;
     for (i = 0; i < 3; i++) {
       var ch = st.b[i].ch;
       var wi = ch.icon ? ctx.measureText(ch.icon).width : 0;
       var wt = ctx.measureText(ch.en).width;
-      var w = wi + wt + ((wi && wt) ? sp : 0);
-      ws.push(w); total += w;
+      var w = wi + wt + ((wi && wt) ? spP : 0);
+      ws.push(w); if (w > partyW) partyW = w;
     }
-    var GAP = 26;
-    total += GAP * 2;
-    // scale the GAP (never the glyphs) only if a very long trio would crowd the boss
-    var bossW = ctx.measureText(boss.ch.en).width + ctx.measureText(boss.ch.icon || '').width + sp;
-    var room = (AR.x + AR.s) - AR.x - bossW - 22;   // 22d breathing gap before the boss
-    if (total > room && total > 2 * GAP) GAP = Math.max(10, GAP - Math.ceil((total - room) / 2));
-    var x = AR.x;
+    ctx.font = '800 ' + BOSS_FS + 'px ' + FONT;
+    var spB = ctx.measureText(' ').width;
+    var bwi = boss.ch.icon ? ctx.measureText(boss.ch.icon).width : 0;
+    var bwt = ctx.measureText(boss.ch.en).width;
+    var bossW = bwi + bwt + ((bwi && bwt) ? spB : 0);
+    var bossStart = AR.x + AR.s - bossW;
+    // RIGHT: the boss name alone in its own 34.67px (phase 2 turns it crimson)
+    ctx.fillStyle = B.phase >= 2 ? '#E11D48' : U[B.side].bright;
+    awLabel(boss.ch.icon, boss.ch.en, AR.x + AR.s, baseY, 'right', true);
+    // LEFT: the three party names stacked top → bottom (CLONE / BERSERKER / DAGGERS)
+    ctx.font = '800 ' + PARTY_FS + 'px ' + FONT;
     for (i = 0; i < 3; i++) {
       var pb = st.b[i];
-      ctx.globalAlpha = sideHpUI(i) > 0 ? 1 : 0.45;
+      ctx.globalAlpha = sideHpUI(i) > 0 ? 1 : 0.45;    // dead = dimmed
       ctx.fillStyle = U[i].main;
-      awLabel(pb.ch.icon, pb.ch.en, x, baseY, 'left', false);
+      awLabel(pb.ch.icon, pb.ch.en, AR.x, baseY - PITCH * (2 - i), 'left', false);
       ctx.globalAlpha = 1;
-      x += ws[i];
-      if (i < 2) {
-        ctx.fillStyle = 'rgba(150,163,190,.72)';
-        ctx.textAlign = 'center';
-        ctx.fillText('\u00b7', x + GAP / 2, baseY - 1);
-        x += GAP;
-      }
     }
+    // the measured geometry of this frame (read by the verification probe):
+    // rows 32 / 58 / 84; the 20px cap height ≈ 14.4 above the baseline, the
+    // descender ≈ 4.4 below it.
+    S._hudRaid = { partyFS: PARTY_FS, bossFS: BOSS_FS, pitch: PITCH,
+                   rows: [baseY - PITCH * 2, baseY - PITCH, baseY],
+                   partyTop: baseY - PITCH * 2 - PARTY_FS * 0.72,
+                   partyBottom: baseY + PARTY_FS * 0.22,
+                   partyRowW: ws, partyMaxW: partyW,
+                   partyEnd: AR.x + partyW, bossStart: bossStart,
+                   gap: bossStart - (AR.x + partyW),
+                   arenaTop: AR.y, arenaClear: AR.y - (baseY + PARTY_FS * 0.22) };
   }
 
   // v23.0.1 — FFA top HUD: name rows only (no mode tag, no timer, no HP bars /
