@@ -1,9 +1,12 @@
 /* Blackpepper Arena — offline service worker
  * Cache name is bumped whenever the package changes.
- * Cache-first for same-origin GETs: after one online open every file
- * (html x3, engine, sim.json, icons, 86 mp3s) is served from cache in Airplane Mode.
+ * - Network-first (fallback to cache) for same-origin GET HTML, JS, CSS and JSON,
+ *   so every open (iPhone Safari / home screen app included) picks up the newest build
+ *   without clearing site data. Fresh responses refresh the cache as they arrive.
+ * - Cache-first (offline-safe) for static media: mp3 audio and icons/images.
+ * - sw.js itself is left to the browser's own update check.
  */
-var CACHE_NAME = 'arena-pwa-v23.5.5-20261231';
+var CACHE_NAME = 'arena-pwa-v23.5.6-20270101';
 var ASSETS = [
   './',
   './index.html',
@@ -105,6 +108,43 @@ var ASSETS = [
   './hollow_death.mp3'
 ];
 
+// Network-first targets: HTML documents, scripts, styles, JSON
+var FRESH_RE = /\.(?:html?|js|css|json)$/i;
+// Static media/icons (mp3, png, jpg, svg, ico, webp, ...) and anything else fall through to cache-first.
+
+function isFreshTarget(req, url) {
+  if (req.mode === 'navigate') return true;
+  if (url.pathname === '/' || url.pathname.slice(-1) === '/') return true;
+  if (FRESH_RE.test(url.pathname)) return true;
+  return false;
+}
+
+function cacheable(res) {
+  return !!(res && res.ok && res.type !== 'opaque');
+}
+
+// Re-issue the same-origin GET bypassing the HTTP cache (cache: 'no-cache').
+// Navigation requests (mode 'navigate') are fetched by URL so the result is a plain GET.
+function freshFetch(req) {
+  return fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+}
+
+function offlineResponse(status, text) {
+  return new Response(text || '', {
+    status: status,
+    statusText: 'Offline',
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+  });
+}
+
+function cacheFallback(cache, req) {
+  return cache.match(req, { ignoreSearch: true }).then(function (hit) {
+    if (hit) return hit;
+    if (req.mode === 'navigate') return cache.match('./index.html');
+    return undefined;
+  });
+}
+
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -131,23 +171,48 @@ self.addEventListener('fetch', function (event) {
   var url;
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
+  // Let the browser's own service worker update check fetch sw.js directly.
+  if (/\/sw\.js$/.test(url.pathname)) return;
 
+  if (isFreshTarget(req, url)) {
+    // Network-first, fall back to cache when offline / request fails.
+    event.respondWith(
+      caches.open(CACHE_NAME).then(function (cache) {
+        return freshFetch(req).then(function (res) {
+          if (cacheable(res)) {
+            cache.put(req, res.clone()).catch(function () {});
+            return res;
+          }
+          return cacheFallback(cache, req).then(function (hit) {
+            return hit || res;
+          });
+        }).catch(function () {
+          return cacheFallback(cache, req).then(function (hit) {
+            return hit || offlineResponse(503, 'Offline');
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  // Cache-first for static media/icons (and anything else), with network fallback.
   event.respondWith(
     caches.open(CACHE_NAME).then(function (cache) {
       return cache.match(req, { ignoreSearch: true }).then(function (hit) {
         if (hit) return hit;
         return fetch(req).then(function (res) {
-          if (res && res.ok && res.type === 'basic') {
+          if (cacheable(res)) {
             cache.put(req, res.clone()).catch(function () {});
           }
           return res;
         }).catch(function () {
           if (req.mode === 'navigate') {
             return cache.match('./index.html').then(function (page) {
-              return page || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+              return page || offlineResponse(503, 'Offline');
             });
           }
-          return new Response('', { status: 504, statusText: 'Offline' });
+          return offlineResponse(504, '');
         });
       });
     })
