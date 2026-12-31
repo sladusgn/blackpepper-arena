@@ -2008,6 +2008,11 @@
       // 철구에 마지막으로 맞은 시각(st.t). 다른 전사에게는 전부 무해한 값.
       ibInit: false, ibState: 'held', ibStage: 0, ibRot: 0, ibAng: 0, ibPrev: 0, ibW: 0,
       ibPx: 0, ibPy: 0, ibComX: 0, ibComY: 0, ibBallX: 0, ibBallY: 0, ibBallR: 2.5,
+      // ⚫ v23.5.2 ENTRY GUARD: true once the flying ball is inside the arena
+      // (br < x/y < W/H - br). A ball thrown from OUTSIDE the wall (free spin
+      // past the mat) starts false so the wall-stop test is skipped until it
+      // has come back in.
+      ibEntered: true,
       ibBvx: 0, ibBvy: 0, ibFlyT: 0, ibWait: 0, ibTurns: 0, ibThrows: 0, ibPicks: 0,
       ibHist: [], ibChain: [], ibC: null, ibHitAt: -9,
       ibPvx: 0, ibPvy: 0, ibPvK: 0,           // ⚫ IRONBALL 밀어내기 채널(감쇠, 벽에서 반동 없음)
@@ -8143,13 +8148,23 @@
      basic blow is possible, and (v3) it does NOT chase the ball — no steering,
      no homing: it keeps its own ordinary ball-battle bounce at x chaseBoost
      (x1.20 speed). Touching the resting ball by chance picks it up
-     automatically → turn 1 (0 %) again. */
+     automatically → turn 1 (0 %) again.
+
+     v23.5.2 — FREE SPIN OUTSIDE THE MAT: while HELD the ball keeps the full
+     chain length L from the body with NO wall clamp, so spinning next to a
+     wall swings the ball out past the wall line and back. A throw released
+     out there carries the ENTRY GUARD (ibEntered): the wall-stop test is
+     skipped until the ball has fully come back into the arena (otherwise the
+     first sub-step would pin it to the wall rim and it would stop dead right
+     at the hand). A ball that never comes in (timeout, landed = 3) is clamped
+     back inside the wall rim when it goes to 'rest' so it stays pickable. */
   function ironballInit(a, ib) {
     a.ibInit = true;
     a.ibState = 'held'; a.ibStage = 0; a.ibRot = 0; a.ult = 0;
     a.ibUltDmg = ib.ultDmg;                    // ⚫ v23.4.0 HIT GROW: 판당 한 번만 투척 시작값 세팅
     a.ibAng = a.wep.ang || 0; a.ibPrev = a.ibAng;
     a.ibBallR = ib.ballR;
+    a.ibEntered = true;                        // v23.5.2: held 는 항상 '진입됨' — 투척 순간 발사 위치로 다시 판정한다
     a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null; a.ibExtra = 0;
     a.ibHitSet = []; a.ibCarry = [];
     a.ibHist.length = 0;
@@ -8173,11 +8188,11 @@
       var ca = Math.cos(a.ibAng), sa = Math.sin(a.ibAng);
       a.ibPx = a.x; a.ibPy = a.y;
       a.ibComX = a.x + ca * rc; a.ibComY = a.y + sa * rc;
-      var bx = a.x + ca * L, by = a.y + sa * L;
-      // the mat is the limit: a ball whose circle reaches a wall rides along it
-      if (bx < ib.ballR) bx = ib.ballR; else if (bx > W - ib.ballR) bx = W - ib.ballR;
-      if (by < ib.ballR) by = ib.ballR; else if (by > H - ib.ballR) by = H - ib.ballR;
-      a.ibBallX = bx; a.ibBallY = by;
+      // ⚫ v23.5.2 FREE SPIN: no wall clamp on the held ball — it hangs the full
+      // chain length L from the body even when that puts its centre outside
+      // the arena (the wall only stops bodies; a spinning ball swings past
+      // the wall line and back in).
+      a.ibBallX = a.x + ca * L; a.ibBallY = a.y + sa * L;
     } else {
       a.ibComX = a.x; a.ibComY = a.y;
       a.ibPx = a.x; a.ibPy = a.y;
@@ -8217,8 +8232,10 @@
       var dx = C.x[i] - C.x[i + 1], dy = C.y[i] - C.y[i + 1];
       var d = Math.sqrt(dx * dx + dy * dy) || 1e-6;
       var nx = C.x[i + 1] + dx / d * seg, ny = C.y[i + 1] + dy / d * seg;
-      if (nx < 0.5) nx = 0.5; else if (nx > W - 0.5) nx = W - 0.5;
-      if (ny < 0.5) ny = 0.5; else if (ny > H - 0.5) ny = H - 0.5;
+      // ⚫ v23.5.2: no arena clamp on the chain either — a ball thrown from
+      // outside the mat drags its chain in from outside (the held chain was
+      // never clamped); clamping here would bunch the links on the wall rim
+      // and stretch the last link across the wall.
       C.x[i] = nx; C.y[i] = ny;
     }
     var ch = a.ibChain; ch.length = (N + 1) * 2;
@@ -8382,6 +8399,11 @@
   function ironballThrow(st, a, o, ib, dir, errDeg, extra) {
     var bx = a.ibBallX, by = a.ibBallY;
     var wt = a.ibReadyT || 0;                    // 100 % 도달 뒤 정렬을 기다린 시간 (s)
+    // ⚫ v23.5.2 ENTRY GUARD: launched already inside the mat → the wall-stop
+    // test applies from the first sub-step as before. Launched from OUTSIDE
+    // (free spin past a wall) → ibEntered = false, the fly loop waits until
+    // the ball has fully re-entered the arena.
+    a.ibEntered = (bx > ib.ballR && bx < W - ib.ballR && by > ib.ballR && by < H - ib.ballR);
     a.ibState = 'fly'; a.ibFlyT = 0;
     a.ibBvx = Math.cos(dir) * ib.throwSpd; a.ibBvy = Math.sin(dir) * ib.throwSpd;
     a.ibStage = 0; a.ibRot = 0; a.ult = 0;
@@ -8427,9 +8449,10 @@
       var steps = Math.max(1, Math.ceil(dA / 0.05));
       for (var s = 1; s <= steps; s++) {
         var ang = a.ibPrev + dA * s / steps;
+        // v23.5.2: the sweep sample is the ball's REAL arc position — no wall
+        // clamp — so a ball swinging outside the mat only bites what its own
+        // circle actually overlaps (no phantom hits through the wall rim).
         var bx = swCx + Math.cos(ang) * (L - rc), by = swCy + Math.sin(ang) * (L - rc);
-        if (bx < br) bx = br; else if (bx > W - br) bx = W - br;
-        if (by < br) by = br; else if (by > H - br) by = H - br;
         ironballSwingHit(st, a, o, ib, bx, by, ang, si);
         if (st.over) break;
       }
@@ -8469,9 +8492,9 @@
             relAng = a.ibAng - dA * (1 - cf);
             // 그 교차 순간의 철구 위치에서 실제 정렬 오차를 잰다 (검증용 기록)
             var orbC = L - rc;
+            // v23.5.2: measure the error at the ball's real crossing position
+            // (no wall clamp — the ball may legitimately be outside the mat).
             var bxC = swCx + Math.cos(relAng) * orbC, byC = swCy + Math.sin(relAng) * orbC;
-            if (bxC < br) bxC = br; else if (bxC > W - br) bxC = W - br;
-            if (byC < br) byC = br; else if (byC > H - br) byC = H - br;
             var ec = ironballAlign(a, st, ib, relAng, bxC, byC);
             relErrDeg = ec === null ? 0 : ec * 180 / Math.PI;
             doRel = true;
@@ -8506,12 +8529,20 @@
       var sub = 3, landed = 0;
       for (var q = 0; q < sub && !landed; q++) {
         a.ibBallX += a.ibBvx * dt / sub; a.ibBallY += a.ibBvy * dt / sub;
-        // a wall stops the ball dead — no bounce
-        if (a.ibBallX <= br) { a.ibBallX = br; landed = 2; }
-        else if (a.ibBallX >= W - br) { a.ibBallX = W - br; landed = 2; }
-        if (!landed) {
-          if (a.ibBallY <= br) { a.ibBallY = br; landed = 2; }
-          else if (a.ibBallY >= H - br) { a.ibBallY = H - br; landed = 2; }
+        // ⚫ v23.5.2 ENTRY GUARD: while the ball is still coming in from outside
+        // the mat (ibEntered === false) there is NO wall-stop test; the moment
+        // its centre is fully inside (br < x/y < W/H - br) the flag flips and
+        // every later sub-step uses the normal wall stop.
+        if (!a.ibEntered) {
+          if (a.ibBallX > br && a.ibBallX < W - br && a.ibBallY > br && a.ibBallY < H - br) a.ibEntered = true;
+        } else {
+          // a wall stops the ball dead — no bounce
+          if (a.ibBallX <= br) { a.ibBallX = br; landed = 2; }
+          else if (a.ibBallX >= W - br) { a.ibBallX = W - br; landed = 2; }
+          if (!landed) {
+            if (a.ibBallY <= br) { a.ibBallY = br; landed = 2; }
+            else if (a.ibBallY >= H - br) { a.ibBallY = H - br; landed = 2; }
+          }
         }
         // v2: 일반 적·클론 세포를 만나도 멈추지 않는다 — 보스(o.boss)만 막는다 (landed = 1)
         if (!landed) landed = ironballProbeHit(st, a, o, ib, ux, uy, sp);
@@ -8520,6 +8551,12 @@
       if (!landed) ironballCarryTick(st, a, ib, ux, uy, sp);
       if (!landed && a.ibFlyT >= ib.throwMax) landed = 3;
       if (landed) {
+        // ⚫ v23.5.2 SAFETY: a stop outside the mat (a timeout ball that never
+        // entered, landed = 3) would sit beyond the wall where its owner can
+        // never reach it — pull the rest position back inside the wall rim so
+        // it always stays pickable. (Wall stops already sit exactly on br.)
+        if (a.ibBallX < br) a.ibBallX = br; else if (a.ibBallX > W - br) a.ibBallX = W - br;
+        if (a.ibBallY < br) a.ibBallY = br; else if (a.ibBallY > H - br) a.ibBallY = H - br;
         a.ibState = 'rest';
         a.ibBvx = 0; a.ibBvy = 0; a.ibWait = 0;
         // v2: 철구가 멈추면 캐리 중인 적도 그 자리에서 멈춘다 (벽 반동 없음)
@@ -8571,6 +8608,7 @@
     if (d <= a.r + br + ib.pickupPad || chainTouch) {
       // ⚫ v23.4.0: a.ibUltDmg (HIT GROW) survives the pickup — no reset here.
       a.ibState = 'held'; a.ibStage = 0; a.ibRot = 0; a.ult = 0;
+      a.ibEntered = true;                        // v23.5.2: back in hand → next throw re-judges at launch
       a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null; a.ibExtra = 0; a.ibHitSet = []; a.ibCarry = [];
       a.ibAng = Math.atan2(dy, dx); a.ibPrev = a.ibAng;
       a.ibPicks++;

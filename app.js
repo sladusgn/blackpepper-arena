@@ -48,60 +48,67 @@
      winner banner — reads from P[side], so a fighter looks the same everywhere.
      A mirror match (same character on both sides) hands the right fighter the
      silver-white twin, so two identical discs never read as one colour. */
+  // ⚡ v23.5.2 PALETTE A안 (살짝 담백 — work/20261231-palette-harmonize/palette_table.csv):
+  // the 20 roster bodies (sword → ironball) wear the A안 main / bright / dark
+  // (saturation −20 %, lightness compression 10 % around 52 %, ink contrast floor
+  // 3.0:1 / white-eye ceiling) and every `rgb` is the NEW main's decimal RGB, so
+  // every rgba(pal, a) glow, trail and HP gloss follows the new body colour.
+  // ULT_COL · UI_PAL · TEAM_* · MIRROR · the GAMBLER gold ring stay untouched.
   var PAL = {
-    sword:   { main:'#5695E1', bright:'#7AB2F8', dark:'#2E4F78', rgb:'86,149,225' },   // 스틸 블루 (매트)
-    dagger:  { main:'#2FBE8A', bright:'#50D1A2', dark:'#196549', rgb:'47,190,138' },   // 에메랄드 민트 (매트)
-    hammer:  { main:'#DC3955', bright:'#F25F78', dark:'#751E2D', rgb:'220,57,85' },    // 크림슨 레드 (매트)
-    spear:   { main:'#E2AC20', bright:'#F8C84A', dark:'#785C11', rgb:'226,172,32' },   // 로열 골드 (매트)
-    speedy:  { main:'#1FBED6', bright:'#46D6EC', dark:'#106572', rgb:'31,190,214' },   // 일렉트릭 시안 (매트)
-    clone:   { main:'#974DDE', bright:'#B471F5', dark:'#512977', rgb:'151,77,222' },   // 바이올렛 퍼플 (매트)
-    thorn:   { main:'#D4418A', bright:'#EA65A6', dark:'#712349', rgb:'212,65,138' },   // 핫 핑크 (매트)
-    shooter: { main:'#E28336', bright:'#F8A35D', dark:'#78461D', rgb:'226,131,54' },   // 오렌지 (매트)
-    claw:    { main:'#7AE838', bright:'#A8F76A', dark:'#3F7A17', rgb:'122,232,56' },   // 라임 (매트) · 9번째
+    sword:   { main:'#6094D2', bright:'#7EAEEA', dark:'#395577', rgb:'96,148,210' },   // 스틸 블루 (매트)
+    dagger:  { main:'#3EB288', bright:'#5BC39D', dark:'#24684F', rgb:'62,178,136' },   // 에메랄드 민트 (매트)
+    hammer:  { main:'#CB485F', bright:'#E2687C', dark:'#752A37', rgb:'203,72,95' },    // 크림슨 레드 (매트)
+    spear:   { main:'#CFA434', bright:'#E6BE56', dark:'#785F1E', rgb:'207,164,52' },   // 로열 골드 (매트)
+    speedy:  { main:'#32B2C5', bright:'#53C9DB', dark:'#1C6873', rgb:'50,178,197' },   // 일렉트릭 시안 (매트)
+    clone:   { main:'#9559CF', bright:'#AF76E6', dark:'#563477', rgb:'149,89,207' },   // 바이올렛 퍼플 (매트)
+    thorn:   { main:'#C54F8A', bright:'#DB6DA3', dark:'#722E4F', rgb:'197,79,138' },   // 핫 핑크 (매트)
+    shooter: { main:'#D18446', bright:'#E7A066', dark:'#784C29', rgb:'209,132,70' },   // 오렌지 (매트)
+    claw:    { main:'#7DD648', bright:'#A5E871', dark:'#467924', rgb:'125,214,72' },   // 라임 (매트) · 9번째
     // 🧛 VAMPIRE — a deep wine red (the hammer's crimson is a bright pink-red, so
     // this one sits a full shade darker: blood in a glass, not a warning light)
-    vampire: { main:'#B01036', bright:'#E11D48', dark:'#430312', rgb:'176,16,54' },   // 블러드 와인 (매트) · 10번째
-    // ⚔️ BERSERKER — the brief's own colour (main #F04414 / bright #FF7A3D /
-    // dark #6E1A05): a hot iron orange, a full step brighter than the hammer's
+    vampire: { main:'#B22445', bright:'#CE3153', dark:'#4D0C1B', rgb:'178,36,69' },   // 블러드 와인 (매트) · 10번째
+    // ⚔️ BERSERKER — v23.5.2 A안 main #DA512A / bright #EB7E4C / dark #702512
+    // (brief 원본 #F04414 / #FF7A3D / #6E1A05): a hot iron orange, a full step brighter than the hammer's
     // crimson, so the two reds never read as the same fighter
-    berserker: { main:'#F04414', bright:'#FF7A3D', dark:'#6E1A05', rgb:'240,68,20' },  // 버서커 아이언 오렌지 (매트) · 11번째
-    // 💣 BOMBER — the brief's own gunmetal (#7A8A9E): the roster has no grey, so
+    berserker: { main:'#DA512A', bright:'#EB7E4C', dark:'#702512', rgb:'218,81,42' },  // 버서커 아이언 오렌지 (매트) · 11번째
+    // 💣 BOMBER — the brief's own gunmetal, v23.5.2 A안 #7D8A9A (원본 #7A8A9E): the roster has no grey, so
     // the 12th fighter is the one matte ball that reads as STEEL rather than a
     // hue — the only colour left that no blade, spike or flame already owns
-    bomber:  { main:'#7A8A9E', bright:'#C3CEDC', dark:'#333B47', rgb:'122,138,158' },   // 건메탈 (매트) · 12번째
-    // 🥊 BOXER — the brief's own warm ivory cream (#EDE1C4): the 13th fighter is
+    bomber:  { main:'#7D8A9A', bright:'#BCC7D4', dark:'#3B424D', rgb:'125,138,154' },   // 건메탈 (매트) · 12번째
+    // 🥊 BOXER — the brief's own warm ivory cream, v23.5.2 A안 #E4D8BC (원본 #EDE1C4): the 13th fighter is
     // the one pale, warm body on the dark floor (the mirror match hands it the
     // silver-white twin like every other fighter)
-    boxer:   { main:'#EDE1C4', bright:'#FFF8E4', dark:'#8A7850', rgb:'237,225,196' },   // 웜 아이보리 크림 (매트) · 13번째
-    // ⛓️ HOOK — the brief's own deep jade (#1C7A52): the one GREEN body on the
+    boxer:   { main:'#E4D8BC', bright:'#FAF0D3', dark:'#877858', rgb:'228,216,188' },   // 웜 아이보리 크림 (매트) · 13번째
+    // ⛓️ HOOK — the brief's own deep jade, v23.5.2 A안 #287957 (원본 #1C7A52): the one GREEN body on the
     // floor, matte like every other ball, with the black rim the brief asks for.
     // Its weapon's soul-light (the spectral scythe) is a separate, brighter
     // green and is never the ball's own colour, so the steel reads against it.
-    hook:    { main:'#1C7A52', bright:'#3FAE7D', dark:'#0B3B28', rgb:'28,122,82' },    // 딥 제이드 (매트) · 14번째
+    hook:    { main:'#287957', bright:'#4BA57D', dark:'#144532', rgb:'40,121,87' },    // 딥 제이드 (매트) · 14번째
     // 🎲 GAMBLER — the A-2 colour the user approved (2026-12-18): a DEEP AMBER
-    // ORANGE body (#D97706) with a gold dashed inner ring (#FDE047, drawn in
+    // ORANGE body (v23.5.2 A안 #C8781C, 원본 #D97706) with a gold dashed inner ring (#FDE047, drawn in
     // drawBodies) and the black rim every ball wears
-    gambler: { main:'#D97706', bright:'#FBBF24', dark:'#7C3D07', rgb:'217,119,6' },   // 딥 앰버 오렌지 (매트) · 15번째
-    // 🐂 MATADOR — B 차콜 블랙 (2026-12-20, 김연후 님 3차 확정): the roster's one
-    // neutral matte ball (#2E2E36, bright #5A5A6E, dark #111116) — no ring, no
+    gambler: { main:'#C8781C', bright:'#E5B538', dark:'#7C4415', rgb:'200,120,28' },   // 딥 앰버 오렌지 (매트) · 15번째
+    // 🐂 MATADOR — B 차콜 블랙 (2026-12-20, 김연후 님 3차 확정; v23.5.2 A안 readability
+    // floor 로 #5D5D69, 원본 #2E2E36 / bright #5A5A6E / dark #111116) — no ring, no
     // embroidery, no trim, no horns: the only mark it carries is the crimson
     // muleta it swings
-    matador: { main:'#2E2E36', bright:'#5A5A6E', dark:'#111116', rgb:'46,46,54' },    // 차콜 블랙 (매트) · 16번째
-    // ♜ ROOK — 로열 인디고 (CH17 확정, 2026-12-22): 바디 #383E94 · 브라이트
-    // #6B78E8 · 다크 #1A1D52 · 포인트 #C8CFF5. 원이 아닌 1:1 정사각 돌탑 실루엣.
-    rook:    { main:'#383E94', bright:'#6B78E8', dark:'#1A1D52', rgb:'56,62,148' },     // 로열 인디고 (매트) · 17번째
+    matador: { main:'#5D5D69', bright:'#5F5F70', dark:'#1C1C22', rgb:'93,93,105' },    // 차콜 블랙 (매트) · 16번째
+    // ♜ ROOK — 로열 인디고 (CH17 확정, 2026-12-22; v23.5.2 A안 바디 #5056AA ·
+    // 브라이트 #727DDA · 다크 #242758 — 원본 #383E94/#6B78E8/#1A1D52) · 포인트 #C8CFF5. 원이 아닌 1:1 정사각 돌탑 실루엣.
+    rook:    { main:'#5056AA', bright:'#727DDA', dark:'#242758', rgb:'80,86,170' },     // 로열 인디고 (매트) · 17번째
     // 🪐 SATURN — 웜 샌드 베이지 (2026-12-25): SPEAR의 채도 높은 로열 골드
     // (#E2AC20)·GAMBLER의 딥 앰버(#D97706)와 겹치지 않는, 탈색된 따뜻한 모래빛
-    saturn:  { main:'#D9B074', bright:'#F6DCA8', dark:'#7A5220', rgb:'217,176,116' },    // 웜 샌드 베이지 (매트) · 18번째
+    saturn:  { main:'#CDAB79', bright:'#ECD4A4', dark:'#79572C', rgb:'205,171,121' },    // 웜 샌드 베이지 (매트) · 18번째
     // ⏳ CHRONOS v4 — 아이보리 문자판 (2026-12-28, 19번째 샘플): 회중시계
     // 레퍼런스의 오프화이트 다이얼(#F4F1EA) + 차분한 메탈릭 실버 베젤·기어·
     // 눈금·모래시계. 검정 펜 얼굴(#0a0c10)과 다크 스틸 필리그리 바늘이 아이보리
     // 위에서도 어두운 아레나(#141824)에서도 또렷이 읽히는 밝은 따뜻한 톤
-    chronos: { main:'#F4F1EA', bright:'#FFFDF8', dark:'#CFC5B2', rgb:'244,241,234' },    // 아이보리 문자판 (매트) · 19번째
+    // v23.5.2 A안: #E0DACB / #FCF5E3 / #C7BEAE (흰 눈 대비 상한 적용, 원본 #F4F1EA)
+    chronos: { main:'#E0DACB', bright:'#FCF5E3', dark:'#C7BEAE', rgb:'224,218,203' },    // 아이보리 문자판 (매트) · 19번째
     // ⚫ IRONBALL — 트랙 클레이 (2026-12-31 격리 샘플, 20번째): 붉은 흙 트랙의
     // 클레이 오렌지-레드 바디. 검은 철구(#07080B~#6B7686)와 확실히 갈리도록 밝은
     // 난색을 쓰고, 로스터의 크림슨(HAMMER)/오렌지(SHOOTER)/골드(SPEAR)와도 구분된다
-    ironball: { main:'#C2583A', bright:'#F08A62', dark:'#5E2413', rgb:'194,88,58' },    // 트랙 클레이 (매트) · 20번째
+    ironball: { main:'#B56048', bright:'#E18C6A', dark:'#622E1E', rgb:'181,96,72' },    // 트랙 클레이 (매트) · 20번째
     // 🕷️ SPIDER BOSS (RAID 전용, 로스터 아님) — 검보라: main #3A2B57 / bright #7159A8 / dark #150E28
     spider:  { main:'#3A2B57', bright:'#7159A8', dark:'#150E28', rgb:'58,43,87' },
     // 🔺 PYRAMID BOSS (RAID 전용, 로스터 아님) — 지폐의 탁한 금: main #8A7A4A /
@@ -17173,7 +17180,9 @@
   function drawIronballUnder() {
     if (!S.st) return;
     ctx.save();
-    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    // ⚫ v23.5.2: NO arena-rect clip — while HELD the ball (and its orbit guide /
+    // sweep trail) swings the full chain length past the wall line, so cutting
+    // at the mat would make it vanish mid-arc. The canvas edge is the only bound.
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
       if (!b || !b.ch || b.ch.id !== 'ironball' || !(b.hp > 0)) continue;
@@ -17205,7 +17214,9 @@
   function drawIronballFront() {
     if (!S.st) return;
     ctx.save();
-    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    // ⚫ v23.5.2: NO arena-rect clip — a freely spinning / just-released ball
+    // outside the mat (and the chain that drags in from outside) must render
+    // whole; the HUD and cards are painted after this, so they still sit on top.
     var u = unitPx;
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
