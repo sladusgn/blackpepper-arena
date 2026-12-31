@@ -185,15 +185,17 @@
   // light). Same field names as ULT_COL (a / b / c / hot / rgb): BLACK's light
   // is the point grey #9CA3AF · gunmetal #4B5563 · white-hot #F1F5F9; SILVER's
   // is #E2E8F0 · #94A3B8 · white-hot #F8FAFC.
-  // v23.1.1 — BLACK FX = INK (source-over): deep ink c #07090E -> charcoal b
-  // #141821 -> slate ink a #232938 -> gunmetal hot #4B5563.  #4B5563 is the
-  // brightest value the BLACK ramp can ever show (it IS the thin gunmetal rim
-  // that keeps an ink shape readable on the slate mat) — never a light grey or
-  // white.  SILVER FX = LIGHT (lighter): the bright metallic ramp
-  // #94A3B8 -> #CBD5E1 -> #E2E8F0 -> #F8FAFC, with the floor at #94A3B8 so a
-  // dark source colour (PIERCING BLOOD's clotted wine) still lifts to silver.
-  var TEAM_BLACK_FX = { main:'#232938', bright:'#4B5563', dark:'#07090E', rgb:'35,41,56',
-                        a:'#232938', b:'#141821', c:'#07090E', hot:'#4B5563' };
+  // v23.1.1 — BLACK FX = INK (source-over); SILVER FX = LIGHT (lighter): the
+  // bright metallic ramp #94A3B8 -> #CBD5E1 -> #E2E8F0 -> #F8FAFC, floor
+  // #94A3B8 so a dark source colour (PIERCING BLOOD's clotted wine) still
+  // lifts to silver.
+  // v23.2.0 — 흑섬 (BLACK ISLAND) style for the BLACK team, still source-over:
+  // a DEEP BLACK ink body (c #050608 -> b #080A0F -> a #0D1017) wrapped in a
+  // thin SILVER-WHITE rim (bright #CBD5E1 · hot #E2E8F0 · highlight #F1F5F9).
+  // The v23.1.1 gunmetal rim #4B5563 sat too close to the #22262F mat; the
+  // silver rim is the island's outline and lifts the ink clean off the floor.
+  var TEAM_BLACK_FX = { main:'#0D1017', bright:'#CBD5E1', dark:'#050608', rgb:'13,16,23',
+                        a:'#0D1017', b:'#080A0F', c:'#050608', hot:'#E2E8F0' };
   var TEAM_SILVER_FX = { main:'#E2E8F0', bright:'#F8FAFC', dark:'#94A3B8', rgb:'226,232,240',
                          a:'#E2E8F0', b:'#CBD5E1', c:'#94A3B8', hot:'#F8FAFC' };
   // HUD accents — the same palette for every fighter except MATADOR: its ball
@@ -340,10 +342,10 @@
     var L = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
     var t = teamFxPal(TFX);
     if (TFX < 2) {
-      // v23.1.1 — BLACK scope: ink & charcoal only.  Any bright value (a white
-      // core, a hot colour) lands on gunmetal hot — never white; chromatic
-      // colours fall down the dark ramp; mid/dark neutrals (ink, steel, the
-      // slate team colour itself) pass untouched.
+      // v23.2.0 — BLACK scope (흑섬): the body is the deep black ramp
+      // (a #0D1017 / b #080A0F / c #050608); any bright value (a white core, a
+      // hot colour) lands on the SILVER-WHITE rim hot #E2E8F0 — the island's
+      // outline; mid/dark neutrals pass untouched.
       if (L >= 0.72) return 'rgba(' + tfxRgb(t.hot) + ',' + a + ')';
       if (mx - mn >= 40 || TFXF) {
         var bkey = L >= 0.50 ? 'a' : (L >= 0.26 ? 'b' : 'c');
@@ -392,15 +394,16 @@
       }
     }
   })();
-  // v23.1.1 — true when a STORED colour string is one of the BLACK FX ramp
-  // values (tfxCol emits rgba(35,41,56,a) etc.; paintBurst stores the hex
-  // fields of the palette).  The pooled primitives (rings / sparks / paint /
-  // impacts) use it to lay a thin steel rim under a BLACK ink shape.
+  // v23.2.0 — true when a STORED colour string is one of the BLACK INK values
+  // (c #050608 · b #080A0F · a #0D1017 and their rgba forms; paintBurst stores
+  // the hex fields of the palette).  The pooled primitives (rings / sparks /
+  // paint / impacts) use it to lay a thin silver-white rim around a BLACK ink
+  // shape.  A silver-hot (#E2E8F0) primitive is already the rim itself.
   function isBlackFxCol(c) {
     if (!team2v2() || typeof c !== 'string') return false;
-    return c.indexOf('(35,41,56,') >= 0 || c.indexOf('(20,24,33,') >= 0 ||
-           c.indexOf('(7,9,14,') >= 0 || c.indexOf('(75,85,99,') >= 0 ||
-           c === '#07090E' || c === '#141821' || c === '#232938' || c === '#4B5563';
+    return c.indexOf('(13,16,23,') >= 0 || c.indexOf('(8,10,15,') >= 0 ||
+           c.indexOf('(5,6,8,') >= 0 ||
+           c === '#050608' || c === '#080A0F' || c === '#0D1017';
   }
   // v23.1.0 — 2v2 team rim: BLACK wears a gunmetal rim band ON the black pen
   // edge (black hairline inside and out) plus a cool-steel keyline outside so the
@@ -6801,9 +6804,9 @@
         ctx.strokeStyle = 'rgba(' + tint.rgb + ',' + (0.08 + 0.26 * f).toFixed(3) + ')';
         ctx.lineWidth = 6 + 26 * f;
         ctx.stroke();
-        // v23.1.1 — 2v2 BLACK: the inner line is gunmetal steel, never white
+        // v23.2.0 — 2v2 BLACK (흑섬): the inner line is the silver-white rim
         ctx.strokeStyle = (team2v2() && s < 2)
-          ? ('rgba(148,163,184,' + (0.10 + 0.30 * f).toFixed(3) + ')')
+          ? ('rgba(226,232,240,' + (0.16 + 0.52 * f).toFixed(3) + ')')
           : ('rgba(255,255,255,' + (0.04 + 0.15 * f).toFixed(3) + ')');
         ctx.lineWidth = 1.4 + 3.6 * f;
         ctx.stroke();
@@ -6977,31 +6980,51 @@
   // is why it can be this loud without dropping a frame.
   var excalT = -9;
   function excaliburBurst(e) {
-    tfxOn(e.s);
     var n = hitNormal(e);
     var x = wx(e.x), y = wy(e.y);
+    // v23.2.0 — EXCALIBUR by side inside 2v2: BLACK draws 흑섬 (ink core +
+    // silver-white rim, source-over); SILVER restores the v23.1.1 silver-white
+    // light (TEAM_SILVER_FX + its tfx scope); 1v1 / FFA / RAID keep the gold.
+    var xblk = team2v2() && fxIsBlackSide(e.s);
+    var xsil = team2v2() && !xblk;
+    if (xsil) tfxOn(e.s);
     if (S.now - excalT > 0.02) {          // one pillar per blow, never two stacked
       excalT = S.now;
       S.excal.push({
-        x: e.x, y: e.y,
+        x: e.x, y: e.y, blk: xblk, s: e.s,
         // the cross is struck ACROSS the blow (a + for an upright cut, an X for
         // a diagonal one), so it reads as the blade having passed through
         a: Math.atan2(n.y, n.x) + Math.PI * 0.5 + (Math.random() - 0.5) * 0.7,
-        t: 0, life: 0.32, s: e.s
+        t: 0, life: 0.32
       });
       if (S.excal.length > 3) S.excal.shift();
     }
-    // the sparks: gold out of the blade, white back through it
-    spark(x, y, 18, ultCol('sword', e.s).a, 300);
-    sparkCone(x, y, n.x, n.y, 12, ultCol('sword', e.s).hot, 330, 1.15);
-    sparkCone(x, y, -n.x, -n.y, 6, ultCol('sword', e.s).b, 215, 2.1);
-    cutMark(e, ultCol('sword', e.s).hot, 168, 1.1);
+    if (xblk) {
+      // 흑섬 — ink sparks (drawParticles wraps each ink dot/streak in a
+      // silver-white rim) thrown with silver-white streaks back through the blow
+      spark(x, y, 18, '#050608', 300);
+      sparkCone(x, y, n.x, n.y, 12, '#F1F5F9', 330, 1.15);
+      sparkCone(x, y, -n.x, -n.y, 6, '#CBD5E1', 215, 2.1);
+      cutMark(e, '#F1F5F9', 168, 1.1);
+    } else if (xsil) {
+      // v23.2.0 SILVER — the v23.1.1 silver-white sparks out of the blade
+      spark(x, y, 18, ultCol('sword', e.s).a, 300);
+      sparkCone(x, y, n.x, n.y, 12, ultCol('sword', e.s).hot, 330, 1.15);
+      sparkCone(x, y, -n.x, -n.y, 6, ultCol('sword', e.s).b, 215, 2.1);
+      cutMark(e, ultCol('sword', e.s).hot, 168, 1.1);
+    } else {
+      // the sparks: gold out of the blade, white back through it
+      spark(x, y, 18, ULT_COL.sword.a, 300);
+      sparkCone(x, y, n.x, n.y, 12, ULT_COL.sword.hot, 330, 1.15);
+      sparkCone(x, y, -n.x, -n.y, 6, ULT_COL.sword.b, 215, 2.1);
+      cutMark(e, ULT_COL.sword.hot, 168, 1.1);
+    }
     S.flash = Math.min(0.78, S.flash + 0.11);
     S.hitFlash = 0.32;
-    S.goldTint = 0.22;
+    S.goldTint = xblk ? 0 : 0.22;   // no gold wash on the BLACK (흑섬) side
     S.freeze = Math.max(S.freeze, 0.13);
     punch(n.x, n.y, 24);
-    tfxOff();
+    if (xsil) tfxOff();
   }
 
   // every OTHER ultimate's own blow (the dagger vortex above all): one step
@@ -7158,16 +7181,133 @@
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';
     var top = AR.y, bot = AR.y + AR.s;
+    var tfxPrev = TFX, tfxPrevF = TFXF;
     for (var i = 0; i < S.excal.length; i++) {
       var ex = S.excal[i];
-      tfxOn(ex.s);
-      fxGCO(ex.s);         // v23.1.1 — BLACK ink (source-over) / SILVER light (lighter)
       var t = ex.t, k = Math.min(1, t / ex.life);
       var fa = 1 - k * k;                   // full on the first frame, held, then let go
       var fc = Math.pow(fa, 0.45);           // the white cores hold their heat to the end
       if (fa <= 0.01) continue;
       var grow = Math.min(1, t / 0.05);     // out of the contact in three frames
       var cx = wx(ex.x), cy = wy(ex.y);
+
+      if (ex.blk) {
+        tfxOff();
+        // ================================================================
+        // v23.2.0 — 2v2 BLACK (흑섬) EXCALIBUR: source-over, the same geometry
+        // and clocks as the gold storm below, but INK wrapped in a thin
+        // SILVER-WHITE rim (CBD5E1 haze · E2E8F0 edge · F1F5F9 highlight).
+        // ================================================================
+        ctx.globalCompositeOperation = 'source-over';
+
+        // ---- the INK pillar: a black column with a silver-white rim on both
+        // edges (halo -> rim -> ink body -> ink heart)
+        var upB = cy - top, dnB = bot - cy;
+        var y0B = cy - upB * grow, y1B = cy + dnB * grow;
+        var hwB = 108 * (0.50 + 0.50 * Math.min(1, t / 0.07));
+        var hgB = ctx.createLinearGradient(cx - hwB, 0, cx + hwB, 0);
+        hgB.addColorStop(0.000, 'rgba(203,213,225,0)');
+        hgB.addColorStop(0.120, 'rgba(203,213,225,' + (0.07 * fa).toFixed(3) + ')');
+        hgB.addColorStop(0.230, 'rgba(203,213,225,' + (0.30 * fa).toFixed(3) + ')');
+        hgB.addColorStop(0.305, 'rgba(226,232,240,' + (0.78 * fa).toFixed(3) + ')');
+        hgB.addColorStop(0.345, 'rgba(241,245,249,' + (0.96 * fa).toFixed(3) + ')');
+        hgB.addColorStop(0.380, 'rgba(5,6,8,' + (0.97 * fa).toFixed(3) + ')');
+        hgB.addColorStop(0.500, 'rgba(13,16,23,' + (0.97 * fa).toFixed(3) + ')');
+        hgB.addColorStop(0.620, 'rgba(5,6,8,' + (0.97 * fa).toFixed(3) + ')');
+        hgB.addColorStop(0.655, 'rgba(241,245,249,' + (0.96 * fa).toFixed(3) + ')');
+        hgB.addColorStop(0.695, 'rgba(226,232,240,' + (0.78 * fa).toFixed(3) + ')');
+        hgB.addColorStop(0.770, 'rgba(203,213,225,' + (0.30 * fa).toFixed(3) + ')');
+        hgB.addColorStop(0.880, 'rgba(203,213,225,' + (0.07 * fa).toFixed(3) + ')');
+        hgB.addColorStop(1.000, 'rgba(203,213,225,0)');
+        ctx.fillStyle = hgB;
+        ctx.fillRect(cx - hwB, y0B, hwB * 2, y1B - y0B);
+        // the deepest ink down the heart of the pillar (never a white-hot line)
+        var cwB = 16 * (0.6 + 0.4 * fc);
+        ctx.fillStyle = 'rgba(5,6,8,' + (0.85 * fc).toFixed(3) + ')';
+        ctx.fillRect(cx - cwB, y0B, cwB * 2, y1B - y0B);
+
+        // ---- the CONTACT FLARE: a silver-white heart bursting into ink
+        var frB = 44 + 92 * k;
+        var rgB = ctx.createRadialGradient(cx, cy, 0, cx, cy, frB);
+        rgB.addColorStop(0.00, 'rgba(241,245,249,' + (0.95 * fa).toFixed(3) + ')');
+        rgB.addColorStop(0.18, 'rgba(226,232,240,' + (0.82 * fa).toFixed(3) + ')');
+        rgB.addColorStop(0.34, 'rgba(5,6,8,' + (0.95 * fa).toFixed(3) + ')');
+        rgB.addColorStop(0.68, 'rgba(13,16,23,' + (0.72 * fa).toFixed(3) + ')');
+        rgB.addColorStop(1.00, 'rgba(5,6,8,0)');
+        ctx.fillStyle = rgB;
+        ctx.beginPath(); ctx.arc(cx, cy, frB, 0, Math.PI * 2); ctx.fill();
+
+        // ---- four ink shockwaves: each a silver-rimmed ink ring (rim, then ink)
+        for (var wvB = 0; wvB < 4; wvB++) {
+          var wtB = (t - wvB * 0.026) / (ex.life * 0.86);
+          if (wtB <= 0 || wtB >= 1) continue;
+          var rrB = AR.s * (0.20 + wvB * 0.155) * (1 - Math.pow(1 - wtB, 2.4));
+          var waB = Math.pow(1 - wtB, 1.6) * (wvB === 0 ? 0.92 : 0.70);
+          var lwB = Math.max(1.3, (6.6 - wvB * 1.3) * (0.65 + 0.35 * (1 - wtB)));
+          ctx.beginPath(); ctx.arc(cx, cy, rrB, 0, Math.PI * 2);
+          ctx.strokeStyle = wvB === 0 ? 'rgba(241,245,249,' + waB.toFixed(3) + ')'
+                          : wvB === 1 ? 'rgba(226,232,240,' + waB.toFixed(3) + ')'
+                                      : 'rgba(203,213,225,' + waB.toFixed(3) + ')';
+          ctx.lineWidth = lwB * 2.15;
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy, rrB, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(5,6,8,' + Math.min(1, waB + 0.06).toFixed(3) + ')';
+          ctx.lineWidth = lwB;
+          ctx.stroke();
+        }
+
+        // ---- the great INK cross: silver haze -> silver-white rim -> ink blade
+        // -> the blade's own thin silver glint down the middle
+        var armB = (18 + 16 * grow) * (0.45 + 0.55 * fa);
+        for (var axB = 0; axB < 2; axB++) {
+          for (var sgB = -1; sgB <= 1; sgB += 2) {
+            var anB = ex.a + axB * Math.PI * 0.5 + (sgB < 0 ? Math.PI : 0);
+            var dxB = Math.cos(anB), dyB = Math.sin(anB);
+            var RB = rimDist(cx, cy, dxB, dyB);
+            var w0B = armB;
+            var pxB = -dyB, pyB = dxB;
+            var txB = cx + dxB * RB, tyB = cy + dyB * RB;
+            // 1 · the silver haze around the arm
+            ctx.strokeStyle = 'rgba(203,213,225,' + (0.20 * fa).toFixed(3) + ')';
+            ctx.lineWidth = w0B * 1.95;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(txB, tyB); ctx.stroke();
+            // 2 · the crisp silver-white rim, tapering out to the floor's edge
+            var rmgB = ctx.createLinearGradient(cx, cy, txB, tyB);
+            rmgB.addColorStop(0.00, 'rgba(241,245,249,' + (0.96 * fa).toFixed(3) + ')');
+            rmgB.addColorStop(0.45, 'rgba(226,232,240,' + (0.86 * fa).toFixed(3) + ')');
+            rmgB.addColorStop(0.80, 'rgba(203,213,225,' + (0.42 * fa).toFixed(3) + ')');
+            rmgB.addColorStop(1.00, 'rgba(203,213,225,0)');
+            ctx.strokeStyle = rmgB;
+            ctx.lineWidth = w0B * 1.36;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(txB, tyB); ctx.stroke();
+            // 3 · the ink blade itself (black at the contact -> ink -> out at the tip)
+            var agB = ctx.createLinearGradient(cx, cy, txB, tyB);
+            agB.addColorStop(0.00, 'rgba(5,6,8,' + (0.97 * fa).toFixed(3) + ')');
+            agB.addColorStop(0.45, 'rgba(13,16,23,' + (0.95 * fa).toFixed(3) + ')');
+            agB.addColorStop(0.80, 'rgba(5,6,8,' + (0.72 * fa).toFixed(3) + ')');
+            agB.addColorStop(1.00, 'rgba(5,6,8,0)');
+            ctx.fillStyle = agB;
+            ctx.beginPath();
+            ctx.moveTo(cx + pxB * w0B, cy + pyB * w0B);
+            ctx.lineTo(txB + pxB * 1.6, tyB + pyB * 1.6);
+            ctx.lineTo(txB - pxB * 1.6, tyB - pyB * 1.6);
+            ctx.lineTo(cx - pxB * w0B, cy - pyB * w0B);
+            ctx.closePath();
+            ctx.fill();
+            // 4 · the thin silver glint down the blade (the old white-hot cut line)
+            ctx.strokeStyle = 'rgba(226,232,240,' + (0.85 * fc).toFixed(3) + ')';
+            ctx.lineWidth = Math.max(1, (axB ? 1.8 : 2.4) * (0.40 + 0.60 * fc));
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(txB, tyB); ctx.stroke();
+          }
+        }
+        continue;
+      }
+      // v23.2.0 — 2v2 SILVER re-enters its team tfx scope here, so tfxCol maps
+      // this storm's gold literals onto the SILVER ramp (#94A3B8→#E2E8F0→#F8FAFC,
+      // the v23.1.1 silver-white light); 1v1 / FFA / RAID draw the gold storm
+      // with no scope.
+      if (team2v2() && !fxIsBlackSide(ex.s)) tfxOn(ex.s); else tfxOff();
+      ctx.globalCompositeOperation = 'lighter';
 
       // ---- the light pillar: it PUNCHES out of the contact and through both
       // edges of the floor at once, then stands as a straight column of light
@@ -7259,7 +7399,7 @@
     }
     ctx.globalAlpha = 1;
     ctx.restore();
-    tfxOff();
+    TFX = tfxPrev; TFXF = tfxPrevF;
   }
 
   function drawBolts() {
@@ -7272,16 +7412,17 @@
       var bblk = fxIsBlackSide(bo.s);      // v23.1.1 — BLACK: ink bolt, source-over
       if (team2v2() && bo.s !== undefined) ctx.globalCompositeOperation = bblk ? 'source-over' : 'lighter';
       if (bblk) {
-        // BLACK — a black lightning stroke: a gunmetal rim holds the ink body
-        // off the slate floor, and a thin slate-ink glint runs down its heart
-        ctx.globalAlpha = a * 0.34;
-        strokePts(bo.pts, '#4B5563', bo.w * 4.0);
-        ctx.globalAlpha = a * 0.92;
-        strokePts(bo.pts, bo.hot ? '#94A3B8' : '#64748B', bo.w * 2.35);
-        ctx.globalAlpha = a * 0.98;
-        strokePts(bo.pts, '#07090E', bo.w * 1.12);
+        // v23.2.0 — BLACK (흑섬) lightning: a deep black stroke wrapped in a
+        // thin silver-white rim, so the bolt lifts off the slate floor:
+        // CBD5E1 halo -> E2E8F0/F1F5F9 rim -> #050608 core -> #0D1017 glint
+        ctx.globalAlpha = a * 0.30;
+        strokePts(bo.pts, '#CBD5E1', bo.w * 3.6);
+        ctx.globalAlpha = a * 0.96;
+        strokePts(bo.pts, bo.hot ? '#F1F5F9' : '#E2E8F0', bo.w * 2.05);
+        ctx.globalAlpha = a * 0.99;
+        strokePts(bo.pts, '#050608', bo.w * 1.12);
         ctx.globalAlpha = a * 0.85;
-        strokePts(bo.pts, '#232938', bo.w * 0.34);
+        strokePts(bo.pts, '#0D1017', bo.w * 0.34);
         continue;
       }
       var col = bo.hot ? '34,211,238' : '253,224,71';
@@ -7400,7 +7541,15 @@
     var swT = b.ch.ultSweep || 0.42;
     var span = Math.PI * Math.min(1, (b.ultT - wind) / swT);
     if (span < 0.01) return;
-    tfxOn(b.side);
+    // v23.1.2 — EXCALIBUR crescent restored to original gold + 'lighter' in all
+    // modes: step out of the caller's 2v2 team tint scope for this draw only
+    var tfxPrev = TFX, tfxPrevF = TFXF;
+    tfxOff();
+    // v23.2.0 — EXCALIBUR crescent by side inside 2v2: BLACK draws 흑섬 (ink
+    // band, silver rim, source-over); SILVER restores the v23.1.1 silver-white
+    // light (its tfx scope + 'lighter'); 1v1 / FFA / RAID keep the gold crescent.
+    var cblk = fxIsBlackSide(b.side);
+    var csil = team2v2() && !cblk;
     var a0 = b.ultBack === undefined ? b.wep.ang - span : b.ultBack;
     var fade = b.ultDone ? Math.max(0, Math.min(1, b.ultAct / 0.34)) : 1;
     var rIn = rTip * 0.70, rOut = rTip * 1.02;
@@ -7411,12 +7560,48 @@
     // light ADDS to what is under it: without this a translucent gold over a
     // near-black floor turns olive instead of glowing
     ctx.globalCompositeOperation = 'lighter';
+    if (csil) tfxOn(b.side);   // v23.2.0 SILVER — tfxCol maps the gold → silver-white
     var a1 = a0 + span;
     ctx.beginPath();
     ctx.arc(cx, cy, rOut, a0, a1);
     ctx.arc(cx, cy, rIn, a1, a0, true);
     ctx.closePath();
     var cg = ctx.createRadialGradient(cx, cy, rIn, cx, cy, rOut);
+    if (cblk) {
+      // ================================================================
+      // v23.2.0 — 2v2 BLACK (흑섬) EXCALIBUR crescent: source-over.  The swept
+      // band is INK (inner edge #050608 -> #0D1017 heart -> #050608) held
+      // between a silver-white rim on its INNER edge and a brighter one on
+      // its OUTER (blade-tip) edge — CBD5E1 -> E2E8F0 -> F1F5F9.
+      // ================================================================
+      ctx.globalCompositeOperation = 'source-over';
+      cg.addColorStop(0.000, 'rgba(203,213,225,0)');
+      cg.addColorStop(0.030, 'rgba(203,213,225,' + (0.34 * fade).toFixed(3) + ')');
+      cg.addColorStop(0.075, 'rgba(226,232,240,' + (0.92 * fade).toFixed(3) + ')');
+      cg.addColorStop(0.125, 'rgba(5,6,8,' + (0.82 * fade).toFixed(3) + ')');
+      cg.addColorStop(0.300, 'rgba(5,6,8,' + (0.95 * fade).toFixed(3) + ')');
+      cg.addColorStop(0.560, 'rgba(13,16,23,' + (0.96 * fade).toFixed(3) + ')');
+      cg.addColorStop(0.840, 'rgba(5,6,8,' + (0.97 * fade).toFixed(3) + ')');
+      cg.addColorStop(0.885, 'rgba(241,245,249,' + (0.97 * fade).toFixed(3) + ')');
+      cg.addColorStop(0.945, 'rgba(226,232,240,' + (0.90 * fade).toFixed(3) + ')');
+      cg.addColorStop(1.000, 'rgba(203,213,225,0)');
+      ctx.fillStyle = cg;
+      ctx.fill();
+      // the silver-white outer rim of the slash, brightest where the blade is
+      for (var jB = 0; jB < 3; jB++) {
+        var fAB = 0.40 + jB * 0.20;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOut * (0.94 + jB * 0.02), a0 + span * fAB, a1);
+        ctx.strokeStyle = jB === 2 ? 'rgba(241,245,249,' + (0.90 * fade).toFixed(3) + ')'
+                                   : 'rgba(203,213,225,' + (0.50 * fade).toFixed(3) + ')';
+        ctx.lineWidth = 2.4 + jB * 3.2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+      ctx.restore();
+      TFX = tfxPrev; TFXF = tfxPrevF;
+      return;
+    }
     cg.addColorStop(0.00, 'rgba(250,204,21,0)');
     cg.addColorStop(0.30, 'rgba(253,224,71,' + (0.62 * fade).toFixed(3) + ')');
     cg.addColorStop(0.60, 'rgba(253,224,71,' + (0.95 * fade).toFixed(3) + ')');
@@ -7437,7 +7622,7 @@
       ctx.stroke();
     }
     ctx.restore();
-    tfxOff();
+    TFX = tfxPrev; TFXF = tfxPrevF;
   }
 
   var EDGE = 5.4;            // rim thickness in design px — outer edge sits exactly on b.r
@@ -10186,8 +10371,8 @@
         var hblk = fxIsBlackSide(hv.s);
         if (hblk) {
           ctx.globalCompositeOperation = 'source-over';
-          ctx.strokeStyle = 'rgba(148,163,184,' + (0.78 * hfade).toFixed(3) + ')';
-          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = 'rgba(226,232,240,' + (0.92 * hfade).toFixed(3) + ')';
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
           for (j = 0; j <= NS; j++) {
             uu = j / NS; aa = hv.a0 + hswept * uu;
@@ -10195,8 +10380,8 @@
             else ctx.lineTo(hcx + Math.cos(aa) * hR * 0.985, hcy + Math.sin(aa) * hR * 0.985);
           }
           ctx.stroke();
-          ctx.strokeStyle = 'rgba(75,85,99,' + (0.85 * hfade).toFixed(3) + ')';
-          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = 'rgba(241,245,249,' + (0.85 * hfade).toFixed(3) + ')';
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
           for (j = 0; j <= NS; j++) {
             uu = j / NS; aa = hv.a0 + hswept * uu;
@@ -10217,8 +10402,8 @@
             ctx.lineTo(hcx + Math.cos(aa) * rv, hcy + Math.sin(aa) * rv);
           }
           ctx.strokeStyle = hblk
-            ? (tr ? ('rgba(148,163,184,' + (0.42 * hfade).toFixed(3) + ')')
-                  : ('rgba(75,85,99,' + (0.70 * hfade).toFixed(3) + ')'))
+            ? (tr ? ('rgba(203,213,225,' + (0.55 * hfade).toFixed(3) + ')')
+                  : ('rgba(226,232,240,' + (0.80 * hfade).toFixed(3) + ')'))
             : hexA(tr ? ultCol('hook', hv.s).a : ultCol('hook', hv.s).b,
                    (tr ? 0.16 : 0.22) * hfade);
           ctx.lineWidth = tr ? 1.2 : 2.0;
@@ -10229,9 +10414,9 @@
         ctx.beginPath();
         ctx.arc(hcx, hcy, hR * 0.93, htip - 0.10 * (hv.dir || 1), htip + 0.02 * (hv.dir || 1),
                 (hv.dir || 1) < 0);
-        ctx.strokeStyle = hblk ? ('rgba(148,163,184,' + (0.92 * hfade).toFixed(3) + ')')
+        ctx.strokeStyle = hblk ? ('rgba(241,245,249,' + (0.96 * hfade).toFixed(3) + ')')
                                : hexA(ultCol('hook', hv.s).hot, 0.62 * hfade);
-        ctx.lineWidth = hblk ? 3.4 : 2.6;
+        ctx.lineWidth = hblk ? 3.0 : 2.6;
         ctx.stroke();
       }
       ctx.restore();
@@ -10334,13 +10519,13 @@
       var sblk = fxIsBlackSide(sl.s);   // v23.1.1 — BLACK closing cut: steel leading edge
       ctx.beginPath();
       ctx.arc(scx, scy, sR * 0.96, Math.max(a0, aNow - 0.30), aNow);
-      ctx.strokeStyle = sblk ? ('rgba(148,163,184,' + (0.92 * sa).toFixed(3) + ')')
+      ctx.strokeStyle = sblk ? ('rgba(241,245,249,' + (0.95 * sa).toFixed(3) + ')')
                              : hexA(ultCol('hook', sl.s).hot, (0.85 * sa).toFixed(3));
       ctx.lineWidth = Math.max(2.6, 5.2 * unitPx * 0.5);
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(scx, scy, sR * 0.80, a0, aNow);
-      ctx.strokeStyle = sblk ? ('rgba(75,85,99,' + (0.80 * sa).toFixed(3) + ')')
+      ctx.strokeStyle = sblk ? ('rgba(203,213,225,' + (0.80 * sa).toFixed(3) + ')')
                              : hexA(ultCol('hook', sl.s).a, (0.30 * sa).toFixed(3));
       ctx.lineWidth = 2.0;
       ctx.stroke();
@@ -10366,7 +10551,7 @@
       ctx.fill();
       ctx.beginPath();
       ctx.ellipse(1.6 * unitPx, 0, 4.6 * unitPx, 3.2 * unitPx, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = fxIsBlackSide(c.s || 0) ? ('rgba(75,85,99,' + (0.70 * a).toFixed(3) + ')')
+      ctx.strokeStyle = fxIsBlackSide(c.s || 0) ? ('rgba(203,213,225,' + (0.80 * a).toFixed(3) + ')')
                                                  : hexA(ultCol('hook', c.s || 0).b, (0.30 * a).toFixed(3));
       ctx.lineWidth = 1.1;
       ctx.stroke();
@@ -10389,11 +10574,11 @@
         ctx.stroke();
         // v23.1.1 — BLACK wall cracks: the seam runs steel on ink (no white)
         var cblkW = fxIsBlackSide(c.s || 0);
-        ctx.strokeStyle = cblkW ? ('rgba(148,163,184,' + (0.85 * a).toFixed(3) + ')')
+        ctx.strokeStyle = cblkW ? ('rgba(241,245,249,' + (0.95 * a).toFixed(3) + ')')
                                 : hexA(ultCol('hook', c.s || 0).a, (0.95 * a).toFixed(3));
         ctx.lineWidth = 2.4;
         ctx.stroke();
-        ctx.strokeStyle = cblkW ? ('rgba(75,85,99,' + (0.80 * a).toFixed(3) + ')')
+        ctx.strokeStyle = cblkW ? ('rgba(203,213,225,' + (0.85 * a).toFixed(3) + ')')
                                 : 'rgba(246,255,252,' + (0.80 * a).toFixed(3) + ')';
         ctx.lineWidth = 1.0;
         ctx.stroke();
@@ -11714,26 +11899,27 @@
       // keep the v23.1.0 pixels.
       if (team2v2()) ctx.globalCompositeOperation = (b.side < 2) ? 'source-over' : 'lighter';
       if (team2v2() && (b.side | 0) < 2) {
-        // 1 · the gunmetal outline (the rim that holds the ink bolt off the mat)
-        ctx.globalAlpha = 0.62;
-        ctx.strokeStyle = '#4B5563'; ctx.lineWidth = 12;
+        // v23.2.0 — BLACK (흑섬) bolt: deep black core in a crisp silver-white rim
+        // 1 · the SILVER-WHITE rim (holds the ink bolt off the slate mat)
+        ctx.globalAlpha = 0.90;
+        ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 10.5;
         ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
-        // 2 · the ink body
-        ctx.globalAlpha = 0.96;
-        ctx.strokeStyle = '#07090E'; ctx.lineWidth = 6.2;
+        // 2 · the black body
+        ctx.globalAlpha = 0.98;
+        ctx.strokeStyle = '#050608'; ctx.lineWidth = 5.6;
         ctx.beginPath(); ctx.moveTo(tx + ux * len * 0.08, ty + uy * len * 0.08);
         ctx.lineTo(x, y); ctx.stroke();
-        // 3 · the slate-ink core + the head: ink disc ringed in gunmetal
+        // 3 · the deep ink core + the head: ink disc ringed in silver-white
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = '#232938'; ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#0D1017'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.moveTo(tx + ux * len * 0.30, ty + uy * len * 0.30);
         ctx.lineTo(x, y); ctx.stroke();
         ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2);
-        ctx.fillStyle = '#07090E'; ctx.fill();
-        ctx.strokeStyle = '#4B5563'; ctx.lineWidth = 1.8; ctx.stroke();
-        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = '#050608'; ctx.fill();
+        ctx.strokeStyle = '#F1F5F9'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.globalAlpha = 0.70;
         ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
-        ctx.strokeStyle = '#4B5563'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 1.4; ctx.stroke();
         ctx.globalAlpha = 1;
         continue;
       }
@@ -12107,7 +12293,7 @@
       var tfSave = TFX; TFX = -1;
       paintDie(dx, dy, size * pop, face, rot, alpha);
       TFX = tfSave;
-      var tagCol = (team2v2() && ((side | 0) < 2)) ? '#94A3B8' : col;   // v23.1.1 — BLACK tag = steel
+      var tagCol = (team2v2() && ((side | 0) < 2)) ? '#CBD5E1' : col;   // v23.2.0 — BLACK tag = silver-white rim
       ctx.save();
       ctx.globalAlpha *= alpha;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -13795,16 +13981,8 @@
   // one frame and none of them should cost a gradient
   function isaacBoom(x, y, r, big, side) {
     var life = big ? 0.94 : 0.78;
-    // v23.1.0 — 2v2: the blast palette wears the bomber's TEAM light (the soot
-    // char stays charcoal). Resolved here once, so the puff-sprite cache is
-    // keyed by the team colour and never shared with the 1v1 fire palette.
+    // v23.1.2 — boom palette restored to original fire BOOM_COL in all modes
     var BCOL = BOOM_COL;
-    if (team2v2()) {
-      tfxOn(side);
-      BCOL = { core: '#FFFFFF', cream: tfxCol(BOOM_COL.cream), amber: tfxCol(BOOM_COL.amber),
-               ember: tfxCol(BOOM_COL.ember), char: BOOM_COL.char };
-      tfxOff();
-    }
     var b = { x: x, y: y, t: 0, life: life, r: r, big: !!big,
               rings: [{ c: BCOL.char, n: big ? 12 : 10, d0: 0.86, d1: 1.55, r0: 0.26, r1: 0.50, del: 0.08, lf: 0.74, up: -0.72, ou: 0 },
                       { c: BCOL.ember, n: big ? 8 : 7, d0: 0.60, d1: 1.32, r0: 0.30, r1: 0.52, del: 0.04, lf: 0.56, up: -0.36, ou: 1 },
@@ -14011,8 +14189,8 @@
       ctx.clip();
       fxGCO(s);            // v23.1.1 — BLACK ink (source-over) / SILVER light (lighter)
       ctx.lineCap = 'round';
-      // v23.1.1 — BLACK: the core is gunmetal, never a white-hot line
-      var dlCore = fxIsBlackSide(s) ? '#4B5563' : '#FFFFFF';
+      // v23.2.0 — BLACK (흑섬): the ink beam wears a silver-white rim line
+      var dlCore = fxIsBlackSide(s) ? '#E2E8F0' : '#FFFFFF';
       // the red glow the line leaves in the air
       ctx.globalAlpha = 0.20 * df;
       ctx.strokeStyle = ultCol('spear', s).b; ctx.lineWidth = 34;
@@ -14057,28 +14235,32 @@
         var w0 = 30 * (1 - k * 0.5) + 7;
         ctx.lineCap = 'round';
         if (mblk) {
-          // v23.1.1 — BLACK MEGA LASER: source-over ink ray.  A wider gunmetal
-          // rim under a black body, a slate-ink core — never a white-hot line.
-          ctx.globalAlpha = Math.max(0, 1 - k) * 0.55;
-          ctx.strokeStyle = '#4B5563'; ctx.lineWidth = w0 * 1.56;
+          // v23.2.0 — BLACK (흑섬) MEGA LASER: source-over.  A black ray wrapped
+          // in a thin silver-white rim: CBD5E1 halo -> E2E8F0 edge -> #050608 body
+          // -> #0D1017 ink core.  Never a white-hot core line.
+          ctx.globalAlpha = Math.max(0, 1 - k) * 0.30;
+          ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = w0 * 1.78;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx * L, y0 + dy * L); ctx.stroke();
+          ctx.globalAlpha = Math.min(1, Math.max(0, 1 - k) * 0.95);
+          ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = w0 * 1.44;
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx * L, y0 + dy * L); ctx.stroke();
           ctx.globalAlpha = Math.min(1, Math.max(0, 1 - k) * 1.35);
-          ctx.strokeStyle = '#07090E'; ctx.lineWidth = w0 * 1.18;
+          ctx.strokeStyle = '#050608'; ctx.lineWidth = w0 * 1.16;
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx * L, y0 + dy * L); ctx.stroke();
           ctx.globalAlpha = Math.min(1, Math.max(0, 1 - k) * 2.0);
-          ctx.strokeStyle = '#232938'; ctx.lineWidth = w0 * 0.50;
+          ctx.strokeStyle = '#0D1017'; ctx.lineWidth = w0 * 0.46;
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx * L, y0 + dy * L); ctx.stroke();
-          // muzzle burst: ink disc inside a gunmetal ring
+          // muzzle burst: ink disc inside a silver-white ring
           ctx.globalAlpha = Math.max(0, 1 - k * 1.6);
           if (i === S.beams.length - 1) {
             ctx.beginPath();
             ctx.arc(x0, y0, 22 + 40 * k, 0, Math.PI * 2);
-            ctx.strokeStyle = '#4B5563'; ctx.lineWidth = 4; ctx.stroke();
+            ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 4; ctx.stroke();
           }
           ctx.beginPath();
           ctx.arc(x0, y0, 12 + 22 * k, 0, Math.PI * 2);
-          ctx.fillStyle = '#07090E'; ctx.fill();
-          ctx.strokeStyle = '#4B5563'; ctx.lineWidth = 2.4; ctx.stroke();
+          ctx.fillStyle = '#050608'; ctx.fill();
+          ctx.strokeStyle = '#F1F5F9'; ctx.lineWidth = 2.4; ctx.stroke();
           ctx.globalAlpha = 1;
           continue;
         }
@@ -14158,36 +14340,35 @@
 
         if (team2v2() && bblk) {
           // ================================================================
-          // v23.1.1 — BLACK PIERCING BLOOD: the jet is INK (source-over).
-          // A thin gunmetal rim (#4B5563) holds the black body off the slate
-          // floor; the body itself runs ink -> charcoal -> slate ink -> charcoal
-          // -> ink across the flow, and its compressed heart is DARKER still.
-          // Nothing white, nothing bright: the brightest value is the rim.
+          // v23.2.0 — BLACK (흑섬) PIERCING BLOOD: the jet is INK (source-over)
+          // wrapped in a thin SILVER-WHITE rim.  A soft CBD5E1 halo, a crisp
+          // #E2E8F0 rim, then the black body runs #050608 -> #080A0F -> #0D1017
+          // -> #080A0F -> #050608 across the flow; its heart is darkest ink.
           // ================================================================
           ctx.globalCompositeOperation = 'source-over';
-          // ① the pressure aura — a wider gunmetal haze (the rim)
+          // ① the pressure aura — a wider silver-white haze behind the rim
           ctx.globalAlpha = bfade;
-          ctx.strokeStyle = 'rgba(75,85,99,0.55)';
+          ctx.strokeStyle = 'rgba(203,213,225,0.34)';
           ctx.lineWidth = W * 1.92;
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-          // ② the clotted ink rim
-          ctx.strokeStyle = '#07090E';
-          ctx.lineWidth = W * 1.30;
+          // ② the SILVER-WHITE rim — thin and crisp around the black jet
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = W * 1.40;
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-          // ③ the BODY — a gradient across the flow: ink -> charcoal -> slate ink
+          // ③ the BODY — a gradient across the flow: deep black -> ink -> ink core
           var gjet = ctx.createLinearGradient(x0 + nx * W * 0.62, y0 + ny * W * 0.62,
                                               x0 - nx * W * 0.62, y0 - ny * W * 0.62);
-          gjet.addColorStop(0.00, '#0B0E14');
-          gjet.addColorStop(0.24, '#141821');
-          gjet.addColorStop(0.50, '#232938');
-          gjet.addColorStop(0.74, '#141821');
-          gjet.addColorStop(1.00, '#0B0E14');
+          gjet.addColorStop(0.00, '#050608');
+          gjet.addColorStop(0.24, '#080A0F');
+          gjet.addColorStop(0.50, '#0D1017');
+          gjet.addColorStop(0.74, '#080A0F');
+          gjet.addColorStop(1.00, '#050608');
           ctx.globalAlpha = bfade;
           ctx.strokeStyle = gjet;
           ctx.lineWidth = W;
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
           //    ...the compressed heart, darker than the skin
-          ctx.strokeStyle = 'rgba(7,9,14,' + (0.70 * bfade).toFixed(3) + ')';
+          ctx.strokeStyle = 'rgba(5,6,8,' + (0.70 * bfade).toFixed(3) + ')';
           ctx.lineWidth = W * 0.34;
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
           ctx.globalAlpha = 1;
@@ -14199,9 +14380,9 @@
             ctx.beginPath();
             ctx.arc(x0 + dx * Lw * sq + nx * ssgn * srr, y0 + dy * Lw * sq + ny * ssgn * srr,
                     Math.max(1.0, W * 0.075), 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(35,41,56,' + (0.85 * bfade).toFixed(3) + ')';
+            ctx.fillStyle = 'rgba(13,16,23,' + (0.90 * bfade).toFixed(3) + ')';
             ctx.fill();
-            ctx.strokeStyle = 'rgba(148,163,184,' + (0.55 * bfade).toFixed(3) + ')';
+            ctx.strokeStyle = 'rgba(226,232,240,' + (0.80 * bfade).toFixed(3) + ')';
             ctx.lineWidth = 1.0; ctx.stroke();
           }
           // ④ the HELICAL STRANDS — two gunmetal threads twisting round the ink
@@ -14215,8 +14396,8 @@
               var qy = y0 + dy * Lw * qt + ny * off;
               if (q === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
             }
-            ctx.strokeStyle = hs ? 'rgba(148,163,184,' + (0.42 * bfade).toFixed(3) + ')'
-                                 : 'rgba(75,85,99,' + (0.70 * bfade).toFixed(3) + ')';
+            ctx.strokeStyle = hs ? 'rgba(241,245,249,' + (0.60 * bfade).toFixed(3) + ')'
+                                 : 'rgba(203,213,225,' + (0.85 * bfade).toFixed(3) + ')';
             ctx.lineWidth = Math.max(1.1, W * (hs ? 0.05 : 0.09));
             ctx.stroke();
           }
@@ -14228,7 +14409,7 @@
             ctx.beginPath();
             ctx.ellipse(rx0, ry0, W * (0.75 + 1.5 * rp), W * (0.75 + 1.5 * rp) * 0.42,
                         bm.ang, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(75,85,99,' + (0.58 * (1 - rp) * bfade).toFixed(3) + ')';
+            ctx.strokeStyle = 'rgba(226,232,240,' + (0.62 * (1 - rp) * bfade).toFixed(3) + ')';
             ctx.lineWidth = Math.max(1.0, W * 0.05 * (1 - rp));
             ctx.stroke();
           }
@@ -14241,15 +14422,15 @@
             ctx.beginPath();
             ctx.arc(ddx + nx * dsgn * W * 0.18, ddy + ny * dsgn * W * 0.18,
                     Math.max(1.0, W * (0.05 + 0.02 * Math.sin(dj * 1.7))), 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(75,85,99,' + (0.80 * bfade).toFixed(3) + ')';
+            ctx.fillStyle = 'rgba(226,232,240,' + (0.85 * bfade).toFixed(3) + ')';
             ctx.fill();
           }
           // ⑦ the MUZZLE — the ink bursting out of the body it came from
           var mg = ctx.createRadialGradient(x0, y0, W * 0.10, x0, y0, W * 3.0);
-          mg.addColorStop(0, 'rgba(75,85,99,' + (0.70 * bfade).toFixed(3) + ')');
-          mg.addColorStop(0.35, 'rgba(20,24,33,' + (0.55 * bfade).toFixed(3) + ')');
-          mg.addColorStop(0.72, 'rgba(7,9,14,' + (0.30 * bfade).toFixed(3) + ')');
-          mg.addColorStop(1, 'rgba(7,9,14,0)');
+          mg.addColorStop(0, 'rgba(241,245,249,' + (0.80 * bfade).toFixed(3) + ')');
+          mg.addColorStop(0.35, 'rgba(13,16,23,' + (0.80 * bfade).toFixed(3) + ')');
+          mg.addColorStop(0.72, 'rgba(5,6,8,' + (0.42 * bfade).toFixed(3) + ')');
+          mg.addColorStop(1, 'rgba(5,6,8,0)');
           ctx.fillStyle = mg;
           ctx.beginPath(); ctx.arc(x0, y0, W * 3.0, 0, Math.PI * 2); ctx.fill();
           ctx.globalAlpha = 1;
@@ -14821,7 +15002,7 @@
     // v23.1.1 — BLACK 2v2: the rake is ink (graphite ramp — neutral RGB so the
     // tfxCol hook leaves it) with a thin steel rim that keeps it readable
     var cblk = (TFX >= 0 && TFX < 2 && team2v2());
-    if (cblk) { vc = '20,24,33'; vh = '58,68,86'; }
+    if (cblk) { vc = '5,6,8'; vh = '13,16,23'; }
     var g = ctx.createLinearGradient(lp[0][0], lp[0][1], lp[N][0], lp[N][1]);
     g.addColorStop(0.00, 'rgba(' + vc + ',' + (0.30 * alpha).toFixed(3) + ')');
     g.addColorStop(0.30, 'rgba(' + vh + ',' + (0.90 * alpha).toFixed(3) + ')');
@@ -14836,8 +15017,8 @@
     ctx.fillStyle = g;
     ctx.fill();
     if (cblk) {
-      ctx.strokeStyle = 'rgba(148,163,184,' + (0.70 * alpha).toFixed(3) + ')';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(226,232,240,' + (0.90 * alpha).toFixed(3) + ')';
+      ctx.lineWidth = 1.5;
     } else {
       ctx.strokeStyle = 'rgba(10,14,20,' + (0.30 * alpha).toFixed(3) + ')';
       ctx.lineWidth = 1;
@@ -14864,7 +15045,7 @@
     var vh = mir ? '190,255,140' : '192,132,252';
     // v23.1.1 — BLACK 2v2: ink ribbon + steel hairline
     var cblk = (TFX >= 0 && TFX < 2 && team2v2());
-    if (cblk) { vc = '20,24,33'; vh = '58,68,86'; }
+    if (cblk) { vc = '5,6,8'; vh = '13,16,23'; }
     var a0 = ang - span * 0.5, a1 = ang + span * 0.5;
     var g = ctx.createLinearGradient(ax + Math.cos(a0) * R, ay + Math.sin(a0) * R,
                                      ax + Math.cos(a1) * R, ay + Math.sin(a1) * R);
@@ -14880,8 +15061,8 @@
     ctx.fillStyle = g;
     ctx.fill();
     if (cblk) {
-      ctx.strokeStyle = 'rgba(148,163,184,' + (0.70 * alpha).toFixed(3) + ')';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(226,232,240,' + (0.90 * alpha).toFixed(3) + ')';
+      ctx.lineWidth = 1.5;
     } else {
       ctx.strokeStyle = 'rgba(12,16,22,' + (0.28 * alpha).toFixed(3) + ')';
       ctx.lineWidth = 1;
@@ -14890,7 +15071,7 @@
     // the lighter hairline right down the cut (the same tone, one step up)
     ctx.beginPath();
     ctx.arc(ax, ay, R, a0 + span * 0.10, a1 - span * 0.10);
-    ctx.strokeStyle = cblk ? ('rgba(148,163,184,' + (0.62 * alpha).toFixed(3) + ')')
+    ctx.strokeStyle = cblk ? ('rgba(241,245,249,' + (0.88 * alpha).toFixed(3) + ')')
                            : ('rgba(' + vh + ',' + (0.58 * alpha).toFixed(3) + ')');
     ctx.lineWidth = Math.max(0.9, wMax * 0.26);
     ctx.lineCap = 'round';
@@ -15500,7 +15681,7 @@
       var cutHot = mirS ? '190,255,140' : '192,132,252';
       // v23.1.1 — BLACK 2v2: ink body with a thin steel spine/rim (neutral RGB
       // passes the tfxCol hook untouched); SILVER keeps the team light
-      if (fxIsBlackSide(s)) { cutCol = '35,41,56'; cutHot = '148,163,184'; }
+      if (fxIsBlackSide(s)) { cutCol = '13,16,23'; cutHot = '241,245,249'; }
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       for (var k = 0; k < 3; k++) {
@@ -15533,7 +15714,7 @@
           ty = cy + Math.sin(a1) * Rh;
       var cutCol2 = mirS ? '122,232,56' : '168,85,247';
       var cutHot2 = mirS ? '190,255,140' : '192,132,252';
-      if (fxIsBlackSide(s)) { cutCol2 = '35,41,56'; cutHot2 = '148,163,184'; }
+      if (fxIsBlackSide(s)) { cutCol2 = '13,16,23'; cutHot2 = '241,245,249'; }
       var tg = ctx.createRadialGradient(tx, ty, 0, tx, ty, rPx * 0.62);
       tg.addColorStop(0, 'rgba(' + cutHot2 + ',' + (0.78 * fade).toFixed(3) + ')');
       tg.addColorStop(0.40, 'rgba(' + cutCol2 + ',' + (0.48 * fade).toFixed(3) + ')');
@@ -15708,10 +15889,10 @@
       var f = 1 - g.life / g.max;
       ctx.beginPath();
       ctx.arc(wx(g.x), wy(g.y), (g.r * unitPx * 0.5) + f * 30, 0, Math.PI * 2);
-      if (isBlackFxCol(g.col)) {           // v23.1.1 — thin steel rim under the BLACK ink ring
-        ctx.strokeStyle = 'rgba(148,163,184,' + ((1 - f) * 0.50).toFixed(3) + ')';
+      if (isBlackFxCol(g.col)) {           // v23.2.0 — thin silver-white rim under the BLACK ink ring
+        ctx.strokeStyle = 'rgba(226,232,240,' + ((1 - f) * 0.90).toFixed(3) + ')';
         ctx.globalAlpha = 1;
-        ctx.lineWidth = 4.2;
+        ctx.lineWidth = 4.4;
         ctx.stroke();
       }
       ctx.strokeStyle = g.col;
@@ -15725,7 +15906,7 @@
       var a = Math.max(0, q.life / q.max);
       ctx.globalAlpha = Math.min(1, a * 1.6);
       ctx.fillStyle = q.col;
-      var qblk = isBlackFxCol(q.col);     // v23.1.1 — BLACK ink spark gets a thin steel rim
+      var qblk = isBlackFxCol(q.col);     // v23.2.0 — BLACK ink spark gets a thin silver-white rim
       if (q.spk) {
         // a thorn spark: a dart pointing the way it was thrown, so the
         // reflection's shrapnel is unmistakably spiky
@@ -15739,8 +15920,8 @@
         ctx.closePath();
         ctx.fill();
         if (qblk) {
-          ctx.strokeStyle = 'rgba(148,163,184,' + (Math.min(1, a * 1.6) * 0.60).toFixed(3) + ')';
-          ctx.lineWidth = 1.1; ctx.stroke();
+          ctx.strokeStyle = 'rgba(226,232,240,' + (Math.min(1, a * 1.6) * 0.92).toFixed(3) + ')';
+          ctx.lineWidth = 1.2; ctx.stroke();
         }
       } else if (q.st) {
         // a spark is a streak, not a dot: it keeps the direction it was thrown
@@ -15748,7 +15929,7 @@
         var ty = q.y - q.vy * 0.042 * (0.35 + a * 0.65);
         ctx.lineCap = 'round';
         if (qblk) {
-          ctx.strokeStyle = 'rgba(148,163,184,' + (Math.min(1, a * 1.6) * 0.50).toFixed(3) + ')';
+          ctx.strokeStyle = 'rgba(226,232,240,' + (Math.min(1, a * 1.6) * 0.85).toFixed(3) + ')';
           ctx.lineWidth = Math.max(0.8, q.r * 0.95) + 1.8;
           ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(tx, ty); ctx.stroke();
         }
@@ -15760,8 +15941,8 @@
         ctx.arc(q.x, q.y, Math.max(0.7, q.r * a), 0, Math.PI * 2);
         ctx.fill();
         if (qblk) {
-          ctx.strokeStyle = 'rgba(148,163,184,' + (Math.min(1, a * 1.6) * 0.55).toFixed(3) + ')';
-          ctx.lineWidth = 1.1; ctx.stroke();
+          ctx.strokeStyle = 'rgba(226,232,240,' + (Math.min(1, a * 1.6) * 0.88).toFixed(3) + ')';
+          ctx.lineWidth = 1.2; ctx.stroke();
         }
       }
     }
@@ -15796,14 +15977,14 @@
       ctx.globalAlpha = Math.min(1, a);
       ctx.fillStyle = q.col;
       ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(0.6, rr), 0, Math.PI * 2); ctx.fill();
-      var pblk = isBlackFxCol(q.col);                    // v23.1.1 — BLACK ink drop gets a thin steel rim
+      var pblk = isBlackFxCol(q.col);                    // v23.2.0 — BLACK ink drop gets a thin silver-white rim
       if (pblk) {
-        ctx.strokeStyle = 'rgba(148,163,184,' + (Math.min(1, a) * 0.60).toFixed(3) + ')';
-        ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.strokeStyle = 'rgba(226,232,240,' + (Math.min(1, a) * 0.90).toFixed(3) + ')';
+        ctx.lineWidth = 1.3; ctx.stroke();
       }
       if (rr > 2.4) {                                  // a wet sheen on the fat drops
         ctx.globalAlpha = Math.min(1, a) * 0.34;
-        ctx.fillStyle = pblk ? '#94A3B8' : '#ffffff';
+        ctx.fillStyle = pblk ? '#CBD5E1' : '#ffffff';
         ctx.beginPath();
         ctx.arc(q.x - rr * 0.30, q.y - rr * 0.32, rr * 0.30, 0, Math.PI * 2);
         ctx.fill();
@@ -15835,8 +16016,8 @@
       ctx.globalAlpha = Math.min(1, al * 1.05);
       ctx.beginPath();
       ctx.arc(px, py, rad, 0, Math.PI * 2);
-      if (isBlackFxCol(im.col)) {          // v23.1.1 — thin steel rim under the BLACK ink shockwave
-        ctx.strokeStyle = 'rgba(148,163,184,' + (Math.min(1, al * 1.05) * 0.55).toFixed(3) + ')';
+      if (isBlackFxCol(im.col)) {          // v23.2.0 — thin silver-white rim under the BLACK ink shockwave
+        ctx.strokeStyle = 'rgba(226,232,240,' + (Math.min(1, al * 1.05) * 0.90).toFixed(3) + ')';
         ctx.lineWidth = (big ? 2.0 : 1.4) + 2.4;
         ctx.stroke();
       }
@@ -18132,7 +18313,7 @@
       ctx.fillStyle = utc ? (team2v2() ? (((ub.side | 0) < 2) ? '#CBD5E1' : utc.hot) : utc.a) : ub.pal.bright;
       ctx.fillText(name, DW / 2, cy);
       ctx.globalAlpha = Math.min(1, ba) * 0.9;
-      ctx.fillStyle = utc ? (team2v2() ? (((ub.side | 0) < 2) ? '#4B5563' : utc.a) : utc.b) : ub.pal.main;
+      ctx.fillStyle = utc ? (team2v2() ? (((ub.side | 0) < 2) ? '#CBD5E1' : utc.a) : utc.b) : ub.pal.main;
       ctx.fillRect(DW / 2 - tw / 2 - 16, cy + 24, tw + 32, 2);
       ctx.restore();
       ctx.textBaseline = 'alphabetic';
