@@ -10407,6 +10407,10 @@
      ------------------------------------------------------------------------ */
   function drawHookFront() {
     if (!S.st) return;
+    // ⛓️ v23.5.5: the chain scythe can reach past the mat near a wall, so the
+    // front pass is clipped to the arena rect — it never spills onto the HUD / cards.
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
       if (!b || !b.ch || b.ch.id !== 'hook' || !(b.hp > 0)) continue;
@@ -10414,6 +10418,7 @@
       if (b.ultAct > 0 && ph <= 2) continue;   // ⚓ the anchor-slam raise / descent / aftermath owns it
       paintChainScythe(b, P[side] === MIRROR, b.ultAct > 0);
     }
+    ctx.restore();
   }
 
   /* ---- ⛓️ THE GRAB — the thrown chain, the head, and the wall it brings ----
@@ -16077,6 +16082,14 @@
   }
 
   function drawParticles() {
+    if (!S.rings.length && !S.parts.length) return;
+    // v23.5.5: the shockwave rings and sparks are drawn outside the zoom clip,
+    // so clip them to the arena rect here — a wall slam's rings/sparks cut clean
+    // at the mat edge and never bleed onto the HUD / cards.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(AR.x, AR.y, AR.s, AR.s);
+    ctx.clip();
     for (var i = 0; i < S.rings.length; i++) {
       var g = S.rings[i];
       var f = 1 - g.life / g.max;
@@ -16140,6 +16153,7 @@
       }
     }
     ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   // 🎨 the paint spray, drawn above the bodies and clipped to the arena rect so
