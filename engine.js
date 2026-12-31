@@ -264,11 +264,16 @@
     // simply reaches the opponent more often. Pooled 40.94 -> 49.61 % with the
     // three-character patch on the fresh 40-seed block 81000001 (see
     // work/balance3/REPORT.md). Every other sword number is untouched.
-    { id: 'sword', en: 'SWORD', ko: '장검', icon: '⚔️', r: 4.7, speed: 54, pw: 1.9500,
-      omega: 5.3, len: 12.5, dmg: 4.40, cd: 0.45, knock: 7,
+    // 2026-12-31 REWORK (v23.5.0, work/20261231-v23-5-0-mega-rework/REPORT.md):
+    // EXCALIBUR reads the sword's CURRENT basic blow (growDmg x hits included)
+    // x `ultMul` instead of a flat ultDmg — every hit the saber grows, the
+    // greatsword grows with it (ultBladeDmg() in wepHit).
+    { id: 'sword', en: 'SWORD', ko: '장검', icon: '⚔️', r: 4.7, speed: 54, pw: 1.9,
+      omega: 5.3, len: 12.5, dmg: 4.4, cd: 0.45, knock: 7,
       growLen: 0, growDmg: 0.035,
       ultName: 'EXCALIBUR', ultKind: 'blade', ultOnce: true, ultW: 2.9,
-      ultDur: 1.30, ultWind: 0.50, ultLen: 39, ultDmg: 8.6, ultKnock: 42,
+      ultDur: 1.30, ultWind: 0.50, ultLen: 39, ultDmg: 7.92, ultKnock: 42,
+      ultMul: 1.8,   // v23.5.0: EXCALIBUR = 현재 평타(raw, 히트 그로우 포함) x ultMul
       ultSweep: 0.42, ultLinger: 0.34,
       // SWARM COUNTER (2026-12-11, the user's design: "카운터 느낌으로"): the
       // half-turn is the one cast that is NOT spent by its first victim when
@@ -294,15 +299,19 @@
     // pooled 54.35 % — the block-2 ceiling-touching character; 1.4750 brings
     // it to ~52.8 %. blades 2, omega 10.5, len 6.2, dmg 2.20, cd 0.11,
     // growCd/growDmg/growSpin and the whole SPINNING SLASH kit are untouched.
-    { id: 'dagger', en: 'DAGGERS', ko: '쌍단검', icon: '🗡️', r: 4.5, speed: 58, pw: 1.4750,
+    // 2026-12-31 REWORK (v23.5.0): SPINNING SLASH's per-blow damage IS the current
+    // basic blow ch.dmg x (1 + growDmg x hits) (ultBladeDmg / daggerUltDmg), and
+    // the vortex is sweeter: ultSpin/ultDash up, ultCd down. ultSpin is finally
+    // applied in weapon() (the growSpin branch used to overwrite it every frame).
+    { id: 'dagger', en: 'DAGGERS', ko: '쌍단검', icon: '🗡️', r: 4.5, speed: 58, pw: 0.895,
       blades: 2, omega: 10.5, len: 6.2, dmg: 2.20, cd: 0.11, knock: 3.2,
       // 2026-12-13 SPIN-GROWTH pass (the user's ask, "때릴수록 ... 칼 회전 속도
       // 자체도 같이 빨라지게"), kept in the 2026-12-14 moon build: growSpin /
       // growSpinMax turn the blades themselves faster on the same 0.021-a-hit
       // clock the swing rate takes — omega 10.5 -> 31.5 rad/s over 95 hits.
       growCd: 0.021, growDmg: 0.008, growSpin: 0.021, growSpinMax: 3.0,
-      ultName: 'SPINNING SLASH', ultKind: 'blade', ultSpin: 3.0, ultDash: 2.5,
-      ultDur: 0.95, ultWind: 0, ultDmg: 1.00, ultCd: 0.14,
+      ultName: 'SPINNING SLASH', ultKind: 'blade', ultSpin: 3.4, ultDash: 2.8,
+      ultDur: 0.95, ultWind: 0, ultDmg: 1.00, ultCd: 0.13,
       shape: { kind: 'blade', w0: 1.40, w1: 0.60, tip: 0.9 } },
 
     // HAMMER — wind-up weapon. omega0 = ch.omega is the rested spin; while it
@@ -333,11 +342,14 @@
     // 40.62 -> 51.02 % with the three-character patch on the fresh 40-seed
     // block 81000001 (see work/balance3/REPORT.md). Every other hammer number
     // is untouched.
-    { id: 'hammer', en: 'HAMMER', ko: '해머', icon: '🔨', r: 5.0, speed: 47, pw: 1.6234,
+    // 2026-12-31 REWORK (v23.5.0): THUNDER SMASH = the CURRENT maxDmg (growMax x hits
+    // included) x ultMul — the early 11.5 = 5.1 x 2.25 feel, grown with the hammer.
+    { id: 'hammer', en: 'HAMMER', ko: '해머', icon: '🔨', r: 5.0, speed: 47, pw: 1.25,
       omega: 3.2, len: 8.6, dmg: 1.7, cd: 0.30, knock: 165,
       spinMax: 3, spinRamp: 8.0, maxDmg0: 5.1, growMax: 0.100, growKnock: 0.020,
       ultName: 'THUNDER SMASH', ultKind: 'blade', ultOnce: true, ultW: 1.7,
-      ultDur: 1.00, ultWind: 0.50, ultLen: 21, ultDmg: 11.5, ultKnock: 300,
+      ultDur: 1.00, ultWind: 0.50, ultLen: 21, ultDmg: 10.2, ultKnock: 300,
+      ultMul: 2,   // v23.5.0: THUNDER SMASH = 현재 maxDmg x ultMul
       ultLinger: 0.30,
       shape: { kind: 'hammer', w0: 0.55, headW: 2.40, headL: 3.30 } },
 
@@ -380,12 +392,16 @@
     // 2026122501 — inside 0.3 %p of the 55 % ceiling — so the next step (15 f =
     // 0.25 s) was taken. Pooled 54.82 -> 50.70 % (block 2026122501) and 52.66 %
     // on the fresh block 2026122601 (see work/balance-17-patch/REPORT.md).
-    { id: 'spear', en: 'SPEAR', ko: '창', icon: '🔱', r: 4.5, speed: 53, pw: 0.9571,
+    // 2026-12-31 REWORK (v23.5.0): the streak combo (streakPct 0.045, reset when hit)
+    // stays; EVERY landed hit now banks +ultGrow raw into CRIMSON THRUST forever
+    // (a.spUltDmg, seated at ultDmg, never reset — not even when the spear is hit).
+    { id: 'spear', en: 'SPEAR', ko: '창', icon: '🔱', r: 4.5, speed: 53, pw: 0.905,
       blades: 2, omega: 3.4, len: 19.0, dmg: 2.15, cd: 0.25, knock: 5.5,
       streakPct: 0.045,
       ultName: 'CRIMSON THRUST', ultKind: 'blade', ultOnce: true, ultW: 1.7, ultDash: 9.0,
       ultPierce: true, ultWallStop: true,
-      ultDur: 1.08, ultWind: 0.50, ultLen: 22, ultDmg: 44.0, ultKnock: 48,
+      ultDur: 1.08, ultWind: 0.50, ultLen: 22, ultDmg: 44, ultKnock: 48,
+      ultGrow: 0.35,                       // v23.5.0 HIT GROW: 적중 1회마다 CRIMSON THRUST raw + (영구 · 리셋 없음)
       ultAlign: 0.12, ultLock: 0.42, ultLinger: 0.24,
       shape: { kind: 'spear', w0: 0.60, w1: 1.60, tip: 2.6 } },
 
@@ -524,10 +540,13 @@
     // blow in the same frame, so against 🧬 CLONE one cast can burn several
     // cells of the swarm at once (measured 1.67 cells per cast, 2+ on 51 % of
     // casts; a lone fighter is hit exactly as before).
-    { id: 'shooter', en: 'SHOOTER', ko: '슈터', icon: '🔫', r: 4.6, speed: 53, pw: 1.1180,
+    // 2026-12-31 REWORK (v23.5.0): the fire-rate ramp (rateGain 0.008) stays; every
+    // landed BOLT (body or clone cell) now banks +ultGrow raw into MEGA LASER forever
+    // (a.shUltDmg, seated at ultDmg, never reset — growHit from bulletsStep).
+    { id: 'shooter', en: 'SHOOTER', ko: '슈터', icon: '🔫', r: 4.6, speed: 53, pw: 1.118,
       omega: 5.2, interval: 0.70, rateGain: 0.008, bSpeed: 74, bDmg: 1.20, bR: 1.9, bLife: 1.5,
       ultName: 'MEGA LASER', ultKind: 'beam',
-      ultDur: 1.09, ultWind: 0.50, ultDmg: 41.0 },
+      ultDur: 1.09, ultWind: 0.50, ultDmg: 41, ultGrow: 0.02 },   // v23.5.0 HIT GROW: 볼트 적중 1회마다 MEGA LASER raw +
 
     // CLAW — POISON CLAW (2026-12-12, the 9th fighter: the user's own design
     // from the Werewolf reference). The ball is a BARE BODY: there is no
@@ -561,9 +580,15 @@
     // speed. The first enemy body it reaches takes `ultDmg` and the bite leaves
     // `ultAddStacks` FRESH stacks on top of whatever stands there — since
     // 2026-12-13 the burst SPENDS and resets nothing: it feeds the DoT.
+    // 2026-12-31 REWORK (v23.5.0): the SWIPE is fixed for the whole match (no growDmg);
+    // the HIT GROW goes to the POISON instead — ONLY a landed swipe (body or clone
+    // cell) raises a.poisCur by poisonGrow; a poison tick or the TOXIC BURST blow
+    // never touches growHit. Every stack (ultAddStacks 4, poisonTicks 4 included)
+    // bites with the live a.poisCur (see venomTick / venomTickMulti).
     { id: 'claw', en: 'CLAW', ko: '독클로', icon: '🐾', r: 4.4, speed: 59, pw: 0.7114,
-      clawReach: 13.0, clawArc: 0.62, cd: 0.52, dmg: 2.40, knock: 9,
+      clawReach: 13.0, clawArc: 0.62, cd: 0.52, dmg: 0.96, knock: 9,
       poisonTicks: 4, poisonTick: 0.90, poisonDps: 0.90,
+      poisonGrow: 0.02,                   // v23.5.0 HIT GROW: 평타 할퀴기 적중 1회마다 poisonDps raw/s + (영구 · 리셋 없음)
       ultName: 'TOXIC BURST', ultKind: 'claw', ultW: 1.35,
       ultPierce: true, ultWallStop: true, ultDash: 6.2,
       ultDur: 1.10, ultWind: 0.50, ultDmg: 10.0, ultAddStacks: 4,
@@ -884,12 +909,17 @@
     // blast FX in index.html (bombBlastFx r 6.2-6.8, which does not read
     // bombSplash) stays as close to the real splash as possible. Every
     // other bomber number is untouched.
-    { id: 'bomber', en: 'BOMBER', ko: '폭탄', icon: '💣', r: 4.5, speed: 55, pw: 0.9600,
-      bombCd: 1.55, bombSpeed: 64, bombR: 1.55, bombHitDmg: 2.20,
+    // 2026-12-31 REWORK (v23.5.0): every landed bomb blow — the stick impact
+    // (bombHitDmg) and each detonation victim (bombPer body hit / bombSplashDmg
+    // splash) — adds bombGrow raw to ALL THREE for the rest of the match
+    // (a.bombHitCur / a.bombPerCur / a.bombSplCur, seated at create, never reset).
+    { id: 'bomber', en: 'BOMBER', ko: '폭탄', icon: '💣', r: 4.5, speed: 55, pw: 0.93,
+      bombCd: 1.55, bombSpeed: 64, bombR: 1.55, bombHitDmg: 2.2,
       // the lob's own numbers: the flight time the hand solves for (a fixed
       // horizontal speed, floored and capped) — see bombThrow
       bombTMin: 0.30, bombTMax: 0.85,
-      bombPer: 8.60, bombSplash: 15.00, bombSplashDmg: 4.30,
+      bombPer: 8.6, bombSplash: 15.00, bombSplashDmg: 4.3,
+      bombGrow: 0.04,                      // v23.5.0 HIT GROW: 폭탄 적중 1회마다 bombHitDmg/bombPer/bombSplashDmg raw + (영구 · 리셋 없음)
       ultName: 'DETONATE', ultKind: 'detonate',
       ultDur: 0.62, ultWind: 0.20 },
 
@@ -1062,7 +1092,12 @@
     // (26 pairs x 6 seeds x 3 bases) 0.67 reads 53.4 % and 0.66 reads 49.8 %
     // (bases 49.4-51.3 %); the full 1,248-game walk at 0.66 (12 seeds x 4
     // bases) reads 49.0 % (bases 47.4-50.6 %). 0.66 is the shipped value.
-    { id: 'hook', en: 'HOOK', ko: '사슬낫', icon: '⛓️', r: 4.6, speed: 58, pw: 0.4580,
+    // 2026-12-31 REWORK (v23.5.0): (1) the 360° swing now also bites weakly with the
+    // CHAIN LINKS themselves — chainPct x the blade blow, one hit per body per swing,
+    // the blade winning when both touch; (2) the CHAIN PULL (ANCHOR SLAM) blow is
+    // proportional to the chain's CURRENT reach (hookLen: len 14.6 -> lenMax 29.0)
+    // instead of a flat value or the basic multiplier (hookUltDmg()).
+    { id: 'hook', en: 'HOOK', ko: '사슬낫', icon: '⛓️', r: 4.6, speed: 58, pw: 0.355,
       len: 14.6, dmg: 4.60, cd: 0.40, knock: 9,
       // --- 2026-12-18 v3 (the FULL TURN and the GROWING CHAIN). The user:
       // 「그리고 평타 휘두르는 각도도 360도로 해줘」 — `swingArc` 2.70 -> a whole
@@ -1079,6 +1114,7 @@
       swingWind: 0.12, swingDur: 0.24, swingArc: 6.2831853, swingReach: 1.00,
       swingRest: 1.05,
       growDmg: 0.020, growLen: 0.90, lenMax: 29.0,
+      chainPct: 0.2,                        // v23.5.0: 사슬(링크) 몸통 약한 데미지 비율 (낫 날 = 1.0, 한 스윙 1회)
       // the chain: 8 links, a 0.54-radius link, a 6.8-long scythe crescent at
       // the end. v2.1 (2026-12-18) grew the blade ~40 % (4.80 -> 6.80 long,
       // 0.98 -> 1.35 wide) — the user: 「낫 날을 훨씬 시원하고 잘 보이게」. The
@@ -1170,7 +1206,7 @@
       // 0.4500 50.4 %, 0.4460 49.4 %, 0.4400 46.6 %, 0.4300 43.0 %. 0.4520
       // also reads 51.4 % / 49.0 % / 49.9 % / 50.9 % / 48.9 % on five more
       // independent 1,248-game base sets (mean 50.0 % over all six sets).
-      ultDmg: 17.3,          // the line slam's blow (through hurt(): globalDmg x pw)
+      ultDmg: 14,          // the line slam's blow at len 14.6 (v23.5.0: scaled by hookLen(a)/len -> 사거리 비례)
       // ⛓️ v3.3 (2026-12-18, 「필살기 롤백해줘 그게 낫다」) — ROLLED BACK to the
       // fixed 52 u line: v3.2 tied the slam to hookLen(a) (14.6 -> 29.0 u) and
       // the user judged the old 52 u reach better. The slam's line is again
@@ -1298,10 +1334,14 @@
     // block 2. 0.6450 lifts it to ~49.9 %. omega 4.6, chipCd 0.42, chipSpeed 64,
     // chipR 1.45, chipMax 15, chipGain 0.10, chipTurn 6.5, chipDmg 1.60,
     // diceDmg 1x..8x and the whole DICE ROLL kit are untouched.
-    { id: 'gambler', en: 'GAMBLER', ko: '겜블러', icon: '🎲', r: 4.6, speed: 56, pw: 0.6450,
+    // 2026-12-31 REWORK (v23.5.0): chipGain 0.10 stays; every landed chip hit raises the
+    // JACKPOT (face 6, 8x) chance a.jackP by jackpotGrow, from 1/6 up to jackpotMax
+    // (never reset); the remaining chance is split evenly over faces 1..5.
+    { id: 'gambler', en: 'GAMBLER', ko: '겜블러', icon: '🎲', r: 4.6, speed: 56, pw: 0.51,
       omega: 4.6,
       chipCd: 0.42, chipSpeed: 64, chipR: 1.45, chipMax: 15, chipGain: 0.10,
       chipTurn: 6.5, chipDmg: 1.60,
+      jackpotGrow: 0.01, jackpotMax: 0.35,   // v23.5.0 HIT GROW: 칩 적중 1회마다 JACKPOT(6) 확률 +
       diceDmg: [0, 1.0, 2.0, 3.0, 4.0, 5.0, 8.0],
       ultName: 'DICE ROLL', ultKind: 'dice',
       ultDur: 2.00, ultWind: 0.50 },
@@ -1387,8 +1427,19 @@
     // work/balance-17-patch/REPORT.md). NOTE: index.html's in-cast rule text is
     // a fixed string 'EL TORO! · 90% OLÉ / 10% SELF' (the resting card reads
     // toroSelfPct), so the page needs a one-word update on that line.
-    { id: 'matador', en: 'MATADOR', ko: '투우사', icon: '🐂', r: 4.6, speed: 56, pw: 2.4000,
-      len: 8.8, dmg: 2.60, cd: 0.55, knock: 10,
+    // 2026-12-31 BALANCE PATCH (v23.3.4, 20-character full league on the v23.3.3
+    // engine, see work/20261231-v23-3-4-matador/REPORT.md): toroSelfPct 0.15 ->
+    // 0.10 — EL TORO! now catches its own matador on 10 % of casts instead of
+    // 15 % (one roll a cast, the same ultDmg + kHold knock). On v23.3.3 MATADOR
+    // was 20th of 20 at 44.52 %; 0.10 reads 49.61 % (block 2026123101) /
+    // 48.95 % (block 2027010101), pooled 49.28 %. Every other MATADOR number
+    // (pw 2.4000, ultDmg 13.0, ultKnock 300, toroSpeed 120, toroR 4.5,
+    // toroDodge 4.2, toroDodgeDur 0.28) is untouched. No UI text carries this %
+    // any more (no fixed rule string in app.js / index.html since UI v6).
+    // 2026-12-31 REWORK (v23.5.0): EL TORO! = the matador's CURRENT basic blow (growDmg x
+    // hits included) x the high ultMul (~5.0x) — '투우사 한방' stays the one big hit.
+    { id: 'matador', en: 'MATADOR', ko: '투우사', icon: '🐂', r: 4.6, speed: 56, pw: 2.29,
+      len: 8.8, dmg: 2.6, cd: 0.55, knock: 10,
       swingWind: 0.12, swingDur: 0.20, swingArc: 1.75, swingReach: 1.0, swingRest: 1.15,
       growLen: 0, growDmg: 0.012,
       // the muleta: w0/w1 = the cloth's half width at the hand / at the tip
@@ -1396,8 +1447,9 @@
       // the number of Verlet joints, damp/dampSwing/drag = the cloth's feel
       shape: { kind: 'cape', w0: 2.3, w1: 3.0, segs: 5, damp: 0.93, dampSwing: 0.985, drag: 0.42 },
       ultName: 'EL TORO!', ultKind: 'toro',
-      ultDur: 1.75, ultWind: 0.50, ultDmg: 13.0, ultKnock: 300, ultLinger: 0.30,
-      toroSpeed: 120, toroR: 4.5, toroSelfPct: 0.15, toroDodge: 4.2, toroDodgeDur: 0.28 },
+      ultDur: 1.75, ultWind: 0.50, ultDmg: 13, ultKnock: 300, ultLinger: 0.30,
+      ultMul: 5,                        // v23.5.0: EL TORO! = 현재 평타(raw) x 높은 배수 (~5.0x)
+      toroSpeed: 120, toroR: 4.5, toroSelfPct: 0.10, toroDodge: 4.2, toroDodgeDur: 0.28 },
 
     // ♜ ROOK — AXIS DASH / CROSS SLAM (2026-12-22, the 17th fighter: the user's
     // own design, approved by 김연후 님 측 — nemo-arena/CH17_SPEC.md, final).
@@ -1488,12 +1540,14 @@
     // 45.00 % (block 2026122901), pooled 45.97 % (exact floor touch on block 2);
     // 14.52 brings it to ~48.4 %. dashCd 1.60, dashKnock 16, dashV0/Vmax/Pow,
     // growDmg 0.015, pw 0.9500 and CROSS SLAM are untouched.
-    { id: 'rook', en: 'ROOK', ko: '체스 룩', icon: '♜', r: 4.6, speed: 56, pw: 0.9500,
+    // 2026-12-31 REWORK (v23.5.0): CROSS SLAM = the rook's CURRENT dash blow
+    // (dashDmg x (1 + growDmg x hits)) x ultMul (rookUltDmg).
+    { id: 'rook', en: 'ROOK', ko: '체스 룩', icon: '♜', r: 4.6, speed: 56, pw: 0.93,
       dashCd: 1.60, dashDmg: 14.52, dashKnock: 16, dashAlign: 0.5,
       dashV0: 1.20, dashVmax: 4.5, dashPow: 2.0, dashWind: 0, dashRecover: 0.18,
       growLen: 0, growDmg: 0.015,
       ultName: 'CROSS SLAM', ultKind: 'crossslam',
-      ultDur: 0.90, ultWind: 0.50, ultDmg: 13.0, ultKnock: 0, ultLinger: 0.40,
+      ultDur: 0.90, ultWind: 0.50, ultDmg: 14.52, ultMul: 1, ultKnock: 0, ultLinger: 0.40,   // v23.5.0: CROSS SLAM = 현재 평타(raw) x ultMul
       slamW: 4.6 },
 
     // 🪐 SATURN — RING SHRED / SINGULARITY (18th fighter; 2026-12-25 added,
@@ -1613,11 +1667,22 @@
     //
     // BALANCE — `pw` 1.6600 (work/chronos-sample/REPORT.md carries the v3 walk;
     // two independent seed pools read ... in 48-52 %). The card's numbers are
-    // hrDmg/mnDmg x globalDmg x pw = 10.1 / 0.8 HP at the shipped table.
+    // hrDmg/mnDmg x globalDmg x pw = 9.37 / 0.8 HP at rest — the card now
+    // reads HOUR DMG, the hour hand's live blow, which grows (v23.4.0 block below).
+    // 2026-12-31 REWORK (v23.4.0, work/20261231-v23-4-0-rework/REPORT.md):
+    // HIT GROW -> HOUR DMG. Every landed hand blow — the hour hand (chronoshr)
+    // or the minute hand (chronos), on a body or on a clone cell — adds
+    // `hrGrow` raw to the HOUR hand's damage for the rest of the match
+    // (a.hrDmgCur, seated at `hrDmg` once in clkInit, never reset; fed by
+    // growHit()). The MINUTE hand is the FIXED chip prick: mnDmg 0.80, no
+    // growth. The 12:1 clock, reach, cooldowns, knock, hitUlt and TIME FREEZE
+    // are untouched, and `growLen: 0, growDmg: 0` stay because CHRONOS never
+    // runs the generic weapon() growth path — the growth lives on the body.
     { id: 'chronos', en: 'CHRONOS', ko: '크로노스', icon: '⏳', r: 4.8, speed: 55, pw: 1.6600,
       growLen: 0, growDmg: 0,
-      hrLen: 7.2, hrW0: 0.50, hrW1: 0.42, hrTip: 2.7, hrTipW: 2.10, hrDmg: 9.80, hrCd: 1.10, hrKnock: 30, hrOmega: 0.80,
+      hrLen: 7.2, hrW0: 0.50, hrW1: 0.42, hrTip: 2.7, hrTipW: 2.10, hrDmg: 8.9, hrCd: 1.10, hrKnock: 30, hrOmega: 0.80,
       mnLen: 13.5, mnW0: 1.45, mnW1: 0.38, mnTip: 2.3, mnTipW: 1.15, mnDmg: 0.80, mnCd: 0.30, mnKnock: 8, mnOmega: 9.60,
+      hrGrow: 0.05,                            // v23.4.0 HIT GROW: 적중 1회마다 시침 raw +0.05 (영구 · 리셋 없음)
       hitUlt: 0.010,
       ultName: 'TIME FREEZE', ultKind: 'timefreeze',
       ultDur: 2.00, ultWind: 0, ultSlow: 0.30, ultFast: 1.40 },
@@ -1633,8 +1698,8 @@
     //     벽/적중 시 튕기지 않고 정지(사슬은 바닥에 펼쳐짐), 무장 해제.
     //   · 무장 해제 중 평타·게이지 충전 불가(0 % 고정), 철구 추격 이속 x1.20,
     //     접촉 시 자동 회수 → 1회전(0 %)부터 재시작.
-    // `dmg` / `ultDmg` are RAW (hurt() multiplies by globalDmg 0.6341 x pw 1.0):
-    //   평타 HP 5.63 → 6.72 → 7.82 → 8.91 → 10.00 (1~5회전), 필살기 HP 16.50.
+    // `dmg` / `ultDmg` are RAW (hurt() multiplies by globalDmg 0.6341 x pw 0.75):
+    //   v23.4.0 — 회전 평타 HP 5.56 (1~5회전 고정), 기본 투척 HP 12.37 (성장 전).
     //
     // 2026-12-31 BALANCE PATCH (20-character full league on the IRONBALL v3 engine,
     // see work/20261231-ironball-balance-v3/REPORT.md):
@@ -1644,6 +1709,18 @@
     // seeds/pair, 18,240 games) with a 29.8 % (BERSERKER) .. 85.0 % (HAMMER)
     // spread; this basic-heavy cut lands the pooled 20-character league at
     // ~50 % and lifts the floor to ~32 % while the ceiling falls to ~75 %.
+    //
+    // 2026-12-31 REWORK (v23.4.0, work/20261231-v23-4-0-rework/REPORT.md):
+    //   · 회전 평타 데미지 고정 — ib.dmg 는 이제 배열이 아니라 단일 값(scalar)이라
+    //     1~5회전 어느 단계에서 맞아도 같은 데미지다. 회전 속도 커브(curve), 넉백
+    //     knock[], 쿨다운 cd 는 그대로 — ibStage 는 속도·게이지·넉백에만 쓰인다.
+    //   · HIT GROW -> HAMMER THROW — 철구가 적중할 때마다 투척 데미지가 `ultGrow`
+    //     raw 만큼 영구히 오른다 (a.ibUltDmg: ironballInit 에서 ib.ultDmg 로 한 번
+    //     세팅, growHit() 이 적중마다 가산, 투척·회수로 리셋되지 않고 판 끝까지 유지).
+    //     '적중' = 데미지를 실제로 부른 철구 타격 한 번 — ① 회전 스윕이 몸에 닿음,
+    //     ② 회전 스윕이 클론 세포에 닿음, ③ 투척한 철구가 몸/RAID 보스에 닿음,
+    //     ④ 투척한 철구가 클론 세포에 닿음 (투척은 대상당 한 번, ibHitSet).
+    //     스윕도 투척도 대상이 여럿이면 각각 한 번씩 센다. 회전 평타(ib.dmg)는 고정.
     // pw 1.0000, the 5-turn curve, knock/cd/throw/align/pickup/chaseBoost and
     // the whole HAMMER THROW mechanism are untouched.
     { id: 'ironball', en: 'IRONBALL', ko: '철구', icon: '⚫', r: 4.6, speed: 54, pw: 0.7500,
@@ -1652,10 +1729,11 @@
         len: 15.0, comK: 0.11, ballR: 2.5, links: 10,
         spinBase: 6.2832,                       // 1회전 각속도 (2π / 1.00 s)
         curve: [1.00, 1.26, 1.42, 1.55, 1.88],  // 1~5회전 속도 배율 (세계육상 데이터 기반)
-        dmg: [8.875, 10.60, 12.325, 14.05, 15.775],  // 평타 raw = HP 5.63 / 6.72 / 7.82 / 8.91 / 10.00 (x1.25)
+        dmg: 11.7,                          // v23.4.0: 회전 평타 raw — 1~5회전 고정 (HP 5.56 @pw 0.75)
         knock: [55, 60, 66, 72, 80],            // 평타 짧은 넉백
         cd: 0.33,                                // 같은 상대 중복 히트 쿨다운 (s)
-        ultDmg: 26.02,                           // 필살기 raw = HP 16.50 (x0.611)
+        ultDmg: 26.02,                           // 필살기 기본 raw = HP 12.37 (@pw 0.75) — HIT GROW 시작값
+        ultGrow: 0.25,                            // v23.4.0 HIT GROW: 철구 적중 1회마다 투척 raw +0.25 (영구 · 리셋 없음)
         ultPush: 150, ultPushDecay: 7.0,        // v2: (예비) 감쇠 밀어내기 — 캐리를 못 하는 면역 대상용
         carryMul: 1.00, carryStun: 0.40,        // v2: 벽까지 밀어내기 — 철구 속도 그대로 불도저 캐리, 캐리 중 최소 경직 유지
         ultStun: 1.00,                           // 투척 직격 경직: ROOK CROSS SLAM 과 같은 stunT 1.0 s
@@ -1917,6 +1995,9 @@
       // bit equal to st.t in every match no freeze has touched.
       hrA: 0, mnA: 0, hrVel: (ch && ch.hrOmega) || 0, mnVel: (ch && ch.mnOmega) || 0,
       hrLast: -9, mnLast: -9, hrN: 0, mnN: 0, clkInit: false,
+      // ⏳ v23.4.0 HIT GROW — 시침의 현재 데미지(raw). clkInit 에서 ch.hrDmg 로 한 번
+      // 세팅하고 growHit() 가 적중마다 ch.hrGrow 를 더한다 (판 끝까지 리셋 없음).
+      hrDmgCur: 0,
       lt: 0, ts: 1, _tf: false,
       // ⚫ IRONBALL — 해머던지기 상태. ibState 'held'(회전) / 'fly'(투척) /
       // 'rest'(착탄 정지). ibStage 는 완료한 회전 수(투척 전 0..4), ibRot 은
@@ -1932,6 +2013,26 @@
       ibPvx: 0, ibPvy: 0, ibPvK: 0,           // ⚫ IRONBALL 밀어내기 채널(감쇠, 벽에서 반동 없음)
       ibReady: false, ibReadyT: 0, ibPrevErr: null, ibExtra: 0,   // v2: 5회전 완료(100 %) 후 접선 정렬 대기
       ibHitSet: [], ibCarry: [],              // v2: 투척 1회당 중복 데미지 방지 + 불도저 캐리 목록
+      // ⚫ v23.4.0 HIT GROW — HAMMER THROW 의 현재 데미지(raw). ironballInit 에서 ib.ultDmg 로
+      // 한 번 세팅하고 growHit() 가 철구 적중마다 ib.ultGrow 를 더한다 (투척·회수로 리셋 없음).
+      ibUltDmg: 0,
+      // v23.5.0 11-CHARACTER REWORK — the live HIT GROW fields, seated from ch
+      // at create (so a runtime override of the ch table before create is the
+      // same as baking it) and never reset inside a match:
+      //   poisCur      CLAW    one stack's raw poison per second (poisonDps + poisonGrow x swipes)
+      //   bombHitCur   BOMBER  stick-impact raw (bombHitDmg + bombGrow x bomb hits)
+      //   bombPerCur   BOMBER  one body pack blast raw (bombPer + ...)
+      //   bombSplCur   BOMBER  splash raw (bombSplashDmg + ...)
+      //   jackP        GAMBLER JACKPOT (face 6) chance, starts at 1/6
+      //   spUltDmg     SPEAR   CRIMSON THRUST raw (ultDmg + ultGrow x hits)
+      //   shUltDmg     SHOOTER MEGA LASER raw (ultDmg + ultGrow x bolt hits)
+      poisCur: (ch && ch.poisonDps) || 0,
+      bombHitCur: (ch && ch.bombHitDmg) || 0,
+      bombPerCur: (ch && ch.bombPer) || 0,
+      bombSplCur: (ch && ch.bombSplashDmg) || 0,
+      jackP: (ch && ch.id === 'gambler') ? (1 / 6) : 0,
+      spUltDmg: (ch && ch.id === 'spear') ? ch.ultDmg : 0,
+      shUltDmg: (ch && ch.id === 'shooter') ? ch.ultDmg : 0,
       killed: false
     };
   }
@@ -2662,6 +2763,46 @@
       var satG0 = a.satGrav === undefined ? (ch.gravBase || 0) : a.satGrav;
       a.satGrav = Math.min(satCap, satG0 + ch.gravGrow);
     }
+    // ⏳ CHRONOS — HIT GROW (v23.4.0): every landed hand blow — the hour hand
+    // (chronoshr) or the minute hand (chronos), on a body or on a clone cell —
+    // adds `hrGrow` raw to the HOUR hand's damage for the rest of the match.
+    // a.hrDmgCur is seated once in chronosTick's clkInit and never reset; the
+    // minute hand's mnDmg stays fixed (no growth).
+    if (a.id === 'chronos' && ch.hrGrow) {
+      a.hrDmgCur = (a.hrDmgCur === undefined ? ch.hrDmg : a.hrDmgCur) + ch.hrGrow;
+    }
+    // ⚫ IRONBALL — HIT GROW (v23.4.0): every landed iron ball blow — a turning
+    // sweep on a body or a clone cell, or the thrown ball's impact on a body,
+    // a RAID boss or a clone cell (once per victim a throw, ibHitSet) — adds
+    // `ultGrow` raw to HAMMER THROW for the rest of the match. a.ibUltDmg is
+    // seated once in ironballInit and is NOT reset by a throw or a pickup. The
+    // turning blow itself stays the fixed ib.dmg.
+    if (a.id === 'ironball' && ch.ib && ch.ib.ultGrow) {
+      a.ibUltDmg = (a.ibUltDmg === undefined ? ch.ib.ultDmg : a.ibUltDmg) + ch.ib.ultGrow;
+    }
+    // 💣 BOMBER (v23.5.0) — every landed bomb blow (stick impact / detonation
+    // victim) adds bombGrow raw to all three bomb numbers, for good.
+    if (a.id === 'bomber' && ch.bombGrow) {
+      a.bombHitCur += ch.bombGrow; a.bombPerCur += ch.bombGrow; a.bombSplCur += ch.bombGrow;
+    }
+    // 🐾 CLAW (v23.5.0) — ONLY this function is called from the swipe (clawSwipe);
+    // a poison tick (biteBody) and the TOXIC BURST blow never call growHit, so
+    // the poison can only grow on a landed swipe.
+    if (a.id === 'claw' && ch.poisonGrow) {
+      a.poisCur += ch.poisonGrow;
+    }
+    // 🎲 GAMBLER (v23.5.0) — every landed chip hit raises the JACKPOT chance.
+    if (a.id === 'gambler' && ch.jackpotGrow) {
+      a.jackP = Math.min(ch.jackpotMax === undefined ? 1 : ch.jackpotMax, a.jackP + ch.jackpotGrow);
+    }
+    // 🔱 SPEAR (v23.5.0) — every landed hit banks CRIMSON THRUST damage, never reset.
+    if (a.id === 'spear' && ch.ultGrow) {
+      a.spUltDmg += ch.ultGrow;
+    }
+    // 🔫 SHOOTER (v23.5.0) — every landed bolt banks MEGA LASER damage, never reset.
+    if (a.id === 'shooter' && ch.ultGrow) {
+      a.shUltDmg += ch.ultGrow;
+    }
     if (ch.spinRamp) {
       // HAMMER — the ceiling grows for good and the wind-up starts over from
       // the rested spin, exactly as it does on a blow to a main body
@@ -2739,6 +2880,15 @@
     var grown = base + (ch.growLen || 0) * (b.hits || 0);
     var cap = ch.lenMax === undefined ? grown : ch.lenMax;
     return Math.min(cap, grown);
+  }
+
+  // ⛓️ v23.5.0 — CHAIN PULL (ANCHOR SLAM) damage is proportional to the chain's
+  // CURRENT reach: hookLen(a) runs 14.6 -> lenMax 29.0 with growLen x hits, and
+  // the blow scales with it (ch.ultDmg is the raw AT the rested len 14.6).
+  function hookUltDmg(a) {
+    var ch = a.ch;
+    var baseLen = ch.len || 14.6;
+    return (ch.ultDmg || 0) * hookLen(a) / baseLen;
   }
 
   function hookChainLen(b) {
@@ -2941,13 +3091,38 @@
                  wind: wind, dur: dur, arc: ch.swingArc });
   }
 
+  // ⛓️ v23.5.0 — distance from a body to one CHAIN LINK capsule (the `link`
+  // part wepParts emits: segment x1,y1 -> x2,y2, radius r). Same shape the page
+  // draws, d <= 0 means the link touches the body.
+  function linkBodyDist(part, ent) {
+    if (!isPyrBody(ent)) {
+      var s = segHit(ent.x, ent.y, part.x1, part.y1, part.x2, part.y2);
+      return { d: Math.sqrt(s.d2) - part.r - ent.r, x: s.x, y: s.y };
+    }
+    var v = pyrVerts(ent), best = 1e18, bx = ent.x, by = ent.y, i, t;
+    for (i = 0; i < 3; i++) {
+      var ax = v[i * 2], ay = v[i * 2 + 1], qx = v[((i + 1) % 3) * 2], qy = v[((i + 1) % 3) * 2 + 1];
+      for (t = 0; t <= 16; t++) {
+        var px = ax + (qx - ax) * t / 16, py = ay + (qy - ay) * t / 16;
+        var hs = segHit(px, py, part.x1, part.y1, part.x2, part.y2);
+        var dd = Math.sqrt(hs.d2) - part.r;
+        if (dd < best) { best = dd; bx = px; by = py; }
+      }
+    }
+    return { d: best, x: bx, y: by };
+  }
+
   // ONE SWING's cutting pass — the blade walks from a0 to a1 in ~0.10 rad
   // samples and every enemy body it is drawn over is cut once (`ent.hkCut`
   // holds the swing number; the hook's own mark, so a mirror match's two
   // fighters and a vampire's scythe can never spend each other's cuts).
+  // v23.5.0 — the CHAIN LINKS bite too (약한 데미지, chainPct x base): per sample
+  // the BLADE is tested first and wins when both touch (더 큰 쪽 1회 판정), and
+  // ent.hkCut still allows only ONE hit per body per swing.
   function hookSweep(st, a, o, a0, a1) {
     var ch = a.ch;
     var base = ch.dmg * (1 + (ch.growDmg || 0) * a.hits);
+    var chainPct = (ch.chainPct === undefined) ? 0 : ch.chainPct;
     var span = a1 - a0;
     while (span > Math.PI) span -= TAU;
     while (span < -Math.PI) span += TAU;
@@ -2968,23 +3143,42 @@
       for (var j = 0; j < cand.length; j++) {
         var ent = cand[j];
         if (ent.hkCut === a.swN || ent.dead || !(ent.hp > 0)) continue;
-        var hit = null;
+        var hit = null, linkHit = null;
         for (var k = 0; k < parts.length; k++) {
+          if (parts[k].t === 'link') {
+            if (!linkHit) { var hl = linkBodyDist(parts[k], ent); if (hl.d <= 0) linkHit = hl; }
+            continue;                          // v23.5.0: links bite weakly (below)
+          }
           var h = partBodyDist(parts[k], ent);
           if (h.d <= 0) { hit = h; break; }
         }
-        if (!hit) continue;
+        if (!hit && !linkHit) continue;
         if (ghosted(ent)) continue;            // 🥊 the weaving boxer is a ghost
         ent.hkCut = a.swN;                     // one cut per body per swing
+        // v23.5.0 — 더 큰 쪽 1회 판정: the blade (full base) wins whenever it touches
+        // at this sample; only a pure chain-link touch takes the weak chainPct blow.
+        var isChain = !hit;
+        var swBase = isChain ? base * chainPct : base;
+        var swKn = isChain ? kn * chainPct : kn;
+        var hx = hit ? hit.x : linkHit.x, hy = hit ? hit.y : linkHit.y;
         var ux = ent.x - a.x, uy = ent.y - a.y;
         var ul = len2(ux, uy) || 1;
         ux /= ul; uy /= ul;
+        var evN0 = st.ev.length;
         if (ent.ch && ent.ch.id === 'clone') {
-          hurtCell(st, ent, base * STATS.globalDmg * a.pw, hit.x, hit.y, a.side, 'hook', a.id);
-          ent.kvx += ux * kn * 0.8; ent.kvy += uy * kn * 0.8;
+          hurtCell(st, ent, swBase * STATS.globalDmg * a.pw, hx, hy, a.side, 'hook', a.id);
+          ent.kvx += ux * swKn * 0.8; ent.kvy += uy * swKn * 0.8;
         } else {
-          hurt(st, a, ent, base, hit.x, hit.y, 'hook', false);
-          if (!knockImmune(ent)) { ent.kvx += ux * kn; ent.kvy += uy * kn; }
+          hurt(st, a, ent, swBase, hx, hy, 'hook', false);
+          if (!knockImmune(ent)) { ent.kvx += ux * swKn; ent.kvy += uy * swKn; }
+        }
+        // v23.5.0 — 사슬 몸통 적중 표식 (hc: 1) — 낫 날 적중(hc 없음)과 구분한다 (별도 타격음/연출용).
+        // (a popped clone cell pushes a 'pop' right after its chip, so scan everything pushed here)
+        if (isChain) {
+          for (var ei = evN0; ei < st.ev.length; ei++) {
+            var lev = st.ev[ei];
+            if (lev.k === 'hook' || (lev.k === 'chip' && lev.c === 'hook')) lev.hc = 1;
+          }
         }
         growHit(a);
         a.wep.last = a.lt;
@@ -3063,7 +3257,7 @@
     // 🦔 a live SPIKE BARRIER answers the cast itself (its first blow is its
     // whole rule), so the shield is spent by the plant and nothing follows
     if (v.barrier && !superArmor(v)) {
-      hookBlow(st, a, v, ch.ultDmg, x, y, 'ult');
+      hookBlow(st, a, v, hookUltDmg(a), x, y, 'ult');
       pushEv(st, { k: 'hookblock', x: x, y: y, s: a.side, v: v.side, c: a.id });
       a.hkPhase = 5;
       a.ultAct = Math.min(a.ultAct, ch.ultLinger || 0.14);
@@ -3113,7 +3307,7 @@
     var ang = Math.atan2(uy, ux);
     // the steel is planted in the body's rim on this line, so the cut reads as
     // the scythe coming out of it
-    hookBlow(st, a, v, ch.ultDmg, v.x - ux * v.r, v.y - uy * v.r, 'ult');
+    hookBlow(st, a, v, hookUltDmg(a), v.x - ux * v.r, v.y - uy * v.r, 'ult');
     var armor = superArmor(v);
     if (v.hp > 0 && !armor) {
       v.stunT = Math.max(v.stunT || 0, ch.hkStun || 0.55);
@@ -3235,14 +3429,14 @@
       }
       // 🦔 SPIKE BARRIER — the shield eats the whole blow (100 % reflect)
       if (v.barrier && !superArmor(v)) {
-        hookBlow(st, a, v, ch.ultDmg, sg.x, sg.y, 'ult');
+        hookBlow(st, a, v, hookUltDmg(a), sg.x, sg.y, 'ult');
         pushEv(st, { k: 'hookblock', x: sg.x, y: sg.y, s: a.side, v: v.side, c: a.id });
         nBlock++;
         if (st.fighters.length > 2 && !(a.hp > 0)) break;   // ♟️ v20 — dead hook stops the line
         continue;
       }
-      // THE BLOW — damage on every body on the line
-      hookBlow(st, a, v, ch.ultDmg, sg.x, sg.y, 'ult');
+      // THE BLOW — damage on every body on the line (v23.5.0: reach-proportional)
+      hookBlow(st, a, v, hookUltDmg(a), sg.x, sg.y, 'ult');
       nHit++;
       if (st.fighters.length > 2 && !(a.hp > 0)) break;     // ♟️ v20 — a reflected blow downed the hook
       if (!(v.hp > 0)) continue;
@@ -3950,9 +4144,9 @@
     var ch = a.ch;
     var aim = Math.atan2(tgt.y - a.y, tgt.x - a.x);
     a.ang = aim; a.wep.ang = aim;
-    // the swing's own damage: flat, plus its uncapped hit growth (none is
-    // shipped, the field stays so a later pass can use the same funnel)
-    var base = ch.dmg * (1 + (ch.growDmg || 0) * a.hits);
+    // v23.5.0 — the swipe is FIXED for the whole match (no growDmg on the
+    // claw): the hit growth goes to the POISON (a.poisCur, see growHit).
+    var base = ch.dmg;
     var hits = 0;
     var reach = a.r + ch.clawReach;
     // 1 · the fighter itself (a clone's leader is a cell and goes through
@@ -3993,6 +4187,7 @@
                a.y + uy2 * (a.r + 1), a.side, 'claw', 'claw');
       c.kvx += ux2 * (ch.knock || 0) * 0.6;
       c.kvy += uy2 * (ch.knock || 0) * 0.6;
+      growHit(a);                            // v23.5.0: a cut cell is a swipe hit too → poison grows
       hits++;
       addVenomBody(st, c, 1, a);             // ...and so is every cell it cut
     }
@@ -4110,7 +4305,10 @@
       // nobody to bite, or no living claw to bite for: the stacks just wait
       if (!vic || !(vic.hp > 0) || !src || !ch || !(ch.poisonDps > 0) || !(src.hp > 0)) continue;
       var interval = ch.poisonTick || 0.90;
-      var bite = ch.poisonDps * STATS.globalDmg * src.pw * interval;
+      // v23.5.0 — the bite reads the claw's LIVE poison (a.poisCur, raised by
+      // swipe hits only); a poison tick itself never calls growHit.
+      var pDps = (src.poisCur === undefined ? ch.poisonDps : src.poisCur);
+      var bite = pDps * STATS.globalDmg * src.pw * interval;
       if (!(bite > 0) || !isFinite(bite)) continue;
       // a standing barrier keeps the cloud out (and is not spent by it) — the
       // side's stacks simply wait behind it
@@ -5083,6 +5281,25 @@
     return hitAny;
   }
 
+  // ⚔️ v23.5.0 — LIVE ultimate blade damage (the blade ultimates are no longer a
+  // flat ch.ultDmg):
+  //   DAGGERS  SPINNING SLASH : the CURRENT basic blow  ch.dmg x (1 + growDmg x hits)
+  //   SWORD    EXCALIBUR      : current basic blow x ultMul
+  //   HAMMER   THUNDER SMASH  : current maxDmg x ultMul
+  //   SPEAR    CRIMSON THRUST : a.spUltDmg (seated at ultDmg, + ultGrow a hit)
+  function daggerUltDmg(a) {
+    var ch = a.ch;
+    return ch.dmg * (1 + (ch.growDmg || 0) * a.hits);
+  }
+  function ultBladeDmg(a) {
+    var ch = a.ch;
+    if (a.id === 'dagger') return daggerUltDmg(a);
+    if (a.id === 'sword') return ch.dmg * (1 + (ch.growDmg || 0) * a.hits) * (ch.ultMul || 1);
+    if (a.id === 'hammer') return a.maxDmg * (ch.ultMul || 1);
+    if (a.id === 'spear') return (a.spUltDmg === undefined ? ch.ultDmg : a.spUltDmg);
+    return ch.ultDmg;
+  }
+
   function wepHit(st, a, o) {
     var ch = a.ch;
     if (!ch.shape) return false;
@@ -5095,7 +5312,8 @@
     if (a.ultAct > 0 && ch.ultKind === 'blade' && ch.ultDmg) {
       // the ultimate IS the blade while it is up: one colossal blow for the
       // one-shot ultimates, the flurry's own bite for the spinning slash
-      base = ch.ultDmg;
+      // (v23.5.0 — read LIVE through ultBladeDmg)
+      base = ultBladeDmg(a);
     } else if (ch.spinRamp) {
       // HAMMER: damage is proportional to the spin it has wound up to, and the
       // hammer's own maxDmg is the ceiling (spinMul is 1..spinMax=3, so a
@@ -5284,9 +5502,15 @@
       // the swing cooldown also turns the weapon faster. The sign of the current
       // spin is kept (a reflected spin stays reflected), and a SPINNING SLASH
       // overrides this line in ultStep with its own x ultSpin for the cast.
+      // v23.5.0: SPINNING SLASH (ultAct > 0, blade) really spins at `ultSpin` x
+      // omega now — this line used to overwrite the ult's angVel from ultStep
+      // with spinGrow() before the angle was integrated, so ultSpin never
+      // reached the blades. The ult reads max(spinGrow, ultSpin).
       var sgnG = a.wep.angVel >= 0 ? 1 : -1;
       a.spinMul = spinGrow(a);
-      a.wep.angVel = sgnG * ch.omega * a.spinMul * a.jit;
+      var spinK = a.spinMul;
+      if (a.ultAct > 0 && ch.ultKind === 'blade' && ch.ultSpin && ch.ultSpin > spinK) spinK = ch.ultSpin;
+      a.wep.angVel = sgnG * ch.omega * spinK * a.jit;
     }
     a.wep.ang = (a.wep.ang + a.wep.angVel * dt) % TAU;
     a.ang = a.wep.ang;
@@ -6052,13 +6276,17 @@
     bm.y = host.y + Math.sin(bm.offA) * bm.offR;
     // the light impact of a pack landing on a body — the STICK is the event
     // (its clip is the stick), and it feeds both bars like any other hit
-    if (bm.ch.bombHitDmg > 0) {
+    // v23.5.0 — the stick impact reads the bomber's LIVE bombHitDmg (atk.bombHitCur)
+    // and feeds growHit() once it has landed.
+    var stickD = (atk && atk.bombHitCur !== undefined) ? atk.bombHitCur : bm.ch.bombHitDmg;
+    if (stickD > 0) {
       if (host.id === 'clone') {
-        hurtCell(st, host, bm.ch.bombHitDmg * STATS.globalDmg * (atk.pw === undefined ? 1 : atk.pw),
+        hurtCell(st, host, stickD * STATS.globalDmg * (atk.pw === undefined ? 1 : atk.pw),
                  bm.x, bm.y, atk.side, 'bomb', 'bomber');
       } else {
-        hurt(st, atk, host, bm.ch.bombHitDmg, bm.x, bm.y, 'bomb', false);
+        hurt(st, atk, host, stickD, bm.x, bm.y, 'bomb', false);
       }
+      if (atk) growHit(atk);                // v23.5.0 HIT GROW
     }
   }
 
@@ -6150,6 +6378,9 @@
   function detonateAll(st, a, o) {
     var ch = a.ch;
     var mul = STATS.globalDmg * (a.pw === undefined ? 1 : a.pw);
+    // v23.5.0 — LIVE bomb damage (a.bombPerCur / a.bombSplCur, raised by growHit)
+    var bomPer = (a.bombPerCur === undefined) ? ch.bombPer : a.bombPerCur;
+    var bomSpl = (a.bombSplCur === undefined) ? ch.bombSplashDmg : a.bombSplCur;
     var n = 0;
     var victims = [];
     function pay(ent, amt) {
@@ -6187,14 +6418,14 @@
       if (bm.host && !bm.host.dead && bm.host.hp > 0) {
         // a pack on the body: its own blow lands on that body, and splashes any
         // other nearby enemy bodies (such as Clone's cells) inside blast radius
-        pay(bm.host, ch.bombPer);
+        pay(bm.host, bomPer);
         for (var li = 0; li < live.length; li++) {
           var lb = live[li];
           if (lb === bm.host) continue;
           var gl = len2(lb.x - bm.x, lb.y - bm.y);
-          if (isPyrBody(lb) ? (pyrDistToTri(bm.x, bm.y, lb) <= ch.bombSplash) : (gl <= ch.bombSplash + lb.r)) pay(lb, ch.bombSplashDmg);
+          if (isPyrBody(lb) ? (pyrDistToTri(bm.x, bm.y, lb) <= ch.bombSplash) : (gl <= ch.bombSplash + lb.r)) pay(lb, bomSpl);
         }
-        pushEv(st, { k: 'bombblast', x: bm.x, y: bm.y, s: a.side, on: 1, d: ch.bombPer });
+        pushEv(st, { k: 'bombblast', x: bm.x, y: bm.y, s: a.side, on: 1, d: bomPer });
       } else {
         // a pack on the wall (or one whose body died): splash to every enemy
         // body inside the blast radius
@@ -6202,9 +6433,9 @@
         for (var li = 0; li < live.length; li++) {
           var lb = live[li];
           var gl = len2(lb.x - bm.x, lb.y - bm.y);
-          if (isPyrBody(lb) ? (pyrDistToTri(bm.x, bm.y, lb) <= ch.bombSplash) : (gl <= ch.bombSplash + lb.r)) { pay(lb, ch.bombSplashDmg); spl = 1; }
+          if (isPyrBody(lb) ? (pyrDistToTri(bm.x, bm.y, lb) <= ch.bombSplash) : (gl <= ch.bombSplash + lb.r)) { pay(lb, bomSpl); spl = 1; }
         }
-        pushEv(st, { k: 'bombblast', x: bm.x, y: bm.y, s: a.side, on: 0, d: spl ? ch.bombSplashDmg : 0 });
+        pushEv(st, { k: 'bombblast', x: bm.x, y: bm.y, s: a.side, on: 0, d: spl ? bomSpl : 0 });
       }
     }
     st.bombs = keep;
@@ -6217,11 +6448,13 @@
                  d: 0, v: o ? o.side : 1 - a.side });
     for (var v2 = 0; v2 < victims.length; v2++) {
       var vc = victims[v2];
+      var vcGhost = ghosted(vc.ent);      // 🥊 a weaving boxer is a ghost: the blow passes, no growth
       if (vc.ent.id === 'clone') {
         hurtCell(st, vc.ent, vc.amt * mul, vc.ent.x, vc.ent.y, a.side, 'ult', 'bomber');
       } else {
         hurt(st, a, vc.ent, vc.amt, vc.ent.x, vc.ent.y, 'ult', false);
       }
+      if (!vcGhost) growHit(a);            // v23.5.0 HIT GROW: 폭발 피해 1인마다 폭탄 데미지 상승
     }
     // the blast throws the bodies it caught
     for (var v3 = 0; v3 < victims.length; v3++) {
@@ -6394,6 +6627,7 @@
       hurt(st, atk, ent, c.dmg, c.x, c.y, 'chipdmg', false);
     }
     atk.diceHit = (atk.diceHit || 0) + 1;
+    growHit(atk);                          // v23.5.0 HIT GROW: 칩 적중 1회 → JACKPOT 확률 상승
   }
 
   function chipsStep(st, dt) {
@@ -6705,6 +6939,11 @@
   // the wall BEHIND the matador (hookWall's own ray-cast — pure geometry, no
   // dice). One event carries the line so the page can cut the dust/speed
   // lines; the bull itself is read off the body every frame afterwards.
+  // 🐂 v23.5.0 — EL TORO! = the live muleta blow x the high ultMul (~5.0x)
+  function matUltDmg(a) {
+    var ch = a.ch;
+    return ch.dmg * (1 + (ch.growDmg || 0) * a.hits) * (ch.ultMul === undefined ? 1 : ch.ultMul);
+  }
   function toroRelease(st, a, o) {
     var ch = a.ch;
     var pk = hookPick(st, a, o);
@@ -6788,7 +7027,7 @@
         if (a.toroFail) {
           // 10 % — caught by his own bull: 같은 피해 + 같은 kHold 넉백
           var sx0 = a.x - ux * a.r, sy0 = a.y - uy * a.r;
-          hurt(st, a, a, ch.ultDmg, sx0, sy0, 'ult', false);
+          hurt(st, a, a, matUltDmg(a), sx0, sy0, 'ult', false);
           if (a.hp > 0 && !knockImmune(a)) {
             var knS = ch.ultKnock || 300;
             a.kvx += ux * knS; a.kvy += uy * knS;
@@ -6858,14 +7097,14 @@
             // ultHit flag books it as the ultimate's OWN hit (kind 'ult' on
             // that cell — the hammer's own rule), and it takes the same launch
             var mulT = STATS.globalDmg * (a.pw === undefined ? 1 : a.pw);
-            hurtCell(st, best, ch.ultDmg * mulT, bX, bY, a.side, 'ult', a.id, true);
+            hurtCell(st, best, matUltDmg(a) * mulT, bX, bY, a.side, 'ult', a.id, true);
             if (best.hp > 0 && !knockImmune(best)) {
               var knC = ch.ultKnock || 300;
               best.kvx += ux * knC; best.kvy += uy * knC;
               best.kHold = STATS.launchHold;
             }
           } else {
-            hurt(st, a, best, ch.ultDmg, bX, bY, 'ult', false);
+            hurt(st, a, best, matUltDmg(a), bX, bY, 'ult', false);
             if (best.hp > 0 && !knockImmune(best)) {
               var kn = ch.ultKnock || 300;
               best.kvx += ux * kn; best.kvy += uy * kn;
@@ -6903,6 +7142,11 @@
   function rookDashDmg(a) {
     var ch = a.ch;
     return ch.dashDmg * (1 + (ch.growDmg || 0) * a.hits);
+  }
+  // ♜ v23.5.0 — CROSS SLAM = the live dash blow x ultMul (read once per slam)
+  function rookUltDmg(a) {
+    var ch = a.ch;
+    return rookDashDmg(a) * (ch.ultMul === undefined ? 1 : ch.ultMul);
   }
 
   // ♜ ROOK's OWN INTEGRATION (moveBody's branch for a rook): zero gravity, no
@@ -7210,6 +7454,8 @@
       cand.push(c);
     }
     var nHit = 0, nBlock = 0, nDodge = 0;
+    // v23.5.0 — ONE blow for the whole slam, read once before any growHit
+    var rkU = rookUltDmg(a);
     for (i = 0; i < cand.length; i++) {
       var v = cand[i];
       if (!v || v.dead || !(v.hp > 0)) continue;
@@ -7232,9 +7478,9 @@
       }
       var hadBarrier = !!v.barrier;
       if (v.ch && v.ch.id === 'clone' && v !== st.b[v.side]) {
-        hurtCell(st, v, ch.ultDmg * STATS.globalDmg * a.pw, bx, by, a.side, 'ult', a.id, true);
+        hurtCell(st, v, rkU * STATS.globalDmg * a.pw, bx, by, a.side, 'ult', a.id, true);
       } else {
-        hurt(st, a, v, ch.ultDmg, bx, by, 'ult', false);
+        hurt(st, a, v, rkU, bx, by, 'ult', false);
       }
       if (st.fighters.length > 2 && !(a.hp > 0)) break;   // ♟️ v20 — a reflected blow downed the rook
       if (hadBarrier) { nBlock++; continue; }  // 🦔 the shield answered it: no launch
@@ -7834,18 +8080,22 @@
       a.hrVel = ch.hrOmega * jit;
       a.mnVel = ch.mnOmega * jit;
       a.hrLast = -9; a.mnLast = -9;
+      a.hrDmgCur = ch.hrDmg;          // ⏳ v23.4.0 HIT GROW: 판당 한 번만 시침 시작값 세팅
     }
     a.hrA = normA(a.hrA + a.hrVel * dt);
     a.mnA = normA(a.mnA + a.mnVel * dt);
     // the body faces its hour hand (the page's shared face reads a.ang)
     a.wep.ang = a.hrA; a.ang = a.hrA;
-    // HOUR hand — short, heavy, slow: the clover filigree + needle
+    // HOUR hand — short, heavy, slow: the clover filigree + needle.
+    // v23.4.0 HIT GROW: the blow is the body's own live number a.hrDmgCur
+    // (seated at ch.hrDmg in clkInit, raised by growHit() on every landed hit).
     if (a.lt - a.hrLast >= ch.hrCd) {
       var hEnv = chronosHandEnv(a, ch.hrLen, ch.hrTip, ch.hrW0, ch.hrW1, ch.hrTipW, 'hr');
       if (chronosHandAny(st, a, o, a.hrA, hEnv)) {
         var hp1 = chronosHandParts(a, a.hrA, ch.hrLen, ch.hrW0, ch.hrW1, ch.hrTip, ch.hrTipW, 'hr');
-        if (chronosHandHit(st, a, o, 'chronoshr', a.hrA, hp1, ch.hrDmg, ch.hrKnock || 0)) {
-          a.hrLast = a.lt; a.hrN++; a.hits++;
+        var hrNow = a.hrDmgCur === undefined ? ch.hrDmg : a.hrDmgCur;
+        if (chronosHandHit(st, a, o, 'chronoshr', a.hrA, hp1, hrNow, ch.hrKnock || 0)) {
+          a.hrLast = a.lt; a.hrN++; growHit(a);
           if (ch.hitUlt) chargeUlt(st, a.side, ch.hitUlt);
         }
       }
@@ -7856,7 +8106,7 @@
       if (chronosHandAny(st, a, o, a.mnA, mEnv)) {
         var hp2 = chronosHandParts(a, a.mnA, ch.mnLen, ch.mnW0, ch.mnW1, ch.mnTip, ch.mnTipW, 'mn');
         if (chronosHandHit(st, a, o, 'chronos', a.mnA, hp2, ch.mnDmg, ch.mnKnock || 0)) {
-          a.mnLast = a.lt; a.mnN++; a.hits++;
+          a.mnLast = a.lt; a.mnN++; growHit(a);      // v23.4.0: 분침 적중도 시침 성장(hrGrow)을 먹인다
           if (ch.hitUlt) chargeUlt(st, a.side, ch.hitUlt);
         }
       }
@@ -7897,6 +8147,7 @@
   function ironballInit(a, ib) {
     a.ibInit = true;
     a.ibState = 'held'; a.ibStage = 0; a.ibRot = 0; a.ult = 0;
+    a.ibUltDmg = ib.ultDmg;                    // ⚫ v23.4.0 HIT GROW: 판당 한 번만 투척 시작값 세팅
     a.ibAng = a.wep.ang || 0; a.ibPrev = a.ibAng;
     a.ibBallR = ib.ballR;
     a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null; a.ibExtra = 0;
@@ -7990,8 +8241,8 @@
     if (o && o.hp > 0 && o.team !== a.team && !ghosted(o)) {
       var dx = o.x - bx, dy = o.y - by, rsum = br + o.r;
       if (dx * dx + dy * dy <= rsum * rsum && st.t - (o.ibHitAt === undefined ? -9 : o.ibHitAt) >= ib.cd) {
-        hurt(st, a, o, ib.dmg[si], bx, by, 'ibhit', false);
-        growHit(a);
+        hurt(st, a, o, ib.dmg, bx, by, 'ibhit', false);       // v23.4.0: 회전 평타 고정값
+        growHit(a);                           // v23.4.0 HIT GROW: 스윕 적중 → HAMMER THROW 성장
         if (!knockImmune(o)) ironballPush(o, tx * ib.knock[si], ty * ib.knock[si], ib.knockDecay);
         o.ibHitAt = st.t;
       }
@@ -8001,8 +8252,9 @@
       if (cl.team === a.team || cl.dead || cl.hp <= 0) continue;
       var cdx = cl.x - bx, cdy = cl.y - by, cr = br + cl.r;
       if (cdx * cdx + cdy * cdy <= cr * cr && st.t - (cl.ibHitAt === undefined ? -9 : cl.ibHitAt) >= ib.cd) {
-        var cdm = ib.dmg[si] * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw) * dmgScale(st);
+        var cdm = ib.dmg * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw) * dmgScale(st);
         hurtCell(st, cl, cdm, bx, by, a.side, 'ibhit', 'ironball');
+        growHit(a);                           // v23.4.0 HIT GROW: 클론 세포 적중도 한 번의 적중
         if (!knockImmune(cl)) ironballPush(cl, tx * ib.knock[si] * 0.85, ty * ib.knock[si] * 0.85, ib.knockDecay);
         cl.ibHitAt = st.t;
       }
@@ -8019,13 +8271,17 @@
   function ironballProbeHit(st, a, o, ib, ux, uy, sp) {
     var br = ib.ballR, i;
     var bx = a.ibBallX, by = a.ibBallY;
+    // ⚫ v23.4.0 HIT GROW: this impact's blow is the throw damage banked so far
+    // (a.ibUltDmg, seated at ib.ultDmg, raised by every landed iron ball hit);
+    // the impact itself then feeds the NEXT throw through growHit().
+    var ud = a.ibUltDmg === undefined ? ib.ultDmg : a.ibUltDmg;
     if (o && o.hp > 0 && o.team !== a.team && !ghosted(o)) {
       var dx = o.x - bx, dy = o.y - by, rsum = br + o.r;
       if (dx * dx + dy * dy <= rsum * rsum) {
         if (o.boss) {
           if (a.ibHitSet.indexOf(o) < 0) {
             a.ibHitSet.push(o);
-            hurt(st, a, o, ib.ultDmg, bx, by, 'ult', false);
+            hurt(st, a, o, ud, bx, by, 'ult', false);
             growHit(a);
             if (o.hp > 0 && !superArmor(o)) o.stunT = Math.max(o.stunT || 0, ib.ultStun);
           }
@@ -8033,8 +8289,8 @@
         }
         if (a.ibHitSet.indexOf(o) < 0) {
           a.ibHitSet.push(o);
-          hurt(st, a, o, ib.ultDmg, bx, by, 'ult', false);
-          growHit(a);
+          hurt(st, a, o, ud, bx, by, 'ult', false);
+          growHit(a);                        // v23.4.0 HIT GROW: 투척 적중 → 다음 투척 성장
           // v2: 관통(계속 비행) + 불도저 캐리 시작 — 방향은 오직 철구 진행 방향
           if (!knockImmune(o)) {
             ironballPush(o, ux * sp * ib.carryMul, uy * sp * ib.carryMul, 0);
@@ -8052,8 +8308,9 @@
       if (cdx * cdx + cdy * cdy <= cr * cr) {
         if (a.ibHitSet.indexOf(cl) < 0) {
           a.ibHitSet.push(cl);
-          var cdm = ib.ultDmg * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw) * dmgScale(st);
+          var cdm = ud * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw) * dmgScale(st);
           hurtCell(st, cl, cdm, bx, by, a.side, 'ult', 'ironball', true);
+          growHit(a);                        // v23.4.0 HIT GROW: 클론 세포 적중도 한 번의 적중
           // 클론 세포도 같은 속도로 불도저 캐리 — 둘러싸여도 진행 방향으로 길이 뚫린다
           if (!knockImmune(cl)) {
             ironballPush(cl, ux * sp * ib.carryMul, uy * sp * ib.carryMul, 0);
@@ -8130,6 +8387,7 @@
     a.ibStage = 0; a.ibRot = 0; a.ult = 0;
     a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null; a.ibExtra = 0;
     a.ibHitSet = []; a.ibCarry = [];
+    // ⚫ v23.4.0: a.ibUltDmg (HIT GROW) is deliberately NOT reset here.
     a.ibThrows++;
     a.ibHist.length = 0;
     // the chain is released from the hand: its Verlet nodes start from the
@@ -8311,6 +8569,7 @@
       }
     }
     if (d <= a.r + br + ib.pickupPad || chainTouch) {
+      // ⚫ v23.4.0: a.ibUltDmg (HIT GROW) survives the pickup — no reset here.
       a.ibState = 'held'; a.ibStage = 0; a.ibRot = 0; a.ult = 0;
       a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null; a.ibExtra = 0; a.ibHitSet = []; a.ibCarry = [];
       a.ibAng = Math.atan2(dy, dx); a.ibPrev = a.ibAng;
@@ -8382,6 +8641,7 @@
               var crr = bl.r + cc.r;
               if (cdx * cdx + cdy * cdy < crr * crr) {
                 hurtCell(st, cc, bl.ch.bDmg * STATS.globalDmg * atk.pw, bl.x, bl.y, bl.side, 'shooter');
+                growHit(atk);                    // v23.5.0 HIT GROW: 볼트 적중 → MEGA LASER 상승
                 dead = true;
                 break;
               }
@@ -8392,6 +8652,7 @@
             if ((isPyrBody(o) ? (pyrDistToTri(bl.x, bl.y, o) < bl.r) : (dx * dx + dy * dy < rr * rr)) && !ghosted(o)) {
               var d = len2(dx, dy) || 1;
               hurt(st, atk, o, bl.ch.bDmg, bl.x, bl.y, 'bullet', false);
+              growHit(atk);                      // v23.5.0 HIT GROW: 볼트 적중 → MEGA LASER 상승
               shove(o, (dx / d) * 3.5, (dy / d) * 3.5);
               dead = true;
             }
@@ -8526,7 +8787,13 @@
     // 🎲 DICE ROLL — the face is rolled ONCE on the cast frame with the shared
     // deterministic PRNG (1..6); the activation itself opens after `ultWind`
     if (ch.ultKind === 'dice') {
-      a.diceVal = 1 + Math.floor(st.rng() * 6);
+      // v23.5.0 HIT GROW — JACKPOT (face 6) chance a.jackP starts at 1/6 and
+      // climbs with every landed chip (growHit, capped at jackpotMax). One
+      // uniform draw: [0, jackP) -> 6; the rest is split EVENLY over 1..5.
+      var jpP = (a.jackP === undefined || !(a.jackP > 0)) ? (1 / 6) : Math.min(1, a.jackP);
+      var jr = st.rng();
+      if (jr < jpP) a.diceVal = 6;
+      else a.diceVal = 1 + Math.min(4, Math.floor((jr - jpP) / (1 - jpP) * 5));
       a.diceOn = false;
       a.diceHit = 0;
     }
@@ -8823,7 +9090,7 @@
           a.ultTick = a.lt;
           var ddx = o.x - a.x, ddy = o.y - a.y, dl = len2(ddx, ddy) || 1;
           if (dl <= a.r + o.r + 2.2) {
-            hurtBody(st, a, o, ch.ultDmg, a.x + ddx / dl * a.r, a.y + ddy / dl * a.r, 'ult');
+            hurtBody(st, a, o, daggerUltDmg(a), a.x + ddx / dl * a.r, a.y + ddy / dl * a.r, 'ult');   // v23.5.0: 현재 평타 데미지
             shove(o, ddx / dl * 16, ddy / dl * 16);
           }
         }
@@ -8964,6 +9231,9 @@
         a.ultAim = aimAt(a, o, 0.30 * (wind - t));
       } else if (!a.ultDone) {
         a.ultDone = true;
+        // v23.5.0 — the laser's blow is the LIVE MEGA LASER (a.shUltDmg, seated
+        // at ultDmg and raised by every bullet hit through growHit).
+        var shUD = (a.shUltDmg === undefined ? ch.ultDmg : a.shUltDmg);
         var bu = a.ultAim === undefined ? aimAt(a, o, 0) : a.ultAim;
         var bux = Math.cos(bu), buy = Math.sin(bu);
         var ray = rayDist(o.x, o.y, a.x, a.y, bux, buy);
@@ -8992,12 +9262,12 @@
             // must not go through hurtBody — that would book it as a main body)
             var lnCell = !!(lnB.ch && lnB.ch.id === 'clone');
             if (lnCell) {
-              var lnAmt = ch.ultDmg * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw);
+              var lnAmt = shUD * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw);
               if (hurtCell(st, lnB, lnAmt, lnX, lnY, a.side, 'ult', a.id)) {
                 shove(lnB, bux * 24, buy * 24);
               }
             } else {
-              hurtBody(st, a, lnB, ch.ultDmg, lnX, lnY, 'ult');
+              hurtBody(st, a, lnB, shUD, lnX, lnY, 'ult');
               shove(lnB, bux * 24, buy * 24);
             }
             // ♟️ v20 — 2v2: a reflected blow (THORN) can down the shooter
@@ -9614,7 +9884,8 @@
           var src = st.b[sk.src];
           if (!src || !src.ch || !(src.ch.poisonDps > 0) || !(src.hp > 0)) continue;
           var interval = src.ch.poisonTick || 0.90;
-          var bite = src.ch.poisonDps * STATS.globalDmg * src.pw * interval;
+          var pDpsM = (src.poisCur === undefined ? src.ch.poisonDps : src.poisCur);   // v23.5.0 live poison
+          var bite = pDpsM * STATS.globalDmg * src.pw * interval;
           if (!(bite > 0) || !isFinite(bite)) continue;
           sk.t += dt * ((vic && vic.ts) || 1);   // ⏳ CHRONOS — the poisoned side's clock
           while (sk.ticks > 0 && sk.t >= interval) {

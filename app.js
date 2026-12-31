@@ -749,6 +749,8 @@
     // by the ult: the throw take became the ORDINARY SWING below, and the
     // wall-slam take is left to the v3 reel/slash paths only.
     hit_hook: 'hit_hook.mp3',
+    // ⛓️ v23.5.0 — 사슬 몸통 적중(hc:1) 전용 가벼운 틱 (기존 wall-clock 틱 파일 재사용, 볼륨만 낮춤)
+    hook_tick: 'min_1_wall_clock_tick.mp3',
     ult_hook_throw: 'ult_hook_throw.mp3',
     ult_hook_slam: 'ult_hook_slam.mp3',
     ult_hook_chain: 'ult_hook_chain.mp3',
@@ -876,7 +878,7 @@
                  // ⛓️ a whirl can land two blows inside one clip, the throw is
                  // one per cast (two casts can overlap in a mirror), and the
                  // slam is one per cast
-                 hit_hook: 3, ult_hook_throw: 2, ult_hook_slam: 2,
+                 hit_hook: 3, hook_tick: 3, ult_hook_throw: 2, ult_hook_slam: 2,
                  // ⛓️ the swing's chain take can lap itself in a tight flurry,
                  // and the ult's chain take is one per cast
                  ult_hook_chain: 2,
@@ -953,6 +955,8 @@
               // pushing a transient over full scale
               // 2026-12-28 v22.5: hit_hook 1.35 → 1.43 (S -16.5 → -16.0)
               hit_hook: 1.43, ult_hook_throw: 1.10, ult_hook_slam: 1.10,
+              // ⛓️ v23.5.0 — 사슬 몸통(hc:1) 틱: min_1_wall_clock_tick.mp3 를 0.26 으로 ( chronosmn 0.60 대비 -7.3 dB, S ≈ -19.9 dB )
+              hook_tick: 0.26,
               // ⛓️ v4 — the swing is the chain take at a SWING's level: the take's
               // own peak is -1.4 dBFS / -19.6 dB RMS (a dense, heavy rattle cut
               // for a throw), so 0.65 puts it right where the old air-cut sat
@@ -1230,6 +1234,7 @@
   // FREEZE cast and its held tick are one per cast and keep the pitch they
   // were cut at)
   RAND_PITCH.chronosmn = 1; RAND_PITCH.chronoshr = 1;
+  RAND_PITCH.hook_tick = 1;
   // The fixed pitch of each slot on the FALLBACK engine. A pool of n slots gives
   // n pitches inside the same 0.93-1.07 drift the Web Audio path rolls per play,
   // so a dagger flurry still never sounds like one clip looping — for free,
@@ -2159,6 +2164,9 @@
                      ironball: 'hit_hammer' };
   function hitSoundFor(e) {
     var k = e.k, c = e.c;
+    // ⛓️ v23.5.0 — 사슬 몸통 적중(hc:1)은 낫 날(hit_hook) 대신 약한 틱(hook_tick)으로
+    // 가볍게 울린다. hc 가 없으면(낫 날 적중) 기존 hit_hook 그대로.
+    if (e.hc && (k === 'hook' || (k === 'chip' && c === 'hook'))) return 'hook_tick';
     // 🪐 SATURN — a RING SHRED tick lands every 0.17 s and its voice is the
     // held hum loop (satSndStep): the tick itself rings no one-shot clip, on a
     // fighter (`ringshred`) or on a CLONE cell (`chip` with w/c saturn)
@@ -16592,7 +16600,9 @@
   //   CLONE CELLS · THORN REF(%) · SHOOTER RATE(/s) · CLAW POISON(xN) ·
   //   VAMPIRE DMG · BERSERKER FURY(x) · BOMBER DMG · BOXER DMG ·
   //   HOOK RANGE (number only, no 'u') · GAMBLER DMG (??? / live dice dmg) ·
-  //   MATADOR DMG · ROOK DMG · SATURN GRAV · CHRONOS DMG
+  //   MATADOR DMG · ROOK DMG · SATURN GRAV · CHRONOS HOUR DMG (v23.4.0) ·
+  //   IRONBALL THROW DMG (v23.4.0) · v23.5.0: CLAW POISON DMG · BOMBER BOMB DMG ·
+  //   GAMBLER JACKPOT % · SPEAR THRUST DMG · SHOOTER LASER DMG
   function liveStat(side) {
     var b = S.st.b[side], ch = b.ch;
     // exactly what hurt() will multiply by: the fixed global scale and this
@@ -16618,7 +16628,8 @@
                key: 'GEAR' + fmtDmg((hcfg.gearDmg || 5) * mul) };
     }
     if (ch.id === 'sword') {
-      var swd = castUlt ? ch.ultDmg : ch.dmg * (1 + ch.growDmg * b.hits);
+      // v23.5.0 — EXCALIBUR = current basic blow (growDmg included) x ultMul
+      var swd = ch.dmg * (1 + ch.growDmg * b.hits) * (castUlt ? (ch.ultMul || 1) : 1);
       return { lab: 'DMG', val: fmtDmg(swd * mul), unit: '',
                key: 'DMG' + fmtDmg(swd * mul) };
     }
@@ -16629,17 +16640,18 @@
     }
     if (ch.id === 'hammer') {
       // the wind-up read-out: the blow this hammer would land right now
+      // v23.5.0 — THUNDER SMASH = current maxDmg x ultMul
       var sMax = ch.spinMax || 2;
-      var nowDmg = castUlt ? ch.ultDmg : b.maxDmg * b.spinMul / sMax;
+      var nowDmg = castUlt ? b.maxDmg * (ch.ultMul || 1) : b.maxDmg * b.spinMul / sMax;
       return { lab: 'DMG', val: fmtDmg(nowDmg * mul), unit: '',
                key: 'DMG' + fmtDmg(nowDmg * mul) };
     }
     if (ch.id === 'spear') {
-      // the swing this spear would land this frame (grown by the streak)
-      var sMul = 1 + ch.streakPct * b.streak;
-      var spd0 = castUlt ? ch.ultDmg : ch.dmg * sMul;
-      return { lab: 'DMG', val: fmtDmg(spd0 * mul), unit: '',
-               key: 'DMG' + fmtDmg(spd0 * mul) };
+      // 🔱 THRUST DMG (v23.5.0 HIT GROW) — the CRIMSON THRUST blow banked for the
+      // rest of the match: the engine's own b.spUltDmg (seated at ch.ultDmg, raised
+      // by EVERY landed hit — growHit, never reset when the spear is hit).
+      var spThr = (b.spUltDmg === undefined ? ch.ultDmg : b.spUltDmg) * mul;
+      return { lab: 'THRUST DMG', val: fmtDmg(spThr), unit: '', key: 'THRUST' + fmtDmg(spThr) };
     }
     if (ch.id === 'speedy') {
       // the speed the ball is actually flying at (wall bounces climb it)
@@ -16659,9 +16671,12 @@
       return { lab: 'REF', val: rf, unit: '', key: 'REF' + rf };
     }
     if (ch.id === 'claw') {
-      // the venom stacks standing on the other side right now
-      var vn = (S.st.venom && S.st.venom[foeIdx(side)]) ? S.st.venom[foeIdx(side)].n : 0;
-      return { lab: 'POISON', val: '×' + vn, unit: '', key: 'POISON' + vn };
+      // 🐾 POISON DMG (v23.5.0 HIT GROW) — one stack's bite (HP) right now: the
+      // live poison raw (b.poisCur, seated at ch.poisonDps, raised by landed
+      // swipes only) x globalDmg x pw x poisonTick — the exact number venomTick pays.
+      var pcls = (b.poisCur === undefined ? ch.poisonDps : b.poisCur);
+      var pBite = pcls * mul * (ch.poisonTick || 0.90);
+      return { lab: 'POISON DMG', val: fmtDmg(pBite), unit: '', key: 'POISON' + fmtDmg(pBite) };
     }
     if (ch.id === 'vampire') {
       // the blow this scythe would land RIGHT NOW (Bloodlust applied)
@@ -16692,7 +16707,10 @@
                key: 'DMG' + bxStage + '_' + fmtDmg(bxDMG) };
     }
     if (ch.id === 'bomber') {
-      // 💣 ONE BOMB — what one stuck pack takes off
+      // 💣 BOMB DMG (v23.5.0 HIT GROW) — what one stuck pack takes off right now:
+      // the engine's live b.bombPerCur (seated at ch.bombPer, raised by every
+      // landed bomb blow through growHit).
+      var bPer = (b.bombPerCur === undefined ? ch.bombPer : b.bombPerCur);
       if (b.ultAct > 0 && ch.ultKind === 'detonate') {
         var nOn = 0;
         var bombs0 = (S.st && S.st.bombs) || [];
@@ -16701,12 +16719,12 @@
           if (bm3.side === side && bm3.stuck && bm3.host) nOn++;
         }
         var bn = (b.blastN || 0) || nOn;
-        var bdmg = (b.blastD || 0) || (nOn * ch.bombPer);
-        return { lab: 'DMG', val: fmtDmg(bdmg * mul), unit: '',
+        var bdmg = (b.blastD || 0) || (nOn * bPer);
+        return { lab: 'BOMB DMG', val: fmtDmg(bdmg * mul), unit: '',
                  key: 'DET' + bn + '_' + fmtDmg(bdmg * mul) };
       }
-      return { lab: 'DMG', val: fmtDmg(ch.bombPer * mul), unit: '',
-               key: 'DMG' + fmtDmg(ch.bombPer * mul) };
+      return { lab: 'BOMB DMG', val: fmtDmg(bPer * mul), unit: '',
+               key: 'BOMB' + fmtDmg(bPer * mul) };
     }
     if (ch.id === 'hook') {
       // ⛓️ RANGE — how long the chain is NOW (len + growLen x hits, cap lenMax).
@@ -16718,32 +16736,32 @@
       return { lab: 'RANGE', val: rtxt, unit: '', key: 'RNG' + rv.toFixed(1) };
     }
     if (ch.id === 'gambler') {
-      // 🎲 DMG — `???` at rest; while the rolled face is live (diceOn) the card
-      // shows what ONE armed chip of that face takes off right now:
-      // chipDmg x diceDmg[face] x globalDmg x pw (the number chipHurt() pays).
-      if (b.ultAct > 0 && ch.ultKind === 'dice' && b.diceOn && (b.diceVal || 0) > 0) {
-        var dv = b.diceVal || 0;
-        var chipDmg = (ch.chipDmg || 0) * (ch.diceDmg ? (ch.diceDmg[dv] || 0) : dv) * mul;
-        return { lab: 'DMG', val: fmtDmg(chipDmg), unit: '',
-                 key: 'DICE' + dv + '_' + fmtDmg(chipDmg) };
-      }
-      return { lab: 'DMG', val: '???', unit: '', key: '???' };
+      // 🎲 JACKPOT % (v23.5.0 HIT GROW) — the live chance that DICE ROLL burns
+      // the face 6 (JACKPOT, 8×): b.jackP, seated at 1/6 and raised by every
+      // landed chip (growHit). The rest of the roll is split evenly over 1..5.
+      var jpP = (b.jackP === undefined || !(b.jackP > 0)) ? (1 / 6) : b.jackP;
+      var jpTxt = (jpP * 100).toFixed(1);
+      return { lab: 'JACKPOT', val: jpTxt, unit: '%', key: 'JACK' + jpTxt };
     }
     if (ch.id === 'matador') {
-      if (b.ultAct > 0 && ch.ultKind === 'toro') {
-        return { lab: 'DMG', val: fmtDmg(ch.ultDmg * mul), unit: '',
-                 key: 'TORO' + fmtDmg(ch.ultDmg * mul) };
-      }
       var matBlow = ch.dmg * (1 + (ch.growDmg || 0) * b.hits);
+      if (b.ultAct > 0 && ch.ultKind === 'toro') {
+        // v23.5.0 — EL TORO! = current basic blow × ultMul (~5.0×)
+        var toroD = matBlow * (ch.ultMul || 1);
+        return { lab: 'DMG', val: fmtDmg(toroD * mul), unit: '',
+                 key: 'TORO' + fmtDmg(toroD * mul) };
+      }
       return { lab: 'DMG', val: fmtDmg(matBlow * mul), unit: '',
                key: 'DMG' + fmtDmg(matBlow * mul) + '/' + (b.hits || 0) };
     }
     if (ch.id === 'rook') {
-      if (b.ultAct > 0 && ch.ultKind === 'crossslam') {
-        return { lab: 'DMG', val: fmtDmg(ch.ultDmg * mul), unit: '',
-                 key: 'ROOKULT' + fmtDmg(ch.ultDmg * mul) };
-      }
       var rkBlow = (ch.dashDmg || 0) * (1 + (ch.growDmg || 0) * (b.hits || 0));
+      if (b.ultAct > 0 && ch.ultKind === 'crossslam') {
+        // v23.5.0 — CROSS SLAM = current dash blow (growDmg included) × ultMul
+        var rkU = rkBlow * (ch.ultMul || 1);
+        return { lab: 'DMG', val: fmtDmg(rkU * mul), unit: '',
+                 key: 'ROOKULT' + fmtDmg(rkU * mul) };
+      }
       return { lab: 'DMG', val: fmtDmg(rkBlow * mul), unit: '',
                key: 'DMG' + fmtDmg(rkBlow * mul) + '/' + (b.rkN || 0) };
     }
@@ -16754,16 +16772,28 @@
                key: 'GRAV' + satGravV.toFixed(1) };
     }
     if (ch.id === 'chronos') {
-      // ⏳ the heavy HOUR hand's blow (the clock's headline hit)
-      var chrHr = ch.hrDmg * mul;
-      return { lab: 'DMG', val: fmtDmg(chrHr), unit: '', key: 'DMG' + fmtDmg(chrHr) };
+      // ⏳ HOUR DMG (v23.4.0 HIT GROW) — the HOUR hand's blow right now. The engine's
+      // own b.hrDmgCur (seated at ch.hrDmg, raised by every landed hand hit — hour
+      // OR minute hand, body or clone cell — for the rest of the match). The minute
+      // hand stays the fixed chip prick (ch.mnDmg 0.80) and is not the card stat.
+      var chrHr = (b.hrDmgCur === undefined ? ch.hrDmg : b.hrDmgCur) * mul;
+      return { lab: 'HOUR DMG', val: fmtDmg(chrHr), unit: '', key: 'HOUR' + fmtDmg(chrHr) };
     }
     if (ch.id === 'ironball') {
-      // ⚫ the blow the turn in progress lands right now (4.5 → 8.0 HP), or the
-      // severed state while the ball is out of the hand
-      if (b.ibState !== 'held') return { lab: 'WEAPON', val: 'OUT', unit: '', key: 'IBOFF' };
-      var ibRow = ch.ib.dmg[Math.min(4, b.ibStage || 0)];
-      return { lab: 'DMG', val: fmtDmg(ibRow * mul), unit: '', key: 'IB' + (b.ibStage || 0) + '_' + fmtDmg(ibRow * mul) };
+      // ⚫ THROW DMG (v23.4.0 HIT GROW) — the HAMMER THROW damage banked for the
+      // rest of the match: the engine's own b.ibUltDmg (seated at ch.ib.ultDmg, raised
+      // by every landed iron ball hit, never reset by a throw or a pickup). Shown in
+      // every state — while the ball is out of the hand this is exactly what the
+      // next throw carries (the 0 % gauge already tells the ball is out).
+      var ibUlt = (b.ibUltDmg === undefined ? ch.ib.ultDmg : b.ibUltDmg) * mul;
+      return { lab: 'THROW DMG', val: fmtDmg(ibUlt), unit: '', key: 'THROW' + fmtDmg(ibUlt) };
+    }
+    if (ch.id === 'shooter') {
+      // 🔫 LASER DMG (v23.5.0 HIT GROW) — the MEGA LASER blow banked for the rest
+      // of the match: b.shUltDmg (seated at ch.ultDmg, raised by every bullet hit
+      // — growHit, never reset).
+      var shD = (b.shUltDmg === undefined ? ch.ultDmg : b.shUltDmg) * mul;
+      return { lab: 'LASER DMG', val: fmtDmg(shD), unit: '', key: 'LASER' + fmtDmg(shD) };
     }
     // SHOOTER — 1 / (interval / (1 + rateGain * shots)) = the fire rate
     var rt = ((1 + ch.rateGain * b.shots) / ch.interval).toFixed(1);
