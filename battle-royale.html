@@ -345,6 +345,8 @@
   .mstitle{margin:0;font:900 19px/1 "Barlow Condensed","Pretendard",-apple-system,BlinkMacSystemFont,"Liberation Sans",system-ui,sans-serif;
     letter-spacing:.03em;font-style:italic;text-transform:uppercase;white-space:nowrap;color:#ffffff;text-shadow:0 3px 0 #070b14;}
   .mstitle em{font-style:italic;color:#38bdf8;}
+  /* v23.5.8 — build-id micro text beside the SELECT MODE title (dim, 10px) */
+  .msver{flex:none;margin-left:6px;font:800 10px/1 "Barlow Condensed","Pretendard",-apple-system,sans-serif;letter-spacing:.06em;color:#8b98b8;opacity:.72;}
   .mstop .v6grow{flex:1 1 auto;}
   .mssub{flex:none;margin-top:8px;height:16px;display:flex;align-items:center;justify-content:space-between;}
   .msmicro{font:800 9.6px/1 "Barlow Condensed","Pretendard",-apple-system,sans-serif;letter-spacing:.08em;color:#8b98b8;white-space:nowrap;}
@@ -523,6 +525,7 @@
   <div id="modeSel">
       <header class="mstop">
         <h1 class="mstitle">SELECT <em>MODE</em></h1>
+        <span class="msver" id="appVer">v23.5.8</span>
         <div class="v6grow"></div>
         <button id="btnHardReload" class="pill" type="button" aria-label="Reload latest version" title="Update / Reload">↻</button>
         <button id="btnMuteM" class="pill" type="button" aria-pressed="false"><span class="ic">🔊</span>MUTE OFF</button>
@@ -662,9 +665,9 @@
   </div>
 </div>
 
-<script src="engine.js?v=23.5.7"></script>
+<script src="engine.js?v=23.5.8"></script>
 <script>window.PAGE_MODE = 'ffa';</script>
-<script src="app.js?v=23.5.7"></script>
+<script src="app.js?v=23.5.8"></script>
 <script>
 /* v17 — ↻ hard reload: drop every cache and the service worker, then reopen
    with a fresh query so a cached old build can never stick. */

@@ -16862,6 +16862,11 @@
   // v23.0.0 (A안): moved INSIDE the arena — bottom centre, ~35px above the
   // mat bottom edge at 1080×1920 (design centre y = AR.y + AR.s - 31 → px 1308).
   var WM = { text: 'blackpepper', y: AR.y + AR.s - 31, px: 18, a: 0.30 };
+  // v23.5.8 — the build id, printed very small and dim right of the wordmark.
+  // One phone screenshot then tells at a glance WHICH build is really running
+  // (a stale service-worker cache shows the old id, or none at all before
+  // v23.5.8). Bump APP_VER together with CACHE_NAME / the ?v= query.
+  var APP_VER = 'v23.5.8';
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -16871,8 +16876,14 @@
     var m = ctx.measureText(WM.text);
     var asc = m.actualBoundingBoxAscent || WM.px * 0.72;
     var desc = m.actualBoundingBoxDescent || 0;
+    var wy = WM.y + (asc - desc) / 2;
     ctx.fillStyle = 'rgba(255,255,255,' + WM.a + ')';
-    ctx.fillText(WM.text, DW / 2, WM.y + (asc - desc) / 2);
+    ctx.fillText(WM.text, DW / 2, wy);
+    // 🔎 v23.5.8 build id — 9 px, 0.24 alpha, a 5 px breath right of the mark
+    ctx.font = '600 9px "Helvetica Neue","Liberation Sans",Helvetica,Arial,"Noto Sans",sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,.24)';
+    ctx.fillText(APP_VER, DW / 2 + m.width / 2 + 5, wy + 0.5);
     ctx.restore();
   }
 
@@ -20982,7 +20993,7 @@
                      SEL: SEL, paintSelect: paintSelect,
                      enterMode: enterMode, showModeScreen: showModeScreen, paintModeSel: paintModeSel,
                      nSide: nSide, foeIdx: foeIdx, foeBody: foeBody,
-                     WM: WM, drawWatermark: drawWatermark,
+                     WM: WM, drawWatermark: drawWatermark, VER: APP_VER,
                      update: update, draw: draw, AR: AR, CARD: CARD, DW: DW, DH: DH, YOFF: YOFF,
                      liveStat: liveStat,
                      banks: BANKS, hitSoundFor: hitSoundFor, sfxImpact: sfxImpact,
