@@ -460,7 +460,7 @@
     // work/balance3/REPORT.md). Every other clone number is untouched.
     { id: 'clone', en: 'CLONE', ko: '분열', icon: '🧬', r: 4.8, speed: 52, pw: 1.7162,
       splitInterval: 5.0, splitCap: 16, minSplitHp: 1.0, splitKeep: 0.50, cspeed: 52,
-      cdmg: 1.500, growDmg: 0.010, ccd: 0.40, frenzyHeal: 0.16,
+      cdmg: 1.500, growDmg: 0.010, ccd: 0.40, frenzyHeal: 0.22,
       ultName: 'SHADOW FRENZY', ultKind: 'swarm', ultSpeed: 1.45, ultSize: 1.16,
       ultDur: 1.30, ultDmg: 1.55, ultBite: 0.60 },
 
