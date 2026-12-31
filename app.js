@@ -17334,6 +17334,10 @@
   // the dust puffs (radial, warm beige/brown/grey-brown) and the chips of the landing
   function drawIronballFx() {
     if (!S.ibDust.length && !S.ibDebris.length) return;
+    // ⚫ v23.5.4: the landing dust + chips are drawn outside the zoom clip, so
+    // clip them to the arena rect here — nothing bleeds onto the HUD / cards.
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
     var i, k;
     for (i = 0; i < S.ibDust.length; i++) {
       var d = S.ibDust[i];
@@ -17369,6 +17373,7 @@
       ctx.strokeStyle = 'rgba(30,20,12,' + (0.7 * ca).toFixed(3) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.restore();
     }
+    ctx.restore();
   }
 
   // the dust + chips a stopped ball throws out from the impact point (design px)
