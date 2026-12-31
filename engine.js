@@ -1646,7 +1646,7 @@
     // ~50 % and lifts the floor to ~32 % while the ceiling falls to ~75 %.
     // pw 1.0000, the 5-turn curve, knock/cd/throw/align/pickup/chaseBoost and
     // the whole HAMMER THROW mechanism are untouched.
-    { id: 'ironball', en: 'IRONBALL', ko: '철구', icon: '🎱', r: 4.6, speed: 54, pw: 1.0000,
+    { id: 'ironball', en: 'IRONBALL', ko: '철구', icon: '⚫', r: 4.6, speed: 54, pw: 1.0000,
       ultName: 'HAMMER THROW', ultKind: 'ironball', ultDur: 0, ultWind: 0,
       ib: {
         len: 15.0, comK: 0.11, ballR: 2.5, links: 10,

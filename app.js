@@ -8302,7 +8302,7 @@
       // 🩸 the vampire's own number carries the blood still burning off, the
       // same total the top bar shows (0 for every other fighter)
       var hpx = wx(b.x), hpy = wy(b.y);
-      if (b.ch.id === 'ironball' && b.ibPx !== undefined) { hpx = wx(b.ibPx); hpy = wy(b.ibPy); }
+      if (b.ch.id === 'ironball' && b.ibInit) { hpx = wx(b.ibPx); hpy = wy(b.ibPy); }
       drawHpNum(hpx, hpy, b.r * unitPx,
                 b.hp + (S.bloodDrainUI[s] || 0), false);
     }
@@ -9428,9 +9428,11 @@
       var b = S.st.b[side];
       if (!(b.hp > 0)) continue;
       var x = wx(b.x), y = wy(b.y), r = b.r * unitPx;
-      // ⚫ IRONBALL — b.x/b.y is the centre of mass (the anchor); the drawn body
-      // orbits it and sits at b.ibPx/b.ibPy
-      if (b.ch.id === 'ironball' && b.ibPx !== undefined) { x = wx(b.ibPx); y = wy(b.ibPy); }
+      // ⚫ IRONBALL — the drawn body sits at b.ibPx/b.ibPy once the engine has
+      // initialised the kit (b.ibInit, first ironballTick). Before that (t=0
+      // frame) ibPx/ibPy still hold the engine's 0 defaults, so fall back to
+      // the spawn position b.x/b.y instead of the (0,0) map corner.
+      if (b.ch.id === 'ironball' && b.ibInit) { x = wx(b.ibPx); y = wy(b.ibPy); }
       // ⚫ IRONBALL v3 — 얼굴 전체(눈·눈썹·입)가 회전을 따라 돈다: 회전 중(held,
       // 100 % 정렬 대기 포함)에는 사슬 각도에서 왼쪽으로 90°(-π/2) 돌린
       // (b.ibAng - π/2) — 기본 얼굴은 입이 아래(+y)에 있으므로 이 각도에서 입이
@@ -9439,7 +9441,9 @@
       if (b.ch.id === 'ironball') {
         if (!S.ibFace) S.ibFace = [0, 0];
         var ibFa = S.ibFace[side] || 0;
-        if ((b.ibState || 'held') === 'held') {
+        if (!b.ibInit) {
+          ibFa = 0;                              // t=0: kit not initialised → upright neutral face
+        } else if ((b.ibState || 'held') === 'held') {
           ibFa = (b.ibAng || 0) - Math.PI / 2;
         } else {
           ibFa += Math.atan2(Math.sin(-ibFa), Math.cos(-ibFa)) * 0.14;
@@ -17112,39 +17116,23 @@
   // (v3 — the 5-turn gauge ring drawIronballGauge() is REMOVED: the user asked
   // for no gauge UI around the character; the bottom slim card carries it)
 
-  // the iron ball itself: black cast iron, lit from the upper-left, bright
-  // steel rim-light on the upper-left edge and a hard black outline
+  // the iron ball itself (v23.3.1 matte cast iron): only a soft contact shadow,
+  // a low-contrast matte radial gradient and the hard black outline. No rim-light,
+  // no specular hotspot, no seam — nothing is drawn on the sphere's surface.
   function paintIronball(bx, by, br) {
     ctx.save();
     // soft contact shadow on the mat
     ctx.beginPath(); ctx.ellipse(bx + br * 0.10, by + br * 0.20, br * 0.98, br * 0.92, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(3,5,9,.44)'; ctx.fill();
-    // the sphere
+    // the sphere — matte cast iron, a calm low-contrast radial gradient
     var g = ctx.createRadialGradient(bx - br * 0.36, by - br * 0.40, br * 0.06, bx, by, br * 1.03);
-    g.addColorStop(0.00, '#6B7686');
-    g.addColorStop(0.16, '#3C4452');
-    g.addColorStop(0.46, '#1B1F27');
-    g.addColorStop(0.80, '#0B0D12');
-    g.addColorStop(1.00, '#05070A');
+    g.addColorStop(0.00, '#3E4552');
+    g.addColorStop(0.28, '#232730');
+    g.addColorStop(0.62, '#11141A');
+    g.addColorStop(1.00, '#07090E');
     ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2);
     ctx.fillStyle = g; ctx.fill();
     ctx.lineWidth = Math.max(2.8, br * 0.105); ctx.strokeStyle = '#03050A'; ctx.stroke();
-    // steel rim-light — the bright upper-left arc (the highlight rim)
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(bx, by, br * 0.84, Math.PI * 1.04, Math.PI * 1.56);
-    ctx.strokeStyle = 'rgba(226,236,248,.86)'; ctx.lineWidth = Math.max(2.2, br * 0.090); ctx.stroke();
-    ctx.beginPath(); ctx.arc(bx, by, br * 0.86, Math.PI * 1.62, Math.PI * 1.84);
-    ctx.strokeStyle = 'rgba(226,236,248,.30)'; ctx.lineWidth = Math.max(1.4, br * 0.050); ctx.stroke();
-    ctx.beginPath(); ctx.arc(bx, by, br * 0.82, Math.PI * 0.10, Math.PI * 0.42);
-    ctx.strokeStyle = 'rgba(140,155,175,.45)'; ctx.lineWidth = Math.max(1.4, br * 0.050); ctx.stroke();
-    // specular hotspot
-    ctx.beginPath(); ctx.ellipse(bx - br * 0.34, by - br * 0.40, br * 0.20, br * 0.12, -0.62, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(240,247,255,.88)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(bx - br * 0.10, by - br * 0.56, br * 0.045, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,.70)'; ctx.fill();
-    // forged seam — a darker inner ring low on the ball
-    ctx.beginPath(); ctx.arc(bx, by, br * 0.60, Math.PI * 0.16, Math.PI * 0.84);
-    ctx.strokeStyle = 'rgba(6,8,12,.55)'; ctx.lineWidth = Math.max(1.5, br * 0.060); ctx.stroke();
     ctx.restore();
   }
 
@@ -17158,6 +17146,7 @@
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
       if (!b || !b.ch || b.ch.id !== 'ironball' || !(b.hp > 0)) continue;
+      if (!b.ibInit) continue;                   // t=0: not initialised yet → no (0,0) guides
       if ((b.ibState || 'held') !== 'held') continue;
       var ch = b.ch, ib = ch.ib || {};
       var u = unitPx;
@@ -17191,6 +17180,7 @@
       var b = S.st.b[side];
       if (!b || !b.ch || b.ch.id !== 'ironball') continue;
       if (!(b.hp > 0)) continue;
+      if (!b.ibInit) continue;                   // t=0: not initialised yet → no ball/chain at (0,0)
       var st = b.ibState || 'held';
       var ch = b.ch, ib = ch.ib || {};
       var bx = wx(b.ibBallX), by = wy(b.ibBallY);
