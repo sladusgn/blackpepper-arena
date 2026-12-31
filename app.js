@@ -2146,6 +2146,7 @@
                      // ⛓️ the chain scythe's own bite (a weapon hit and the
                      // ultimate's blow both read as this steel)
                      hook: 'hit_hook',
+                     clone: 'hit_clone',
                      boxer: 'hit_boxer_jab',
                      // 🎲 an armed chip landing has the chip's own clip
                      gambler: 'gambler_chip',
