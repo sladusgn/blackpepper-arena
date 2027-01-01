@@ -19209,6 +19209,15 @@
     var widest = Math.max(lw, rw);
     if (widest > halfMax) {
       fs = Math.max(HUD1_MIN_FS, Math.floor(HUD1_FS * halfMax / widest * 10) / 10);
+      // v23.6.5 — a fallback face (a device without Barlow Condensed) does not
+      // scale linearly with the font size, so re-measure at the shrunk size and
+      // trim again until each name really ends inside halfMax (floor HUD1_MIN_FS).
+      for (var pass = 0; pass < 4 && fs > HUD1_MIN_FS; pass++) {
+        ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
+        widest = Math.max(awWidth(L.icon, L.en), awWidth(R.icon, R.en));
+        if (widest <= halfMax) break;
+        fs = Math.max(HUD1_MIN_FS, Math.floor((fs * halfMax / widest - 0.1) * 10) / 10);
+      }
     }
     ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = U[0].main;
