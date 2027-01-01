@@ -16962,7 +16962,7 @@
   //   CLONE CELLS · THORN REF(%) · SHOOTER RATE(/s) · CLAW POISON(xN) ·
   //   VAMPIRE DMG · BERSERKER FURY(x) · BOMBER DMG · BOXER DMG ·
   //   HOOK RANGE (number only, no 'u') · GAMBLER DMG (??? / live dice dmg) ·
-  //   MATADOR DMG · ROOK DMG · SATURN GRAV · CHRONOS HOUR DMG (v23.4.0) ·
+  //   MATADOR DMG · ROOK DMG · SATURN RING DPS (v23.6.4 HIT GROW) · CHRONOS HOUR DMG (v23.4.0) ·
   //   IRONBALL THROW DMG (v23.4.0) · v23.5.0: CLAW POISON DMG · BOMBER BOMB DMG ·
   //   GAMBLER JACKPOT % · SPEAR THRUST DMG · SHOOTER LASER DMG
   function liveStat(side) {
@@ -17128,10 +17128,17 @@
                key: 'DMG' + fmtDmg(rkBlow * mul) + '/' + (b.rkN || 0) };
     }
     if (ch.id === 'saturn') {
-      // 🪐 GRAV — the passive field's pull speed right now (b.satGrav, u/s)
-      var satGravV = (b.satGrav === undefined ? (ch.gravBase || 0) : b.satGrav);
-      return { lab: 'GRAV', val: satGravV.toFixed(1), unit: '',
-               key: 'GRAV' + satGravV.toFixed(1) };
+      // 🪐 RING DPS (v23.6.4 RING DPS GROW) — the ring's live damage per second:
+      // the engine's b.satRingDmgCur (seated at ch.ringTickDmg, raised by every
+      // landed hit through growHit, no ceiling) / ringTick x globalDmg x pw —
+      // the HP/s a body standing in the ring takes right now (rested = 8.2).
+      var satTick0 = ch.ringTick === undefined ? 0.17 : ch.ringTick;
+      var satRaw0 = (b.satRingDmgCur === undefined
+        ? (ch.ringTickDmg === undefined ? (ch.ringDps || 0) * satTick0 : ch.ringTickDmg)
+        : b.satRingDmgCur);
+      var satDps = (satRaw0 / satTick0) * mul;
+      return { lab: 'RING DPS', val: fmtDmg(satDps), unit: '',
+               key: 'RDPS' + fmtDmg(satDps) };
     }
     if (ch.id === 'chronos') {
       // ⏳ HOUR DMG (v23.4.0 HIT GROW) — the HOUR hand's blow right now. The engine's
@@ -17217,7 +17224,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.6.3';   // v23.6.3 — 4-mode SELECT MODE restored + RAID TIME BOMB boss
+  var APP_VER = 'v23.6.4';   // v23.6.4 — 3-fighter HIT GROW uncapped (GAMBLER jackpot 100%, SATURN ring DPS grow, HOOK ult grow)
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;

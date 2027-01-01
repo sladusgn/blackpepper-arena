@@ -1114,6 +1114,7 @@
       swingWind: 0.12, swingDur: 0.24, swingArc: 6.2831853, swingReach: 1.00,
       swingRest: 1.05,
       growDmg: 0.020, growLen: 0.90, lenMax: 29.0,
+      hkUltGrow: 0.05,                      // v23.6.4 ULT GROW: 적중 1회마다 ANCHOR SLAM raw + (무제한 · lenMax 29 유지)
       chainPct: 0.2,                        // v23.5.0: 사슬(링크) 몸통 약한 데미지 비율 (낫 날 = 1.0, 한 스윙 1회)
       // the chain: 8 links, a 0.54-radius link, a 6.8-long scythe crescent at
       // the end. v2.1 (2026-12-18) grew the blade ~40 % (4.80 -> 6.80 long,
@@ -1337,11 +1338,14 @@
     // 2026-12-31 REWORK (v23.5.0): chipGain 0.10 stays; every landed chip hit raises the
     // JACKPOT (face 6, 8x) chance a.jackP by jackpotGrow, from 1/6 up to jackpotMax
     // (never reset); the remaining chance is split evenly over faces 1..5.
+    // 2027-01-01 v23.6.4 (김연후 님 확정): jackpotGrow 0.01 -> 0.006 (a slower climb)
+    // while jackpotMax 0.35 -> 1.00 lifts the ceiling all the way to 100 % for the
+    // long fight; pw 0.51 and the dice multipliers are untouched.
     { id: 'gambler', en: 'GAMBLER', ko: '겜블러', icon: '🎲', r: 4.6, speed: 56, pw: 0.51,
       omega: 4.6,
       chipCd: 0.42, chipSpeed: 64, chipR: 1.45, chipMax: 15, chipGain: 0.10,
       chipTurn: 6.5, chipDmg: 1.60,
-      jackpotGrow: 0.01, jackpotMax: 0.35,   // v23.5.0 HIT GROW: 칩 적중 1회마다 JACKPOT(6) 확률 +
+      jackpotGrow: 0.006, jackpotMax: 1.00,  // v23.6.4 HIT GROW: 칩 적중 1회마다 JACKPOT(6) 확률 +(성장폭 0.01→0.006 · 상한 35%→100% 해제)
       diceDmg: [0, 1.0, 2.0, 3.0, 4.0, 5.0, 8.0],
       ultName: 'DICE ROLL', ultKind: 'dice',
       ultDur: 2.00, ultWind: 0.50 },
@@ -1438,7 +1442,11 @@
     // any more (no fixed rule string in app.js / index.html since UI v6).
     // 2026-12-31 REWORK (v23.5.0): EL TORO! = the matador's CURRENT basic blow (growDmg x
     // hits included) x the high ultMul (~5.0x) — '투우사 한방' stays the one big hit.
-    { id: 'matador', en: 'MATADOR', ko: '투우사', icon: '🐂', r: 4.6, speed: 56, pw: 2.29,
+    // 2027-01-01 BALANCE PATCH (v23.6.4): pw 2.29 -> 2.32 — the only compensation
+    // outside the three reworked fighters: on the v23.6.3 20-seed block MATADOR was
+    // 44.47 % (43.82 % after SATURN/HOOK rose), reading 47.5 % at 2.32; all other
+    // MATADOR numbers untouched.
+    { id: 'matador', en: 'MATADOR', ko: '투우사', icon: '🐂', r: 4.6, speed: 56, pw: 2.32,
       len: 8.8, dmg: 2.6, cd: 0.55, knock: 10,
       swingWind: 0.12, swingDur: 0.20, swingArc: 1.75, swingReach: 1.0, swingRest: 1.15,
       growLen: 0, growDmg: 0.012,
@@ -1624,9 +1632,13 @@
     // BALANCE — `pw` 2.6300. v19 tuned in work/saturn-v19/ (REPORT.md); v21.4
     // retuned the RING DPS only (ringTickDmg) in work/saturn-v21-4/ (REPORT.md).
     // The card's RING DPS = ringDps 4.94 x globalDmg 0.6341 x pw 2.6300 = 8.2.
+    // 2027-01-01 v23.6.4 (김연후 님 확정): RING DPS GROW — every landed hit (a ring
+    // tick or a SUPERNOVA blow) adds ringGrow 0.0005 raw to the ring tick with
+    // NO ceiling; gravMax 20.0 still caps the pull speed only.
     { id: 'saturn', en: 'SATURN', ko: '토성', icon: '🪐', r: 5.0, speed: 52, pw: 2.6300,
       growLen: 0, growDmg: 0,
       ringR: 16.5, ringTick: 0.17, ringTickDmg: 0.84, ringDps: 4.94,
+      ringGrow: 0.0005,                     // v23.6.4 RING DPS GROW: 적중(링 틱·초신성 포함) 1회마다 링 틱 raw + (무제한 · gravMax 20 유지)
       gravR: 26.0, gravBase: 10.0, gravGrow: 0.38, gravMax: 20.0, gravBend: 10.0, gravFall: 9.5, gravGap: 2.0,
       ultSpdBase: 1.00, ultSpdMax: 1.00, ultSpdGain: 0,
       ultName: 'SINGULARITY', ultKind: 'gravity',
@@ -2768,6 +2780,24 @@
       var satG0 = a.satGrav === undefined ? (ch.gravBase || 0) : a.satGrav;
       a.satGrav = Math.min(satCap, satG0 + ch.gravGrow);
     }
+    // 🪐 SATURN — v23.6.4 RING DPS GROW: every landed hit (a ring tick and a
+    // SUPERNOVA blow alike) raises the ring tick's raw damage by `ringGrow`,
+    // with NO ceiling (gravMax still caps the pull at 20.0 u/s only).
+    if (a.id === 'saturn' && ch.ringGrow) {
+      var satR0 = a.satRingDmgCur === undefined
+        ? (ch.ringTickDmg === undefined ? (ch.ringDps || 0) * (ch.ringTick === undefined ? 0.17 : ch.ringTick) : ch.ringTickDmg)
+        : a.satRingDmgCur;
+      var satRN = satR0 + ch.ringGrow;
+      if (isFinite(satRN)) a.satRingDmgCur = satRN;
+    }
+    // ⛓️ HOOK — v23.6.4 ULT GROW: every landed scythe blow (the basic sweep —
+    // growHit) adds `hkUltGrow` raw to the ANCHOR SLAM blow for the rest of the
+    // match (a.hkUltCur, seated at ch.ultDmg once, never reset).
+    if (a.id === 'hook' && ch.hkUltGrow) {
+      var hk0 = a.hkUltCur === undefined ? (ch.ultDmg || 0) : a.hkUltCur;
+      var hkN = hk0 + ch.hkUltGrow;
+      if (isFinite(hkN)) a.hkUltCur = hkN;
+    }
     // ⏳ CHRONOS — HIT GROW (v23.4.0): every landed hand blow — the hour hand
     // (chronoshr) or the minute hand (chronos), on a body or on a clone cell —
     // adds `hrGrow` raw to the HOUR hand's damage for the rest of the match.
@@ -2893,7 +2923,13 @@
   function hookUltDmg(a) {
     var ch = a.ch;
     var baseLen = ch.len || 14.6;
-    return (ch.ultDmg || 0) * hookLen(a) / baseLen;
+    // v23.6.4 ULT GROW — the slam's raw at the rested reach (a.hkUltCur, seated
+    // at ch.ultDmg and raised by every landed hit through growHit, no ceiling),
+    // still scaled by the chain's CURRENT reach (hookLen, capped at lenMax 29.0).
+    var u0 = a.hkUltCur === undefined ? (ch.ultDmg || 0) : a.hkUltCur;
+    if (!isFinite(u0)) u0 = ch.ultDmg || 0;
+    var d = u0 * hookLen(a) / baseLen;
+    return isFinite(d) ? d : 0;
   }
 
   function hookChainLen(b) {
@@ -7642,7 +7678,11 @@
     var tick = ch.ringTick === undefined ? 0.17 : ch.ringTick;
     if (a.satRingT + 1e-9 < tick) return;
     a.satRingT = Math.max(0, a.satRingT - tick);
-    var raw = ch.ringTickDmg === undefined ? (ch.ringDps || 0) * tick : ch.ringTickDmg;
+    // v23.6.4 RING DPS GROW — the live tick raw (seated at ringTickDmg, raised
+    // by every landed hit through growHit, no ceiling); a bad value falls back
+    // to the rested ringTickDmg so the ring can never go NaN.
+    var raw = a.satRingDmgCur === undefined ? (ch.ringTickDmg === undefined ? (ch.ringDps || 0) * tick : ch.ringTickDmg) : a.satRingDmgCur;
+    if (!(raw > 0) || !isFinite(raw)) raw = ch.ringTickDmg === undefined ? (ch.ringDps || 0) * tick : ch.ringTickDmg;
     var did = 0;
     for (i = 0; i < ins.length; i++) {
       var v = ins[i];
