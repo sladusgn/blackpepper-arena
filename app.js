@@ -869,6 +869,11 @@
     hollow_nova: 'hollow_nova.mp3',
     hollow_inversion: 'hollow_inversion.mp3',
     hollow_death: 'hollow_death.mp3',
+    // 💣 TIME BOMB BOSS — 보스 시작음 (2027-01-01 김연후 님 확정): scalywhale
+    // "Match strike 03" (Freesound #423811, CC0) HQ 프리뷰 mp3 그대로, 무가공
+    // (재인코딩·트림·게인 없음, 1.422 s, 44.1 kHz 모노, 37,522 B,
+    // md5 e0e7a56fd07876951fb4296fb9e8fc99). RAID TIME BOMB 전용 intro.
+    tb_intro: 'tb_intro.mp3',
     // ⚫ IRONBALL — 회전풍 (2026-12-31, 호두 v23.3.0 배포 승인 번들): 커리쉴 님
     // 확정 take whoosh_1 "Low Whoosh Bamboo 4"(Sadiquecat, Freesound #706679,
     // CC0) — 0.600 s, 44.1 kHz 스테레오, raw peak -0.9 dBFS / mean -15.4 dB.
@@ -928,7 +933,7 @@
                  chronosmn: 3, chronoshr: 2, ult_chronos: 2, ult_chronos_tick: 2,
                  // 🕷️ boss patterns are one cast at a time; the bite is
                  // a contact blow and can land on several bodies at once
-                 boss_intro: 1, boss_bite: 3, boss_web_shot: 2,
+                 boss_intro: 1, tb_intro: 1, boss_bite: 3, boss_web_shot: 2,
                  boss_web_bind: 2, boss_brood: 1, boss_pool: 2,
                  boss_tele_up: 1,
                  // 🔺 pyramid patterns are one cast at a time too
@@ -1074,6 +1079,13 @@
               // its mean to about -17.2 dB, beside the intro sting;
               // the element path clamps >1 gains to 1.0 as with the
               // other boss gains, the recording mix mirrors 1.7.
+              // 💣 tb_intro (v23.6.6) — raw peak -7.3 dBFS / mean -34.9 dB (1.422 s,
+              // sparse fuse ignition). Same gain-only rule as pyr_intro (1.6) /
+              // hollow_intro (2.5): 3.0 (+9.5 dB) → mean ≈ -25.4 dB, peak ≈ +2.2 dBFS,
+              // beside pyr_intro (-27.3 / +1.8) and hollow_intro (-22.6 / +6.1).
+              // The iPhone <audio> path clamps >1 gains to 1.0 (as with all boss
+              // intros); the Web Audio path applies 3.0.
+              tb_intro: 3.0,
               boss_intro: 1.10, boss_bite: 1.20, boss_web_shot: 1.35,
               boss_web_bind: 1.60, boss_brood: 1.55, boss_pool: 0.90,
               boss_tele_up: 1.35,
@@ -5121,7 +5133,7 @@
       if (S.countT >= 1.95) {
         S.phase = 'fight';
         playSfx(S.mode === 'raid'
-          ? (S.bossKind === 'pyramid' ? 'pyr_intro' : S.bossKind === 'hollowmoon' ? 'hollow_intro' : 'boss_intro') // 🌑 확정 intro_1 gong (셋톡 #145)
+          ? (S.bossKind === 'timebomb' ? 'tb_intro' : S.bossKind === 'pyramid' ? 'pyr_intro' : S.bossKind === 'hollowmoon' ? 'hollow_intro' : 'boss_intro') // 🌑 확정 intro_1 gong (셋톡 #145) · v23.6.6 💣 TIME BOMB 전용 시작음
           : 'go');                   // boss entrance
       }
     } else if (S.phase === 'fight') {
@@ -8699,6 +8711,13 @@
     white: '#FFF7E6', gold: '#FFD24A',
     ink: '#0a0c10'
   };
+  // v23.6.6 — the finisher straight's impact lane / speed lines / ring are drawn
+  // in units of the STRUCK body's radius. A boss (TIME BOMB 14.4, HOLLOW MOON
+  // 11.5, PYRAMID 11.0, SPIDER 10.0) therefore blew the 4.45×R lane and 2.9×R
+  // ring up over the whole arena. Clamp the VFX radius to a normal fighter's
+  // size — the largest CHARS r is 5.0 (HAMMER / SATURN), so 5.2 leaves every
+  // 1v1 / 2v2 / FFA / clone-cell hit pixel-identical and only caps bosses.
+  var BX_FX_MAX_R = 5.2;
 
   // ONE red leather boxing glove, in design px at (gx, gy), rotated `ang`
   // (axis wrist → knuckles). `R` is the ball's radius in design px; `thumb`
@@ -9124,6 +9143,7 @@
     var ab = S.st.b[e.s];
     var vx0 = vb ? vb.x : e.x, vy0 = vb ? vb.y : e.y;
     var vr = vb ? vb.r : 4.5;
+    if (vr > BX_FX_MAX_R) vr = BX_FX_MAX_R;   // v23.6.6 — boss radius never inflates the finisher VFX
     var ang = ab ? Math.atan2(vy0 - ab.y, vx0 - ab.x) : 0;
     S.boxFinisherHits.push({ x: vx0, y: vy0, r: vr, a: ang, s: e.s, v: e.v, t: 0, life: 0.34 });
     if (S.boxFinisherHits.length > 8) S.boxFinisherHits.shift();
@@ -17223,7 +17243,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.6.5';   // v23.6.5 — bottom cards back to full arena width (CARD_RIN 0)
+  var APP_VER = 'v23.6.6';   // v23.6.6 — 1v1 header rollback (no vs, outer-edge names) + BOXER finisher VFX size clamp + TIME BOMB start SFX
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -19169,30 +19189,22 @@
     }
   }
 
-  // v23.0.1 — 1v1 top HUD: names + vs only. Mode tag and timer are gone.
+  // v23.0.1 — 1v1 top HUD: names only (the centre 'vs' was removed in v23.6.6). Mode tag and timer are gone.
   // No HP bar / HP label / HP numbers.
   // v23.5.11 — names 34.67 → 48d (52 → 72px @1080), baseline 82.5d: the emoji
   // descender (12d at 48) ends 94.5d = 419.25px, 5.25px above the mat (98d =
-  // 424.5px); cap top 50d = 352.5px. The two names + the centre 'vs' room are
-  // measured per side against the centre 'vs' room: a name may reach at most
-  // AR.s/2 - ('vs' half-width) - 14d from its own arena edge; if a wider font
-  // (Pretendard ~30% wider than Barlow Condensed) exceeds that, both sides
-  // shrink together (never below 30d). 'vs' was 20d at baseline 72 so it read
-  // centred on the taller names (replaced by the v23.6.5 32d 'vs' below).
-  // v23.6.5 — both names now HUG the centre 'vs' (김연후 님 확정): instead of the
-  // arena's left/right edges, the left name is right-aligned to
-  // DW/2 - 'vs' half-width - HUD1_VS_PAD and the right name is left-aligned to
-  // DW/2 + 'vs' half-width + HUD1_VS_PAD (icon order stays mirrored: ICON NAME
-  // vs NAME ICON). halfMax is unchanged, so a name that would still reach past
-  // the arena edge (e.g. BERSERKER vs IRONBALL) shrinks both together.
-  // v23.6.5 — the centre 'vs' is enlarged 20 → 32d (30 → 48px @1080) and its
-  // contrast raised .30 → .52. Barlow Condensed 800 ink metrics (measured in
-  // Chromium): names at 48d = ascent 33d / descent 0 → visible centre at
-  // 82.5 - 16.5 = 66d; 'vs' at 32d = ascent 17d / descent 0 → baseline 66 + 8.5
-  // = 74.5d centres it exactly on the names. vsHalf is measured from this same
-  // 32d font so halfMax and both name anchors follow the wider 'vs'.
-  var HUD1_FS = 48, HUD1_BASE = 82.5, HUD1_VS_PAD = 14, HUD1_MIN_FS = 30;
-  var HUD1_VS_FS = 32, HUD1_VS_BASE = 74.5, HUD1_VS_COL = 'rgba(255,255,255,.52)';
+  // 424.5px); cap top 50d = 352.5px. The two names are measured per side: a
+  // name may reach at most AR.s/2 - HUD1_CENTER_GAP from its own arena edge
+  // (the centre gap keeps the two names apart); if a wider font (Pretendard
+  // ~30% wider than Barlow Condensed) exceeds that, both sides shrink together
+  // (never below 30d).
+  // v23.6.6 — 1v1 top header ROLLBACK (김연후 님 확정): the centred 'vs' and
+  // its v23.6.5 hugging alignment are removed completely. Left fighter is
+  // left-aligned at AR.x, right fighter right-aligned at AR.x + AR.s (icon
+  // order stays mirrored: ICON NAME · NAME ICON), and each side shrinks to
+  // halfMax = AR.s/2 - HUD1_CENTER_GAP so a long name never crosses the centre
+  // (the v23.6.5 re-measure loop at the shrunk size is kept for fallback faces).
+  var HUD1_FS = 48, HUD1_BASE = 82.5, HUD1_CENTER_GAP = 14, HUD1_MIN_FS = 30;
   function drawHud() {
     if (S.st && S.st.multi) { drawHudM(); return; }
     if (S.st && S.st.mode === '2v2') { drawHud2(); return; }
@@ -19201,11 +19213,7 @@
     var fs = HUD1_FS;
     ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
     var lw = awWidth(L.icon, L.en), rw = awWidth(R.icon, R.en);
-    // the centre 'vs' word is fixed at DW/2: each name may reach at most to
-    // (AR.s/2 - 'vs' half-width - HUD1_VS_PAD) from its own arena edge
-    ctx.font = '800 ' + HUD1_VS_FS + 'px "Barlow Condensed","Pretendard",sans-serif';
-    var vsHalf = ctx.measureText('vs').width / 2;
-    var halfMax = AR.s / 2 - vsHalf - HUD1_VS_PAD;
+    var halfMax = AR.s / 2 - HUD1_CENTER_GAP;
     var widest = Math.max(lw, rw);
     if (widest > halfMax) {
       fs = Math.max(HUD1_MIN_FS, Math.floor(HUD1_FS * halfMax / widest * 10) / 10);
@@ -19221,13 +19229,9 @@
     }
     ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = U[0].main;
-    awLabel(L.icon, L.en, DW / 2 - vsHalf - HUD1_VS_PAD, HUD1_BASE, 'right', false);
+    awLabel(L.icon, L.en, AR.x, HUD1_BASE, 'left', false);
     ctx.fillStyle = U[1].main;
-    awLabel(R.icon, R.en, DW / 2 + vsHalf + HUD1_VS_PAD, HUD1_BASE, 'left', true);
-    ctx.textAlign = 'center';
-    ctx.font = '800 ' + HUD1_VS_FS + 'px "Barlow Condensed","Pretendard",sans-serif';
-    ctx.fillStyle = HUD1_VS_COL;
-    ctx.fillText('vs', DW / 2, HUD1_VS_BASE);
+    awLabel(R.icon, R.en, AR.x + AR.s, HUD1_BASE, 'right', true);
   }
 
   // ---- v23.6.3 · TIME BOMB result card -------------------------------------
