@@ -15,6 +15,14 @@
   // v23.0.0 (A안 · 클래식 슬림 카드): 1v1 카드 116d = 174px @1080×1920; 다인전 슬림 카드는 CARD_H2 (70.67d = 106px), 줄 간격 CARD_ROW (76d = 114px)
   var CARD = { y: 744.33, h: 116, w: 298 };
   var CARD_H2 = 70.67, CARD_ROW = 76;
+  // v23.5.11 — right safe inset (design px) for the bottom card block: the block
+  // stops CARD_RIN = 60d (90px @1080) short of the arena's right edge so the
+  // right-aligned numbers (HOOK RANGE 17.3 · GAMBLER JACKPOT 16.7%) clear
+  // Instagram Reels' right-hand repost/share buttons (screen x ≈ 929..983 on
+  // a 1080×1920 reel). The block keeps its left edge at AR.x and its 24d gutter;
+  // two columns → CARD_W = (620 - 60 - 24) / 2 = 268d (402px @1080).
+  var CARD_RIN = 60, CARD_GAP = 24;
+  var CARD_W = (AR.s - CARD_RIN - CARD_GAP) / 2;    // 268 (was CARD.w 298)
   // The 9:16 frame is watched full screen on a phone and inside the shorts
   // feed, whose front camera / Dynamic Island and the feed's own top overlay
   // eat the top of it. Everything (HUD, arena, cards) is drawn this many design
@@ -16932,6 +16940,15 @@
   // painted from a computed left edge, whichever way the label is anchored.
   // `textFirst` keeps the mirrored order the HUD uses on the right (name, then
   // its weapon icon).
+  // v23.5.11 — measured width of an awLabel (icon + space + text) in the
+  // font currently set on ctx — lets the HUD headers fit before drawing.
+  function awWidth(icon, text) {
+    var sp = ctx.measureText(' ').width;
+    var wi = icon ? ctx.measureText(icon).width : 0;
+    var wt = text ? ctx.measureText(text).width : 0;
+    return wi + wt + ((wi && wt) ? sp : 0);
+  }
+
   function awLabel(icon, text, x, y, align, textFirst) {
     var sp = ctx.measureText(' ').width;
     var wi = icon ? ctx.measureText(icon).width : 0;
@@ -16963,11 +16980,13 @@
   // v23.0.0 (A안): moved INSIDE the arena — bottom centre, ~35px above the
   // mat bottom edge at 1080×1920 (design centre y = AR.y + AR.s - 31 → px 1308).
   var WM = { text: 'blackpepper', y: AR.y + AR.s - 31, px: 18, a: 0.30 };
-  // v23.5.8 — the build id, printed very small and dim right of the wordmark.
-  // One phone screenshot then tells at a glance WHICH build is really running
-  // (a stale service-worker cache shows the old id, or none at all before
-  // v23.5.8). Bump APP_VER together with CACHE_NAME / the ?v= query.
-  var APP_VER = 'v23.5.10';
+  // v23.5.8 — the build id (APP_VER), also shown beside the SELECT MODE title.
+  // Bump APP_VER together with CACHE_NAME / the ?v= query.
+  // v23.5.11 — the tiny build-id text that used to sit right of the wordmark
+  // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
+  // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
+  // the SELECT MODE #appVer label stay.
+  var APP_VER = 'v23.5.11';
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -16980,11 +16999,6 @@
     var wy = WM.y + (asc - desc) / 2;
     ctx.fillStyle = 'rgba(255,255,255,' + WM.a + ')';
     ctx.fillText(WM.text, DW / 2, wy);
-    // 🔎 v23.5.8 build id — 9 px, 0.24 alpha, a 5 px breath right of the mark
-    ctx.font = '600 9px "Helvetica Neue","Liberation Sans",Helvetica,Arial,"Noto Sans",sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(255,255,255,.24)';
-    ctx.fillText(APP_VER, DW / 2 + m.width / 2 + 5, wy + 0.5);
     ctx.restore();
   }
 
@@ -17115,9 +17129,9 @@
     if (!S.st) return;
     for (var i = 0; i < 4; i++) {
       var isR = i >= 2, row = i & 1;
-      var x = isR ? AR.x + AR.s - CARD.w : AR.x;
+      var x = isR ? AR.x + AR.s - CARD_RIN - CARD_W : AR.x;
       var ry = CARD.y + row * CARD_ROW;
-      drawSlimCard(i, x, ry, CARD.w, CARD_H2, isR ? 'silver' : 'black');
+      drawSlimCard(i, x, ry, CARD_W, CARD_H2, isR ? 'silver' : 'black');
     }
   }
 
@@ -17127,11 +17141,11 @@
     if (!S.st) return;
     if (S.st.multi) { drawCardsM(); return; }
     if (S.st.mode === '2v2') { drawCards2(); return; }
-    var w = CARD.w, h = CARD.h, y = CARD.y, pad = 12;
+    var w = CARD_W, h = CARD.h, y = CARD.y, pad = 12;    // v23.5.11 — 268d, right edge inset 60d
 
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side], ch = b.ch;
-      var x = side === 0 ? AR.x : AR.x + AR.s - w;
+      var x = side === 0 ? AR.x : AR.x + AR.s - CARD_RIN - w;
       var pal = U[side];
       var col = pal.main;
       var ko = b.hp <= 0;
@@ -18870,50 +18884,90 @@
   }
 
   // 2v2 HUD: BLACK/SILVER labels + 2 name rows per side. v23.0.1: the mode tag
-  // and the timer are gone. The name block sits right above the arena top
-  // (row 2 baseline 82 → 400px @1080, ~19px over the mat 424px).
+  // and the timer are gone.
+  // v23.5.11 — header enlargement (김연후 님: "위에 캐릭터, 팀 이름이 너무 작아"):
+  // team labels 10 → 15d (15 → 22.5px @1080) and names 20 → 30d (30 → 45px).
+  // Fit inside the band above the arena top (design y 0..98 = screen 277.5..424.5):
+  // label baseline 15, row 1 baseline 49.5, row 2 baseline 86.5 (pitch 37 > emoji
+  // box 36 at 30d) → label cap top ~4.2d (284px), bottom ink 94.5d (419.25px,
+  // 5.25px over the mat). Each row's left+right pair is measured at the target
+  // size: a wider font (Pretendard is ~30% wider than Barlow Condensed) shrinks
+  // the whole 4-name block together, never below 18d.
+  var HUD2_LABEL_FS = 15, HUD2_FS = 30, HUD2_PITCH = 37, HUD2_ROW1 = 49.5;
+  var HUD2_MIN_GAP = 24;   // design px kept between the left and right name blocks
   function drawHud2() {
     var st = S.st;
     ctx.textBaseline = 'alphabetic';
-    // team labels (top corners, above row 1)
+    // team labels (top corners, above row 1) — 15d, baseline 15d
     ctx.textAlign = 'left';
-    ctx.font = '900 10px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.font = '900 ' + HUD2_LABEL_FS + 'px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = TEAM_BLACK.accent;         // v23.1.0 — BLACK point grey
-    ctx.fillText('BLACK', AR.x, 33);
+    ctx.fillText('BLACK', AR.x, 15);
     ctx.textAlign = 'right';
     ctx.fillStyle = TEAM_SILVER.bright;        // v23.1.0 — SILVER glow
-    ctx.fillText('SILVER', AR.x + AR.s, 33);
-    for (var i = 0; i < 4; i++) {
-      var b = st ? st.b[i] : null;
-      var isR = i >= 2, row = i & 1;
-      var ny = row ? 82 : 54;
-      if (b) {
-        ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
-        // v23.1.0 — team names (was the character's own UI palette):
-        // BLACK #CBD5E1 light steel · SILVER #F8FAFC glow
-        ctx.fillStyle = isR ? TEAM_SILVER.bright : TEAM_BLACK_UI.main;
-        awLabel(b.ch.icon, b.ch.en, isR ? AR.x + AR.s : AR.x, ny, isR ? 'right' : 'left', isR);
-      }
+    ctx.fillText('SILVER', AR.x + AR.s, 15);
+    if (!st) return;
+    var fs = HUD2_FS, i, row;
+    ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
+    var need = 0, wl, wr;
+    for (row = 0; row < 2; row++) {
+      wl = st.b[row] ? awWidth(st.b[row].ch.icon, st.b[row].ch.en) : 0;
+      wr = st.b[row + 2] ? awWidth(st.b[row + 2].ch.icon, st.b[row + 2].ch.en) : 0;
+      if (wl + wr > need) need = wl + wr;
+    }
+    if (need > AR.s - HUD2_MIN_GAP) {
+      fs = Math.max(18, Math.floor(HUD2_FS * (AR.s - HUD2_MIN_GAP) / need * 10) / 10);
+    }
+    for (i = 0; i < 4; i++) {
+      var b = st.b[i];
+      if (!b) continue;
+      var isR = i >= 2;
+      row = i & 1;
+      var ny = HUD2_ROW1 + (row ? HUD2_PITCH : 0);
+      ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
+      // v23.1.0 — team names (was the character's own UI palette):
+      // BLACK #CBD5E1 light steel · SILVER #F8FAFC glow
+      ctx.fillStyle = isR ? TEAM_SILVER.bright : TEAM_BLACK_UI.main;
+      awLabel(b.ch.icon, b.ch.en, isR ? AR.x + AR.s : AR.x, ny, isR ? 'right' : 'left', isR);
     }
   }
 
-  // v23.0.1 — 1v1 top HUD: names (52px, 800) + vs only. Mode tag and timer are
-  // gone. No HP bar / HP label / HP numbers: the names drop to sit right above
-  // the arena's top edge (baseline 80.5 → 398px @1080, ~26px over the mat 424px).
+  // v23.0.1 — 1v1 top HUD: names + vs only. Mode tag and timer are gone.
+  // No HP bar / HP label / HP numbers.
+  // v23.5.11 — names 34.67 → 48d (52 → 72px @1080), baseline 82.5d: the emoji
+  // descender (12d at 48) ends 94.5d = 419.25px, 5.25px above the mat (98d =
+  // 424.5px); cap top 50d = 352.5px. The two names + the centre 'vs' room are
+  // measured per side against the centre 'vs' room: a name may reach at most
+  // AR.s/2 - ('vs' half-width) - 14d from its own arena edge; if a wider font
+  // (Pretendard ~30% wider than Barlow Condensed) exceeds that, both sides
+  // shrink together (never below 30d). 'vs' stays 20d and drops to baseline 72
+  // so it reads centred on the taller names.
+  var HUD1_FS = 48, HUD1_BASE = 82.5, HUD1_VS_PAD = 14, HUD1_MIN_FS = 30;
   function drawHud() {
     if (S.st && S.st.multi) { drawHudM(); return; }
     if (S.st && S.st.mode === '2v2') { drawHud2(); return; }
     var L = charOf(S.L), R = charOf(S.R);
     ctx.textBaseline = 'alphabetic';
-    ctx.font = '800 34.67px "Barlow Condensed","Pretendard",sans-serif';
+    var fs = HUD1_FS;
+    ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
+    var lw = awWidth(L.icon, L.en), rw = awWidth(R.icon, R.en);
+    // the centre 'vs' word is fixed at DW/2: each name may reach at most to
+    // (AR.s/2 - 'vs' half-width - HUD1_VS_PAD) from its own arena edge
+    ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
+    var halfMax = AR.s / 2 - ctx.measureText('vs').width / 2 - HUD1_VS_PAD;
+    var widest = Math.max(lw, rw);
+    if (widest > halfMax) {
+      fs = Math.max(HUD1_MIN_FS, Math.floor(HUD1_FS * halfMax / widest * 10) / 10);
+    }
+    ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = U[0].main;
-    awLabel(L.icon, L.en, AR.x, 80.5, 'left', false);
+    awLabel(L.icon, L.en, AR.x, HUD1_BASE, 'left', false);
     ctx.fillStyle = U[1].main;
-    awLabel(R.icon, R.en, AR.x + AR.s, 80.5, 'right', true);
+    awLabel(R.icon, R.en, AR.x + AR.s, HUD1_BASE, 'right', true);
     ctx.textAlign = 'center';
     ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,.30)';
-    ctx.fillText('vs', DW / 2, 68);
+    ctx.fillText('vs', DW / 2, 72);
   }
 
   function drawOverlays() {
@@ -19865,14 +19919,14 @@
     if (!S.st) return;
     var n = S.st.b.length;
     var cols = n <= 4 ? 2 : 3;
-    var gap = cols === 2 ? 24 : 12;
-    var w = (AR.s - gap * (cols - 1)) / cols;      // 298 (4P) / 198.67 (6P)
+    var gap = cols === 2 ? CARD_GAP : 12;
+    var w = (AR.s - CARD_RIN - gap * (cols - 1)) / cols;   // v23.5.11 — 268 (4P) / 178.67 (6P)
     for (var i = 0; i < n; i++) {
       var ch = S.st.b[i].ch;
       if (ch.id === 'spider' || ch.id === 'pyramid' || ch.id === 'hollowmoon') continue;   // no bottom boss card
       var col = i % cols, row = Math.floor(i / cols);
       var x = AR.x + col * (w + gap);
-      if (S.st.boss && i === 2) x = AR.x + (AR.s - w) / 2;   // centre 3rd party card
+      if (S.st.boss && i === 2) x = AR.x + (AR.s - CARD_RIN - w) / 2;   // centre 3rd party card in the card block
       var ry = CARD.y + row * CARD_ROW;
       drawSlimCard(i, x, ry, w, CARD_H2, 'char');
     }
@@ -21005,64 +21059,84 @@
     ctx.restore();
   }
   /* ---- v23.1.0 — 🕷️ RAID top HUD (09:28 확정 스펙): party names are a
-     VERTICAL three-row stack on the LEFT (CLONE / BERSERKER / DAGGERS) in the
-     original 20px party font, the boss name a single roomy right-aligned line
-     (HOLLOW MOON / SPIDER / PYRAMID) in the original 34.67px boss font — NO
-     font auto-shrink and no gap squeezing. Every row sits in the band above
-     the arena top (AR.y = 98 design → 424 px @1080) and below design y 0
-     (screen 277 px), clear of the top hook pill (screen 104..178) and of the
-     arena frame. S._hudRaid holds this frame's measured geometry. ---------- */
+     VERTICAL three-row stack on the LEFT (CLONE / BERSERKER / DAGGERS), the
+     boss name a single roomy right-aligned line (HOLLOW MOON / SPIDER /
+     PYRAMID) in the original 34.67px boss font.
+     v23.5.11 — (호두 전달 · 김연후 님 확정) the LEFT party names only are enlarged
+     20 → 25d (30 → 37.5px @1080), pitch 26 → 31, bottom baseline 84 → 88; the
+     RIGHT boss name keeps its original 34.67d font and its 84 baseline
+     untouched. Party rows 26 / 57 / 88: emoji top 2d (280.5px), bottom ink
+     94.5d (419.25px, 5.25px over the mat at 424.5px). If the widest party row
+     would come within 16d of the boss block (wider fallback font only) the
+     party font shrinks by measure — the boss never changes. S._hudRaid holds
+     this frame's measured geometry. ---------- */
   function drawHudRaid() {
     var st = S.st, B = st.boss, boss = st.b[B.side];
     var FONT = '"Barlow Condensed","Pretendard",sans-serif';
-    var PARTY_FS = 20, BOSS_FS = 34.67;     // original fonts — never shrunk
-    var PITCH = 26;                         // line pitch of the 3-row party stack
-    var baseY = 84;                         // bottom row baseline (as v23.0.1's single row)
+    var PARTY_FS = 25, BOSS_FS = 34.67;     // v23.5.11: party 20→25; boss font unchanged
+    var PITCH = 31;                         // party 3-row line pitch (was 26)
+    var partyBaseY = 88;                    // bottom party row baseline (was 84)
+    var bossBaseY = 84;                     // boss baseline — v23.0.1 value, unchanged
     ctx.textBaseline = 'alphabetic';
-    // ① measure: the party rows at their 20px font, the boss at its own 34.67px
-    ctx.font = '800 ' + PARTY_FS + 'px ' + FONT;
-    var spP = ctx.measureText(' ').width;
-    var ws = [], partyW = 0, i;
-    for (i = 0; i < 3; i++) {
-      var ch = st.b[i].ch;
-      var wi = ch.icon ? ctx.measureText(ch.icon).width : 0;
-      var wt = ctx.measureText(ch.en).width;
-      var w = wi + wt + ((wi && wt) ? spP : 0);
-      ws.push(w); if (w > partyW) partyW = w;
-    }
+    // ① boss block first, at its own 34.67px font and original 84 baseline
     ctx.font = '800 ' + BOSS_FS + 'px ' + FONT;
     var spB = ctx.measureText(' ').width;
     var bwi = boss.ch.icon ? ctx.measureText(boss.ch.icon).width : 0;
     var bwt = ctx.measureText(boss.ch.en).width;
     var bossW = bwi + bwt + ((bwi && bwt) ? spB : 0);
     var bossStart = AR.x + AR.s - bossW;
-    // RIGHT: the boss name alone in its own 34.67px (phase 2 turns it crimson)
+    // ② party rows: measure at PARTY_FS; shrink the party only if the widest row
+    // would come within 16d of the boss block (wider fallback font)
+    var pfs = PARTY_FS, ws = [], partyW = 0, i, spP, wi, wt, w, ch;
+    for (var pass = 0; pass < 6; pass++) {
+      ctx.font = '800 ' + pfs + 'px ' + FONT;
+      spP = ctx.measureText(' ').width;
+      ws = []; partyW = 0;
+      for (i = 0; i < 3; i++) {
+        ch = st.b[i].ch;
+        wi = ch.icon ? ctx.measureText(ch.icon).width : 0;
+        wt = ctx.measureText(ch.en).width;
+        w = wi + wt + ((wi && wt) ? spP : 0);
+        ws.push(w); if (w > partyW) partyW = w;
+      }
+      if (partyW <= bossStart - AR.x - 16 || pfs <= 14) break;
+      pfs = Math.max(14, Math.floor(pfs * (bossStart - AR.x - 16) / partyW * 10) / 10);
+    }
+    // RIGHT: the boss name alone in its own 34.67px at the original 84 baseline
+    // (phase 2 turns it crimson)
+    ctx.font = '800 ' + BOSS_FS + 'px ' + FONT;
     ctx.fillStyle = B.phase >= 2 ? '#E11D48' : U[B.side].bright;
-    awLabel(boss.ch.icon, boss.ch.en, AR.x + AR.s, baseY, 'right', true);
+    awLabel(boss.ch.icon, boss.ch.en, AR.x + AR.s, bossBaseY, 'right', true);
     // LEFT: the three party names stacked top → bottom (CLONE / BERSERKER / DAGGERS)
-    ctx.font = '800 ' + PARTY_FS + 'px ' + FONT;
+    ctx.font = '800 ' + pfs + 'px ' + FONT;
     for (i = 0; i < 3; i++) {
       var pb = st.b[i];
       ctx.globalAlpha = sideHpUI(i) > 0 ? 1 : 0.45;    // dead = dimmed
       ctx.fillStyle = U[i].main;
-      awLabel(pb.ch.icon, pb.ch.en, AR.x, baseY - PITCH * (2 - i), 'left', false);
+      awLabel(pb.ch.icon, pb.ch.en, AR.x, partyBaseY - PITCH * (2 - i), 'left', false);
       ctx.globalAlpha = 1;
     }
-    // the measured geometry of this frame (read by the verification probe):
-    // rows 32 / 58 / 84; the 20px cap height ≈ 14.4 above the baseline, the
-    // descender ≈ 4.4 below it.
-    S._hudRaid = { partyFS: PARTY_FS, bossFS: BOSS_FS, pitch: PITCH,
-                   rows: [baseY - PITCH * 2, baseY - PITCH, baseY],
-                   partyTop: baseY - PITCH * 2 - PARTY_FS * 0.72,
-                   partyBottom: baseY + PARTY_FS * 0.22,
+    // the measured geometry of this frame (read by the verification probe)
+    S._hudRaid = { partyFS: pfs, bossFS: BOSS_FS, pitch: PITCH,
+                   rows: [partyBaseY - PITCH * 2, partyBaseY - PITCH, partyBaseY],
+                   bossBaseline: bossBaseY,
+                   partyTop: partyBaseY - PITCH * 2 - pfs * 0.95,
+                   partyBottom: partyBaseY + pfs * 0.25,
                    partyRowW: ws, partyMaxW: partyW,
-                   partyEnd: AR.x + partyW, bossStart: bossStart,
+                   partyEnd: AR.x + partyW, bossStart: bossStart, bossEnd: AR.x + AR.s,
                    gap: bossStart - (AR.x + partyW),
-                   arenaTop: AR.y, arenaClear: AR.y - (baseY + PARTY_FS * 0.22) };
+                   arenaTop: AR.y, arenaClear: AR.y - (partyBaseY + pfs * 0.25),
+                   bossClear: AR.y - (bossBaseY + BOSS_FS * 0.25) };
   }
 
   // v23.0.1 — FFA top HUD: name rows only (no mode tag, no timer, no HP bars /
-  // numbers). Names sit right above the arena top (row 1 60.5 · row 2 84).
+  // numbers).
+  // v23.5.11 — names 17 → 25d (25.5 → 37.5px @1080), the same enlargement as the
+  // other modes: row 1 baseline 57, row 2 baseline 88 (pitch 31 > emoji box 30.5
+  // at 25d) → top ink 33d (327px), bottom ink 94.5d (419.25px, 5.25px over the
+  // mat). A name wider than its column (6P column = 198.67d) shrinks by measure
+  // only (never below 14d) so it can never reach the next column.
+  var FFA_FS = 25, FFA_PITCH = 31, FFA_ROW1 = 57;
   function drawHudM() {
     if (S.st && S.st.boss) { drawHudRaid(); return; }
     var st = S.st;
@@ -21076,12 +21150,18 @@
       var b = st.b[i];
       var col = i % cols, row = Math.floor(i / cols);
       var cx = AR.x + col * (colW + gap);
-      // row 1 60.5 (→ 368px) · row 2 84 (→ 403px): row 2 sits right over the mat
-      var ny = row ? 84 : 60.5;
+      // row 1 57 (→ 363px) · row 2 88 (→ 410px): row 2 sits right over the mat
+      var ny = FFA_ROW1 + (row ? FFA_PITCH : 0);
       var hp = sideHpUI(i);
       ctx.globalAlpha = hp > 0 ? 1 : 0.45;
       ctx.textAlign = 'left';
-      ctx.font = '800 17px "Barlow Condensed","Pretendard",sans-serif';
+      var fs = FFA_FS;
+      ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
+      var w = awWidth(b.ch.icon, b.ch.en);
+      if (w > colW - 2) {
+        fs = Math.max(14, Math.floor(FFA_FS * (colW - 2) / w * 10) / 10);
+        ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
+      }
       ctx.fillStyle = U[i].main;
       awLabel(b.ch.icon, b.ch.en, cx, ny, 'left', false);
       ctx.globalAlpha = 1;
