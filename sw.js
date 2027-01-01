@@ -6,7 +6,7 @@
  * - Cache-first (offline-safe) for static media: mp3 audio and icons/images.
  * - sw.js itself is left to the browser's own update check.
  */
-var CACHE_NAME = 'arena-pwa-v23.6.2-20270101';
+var CACHE_NAME = 'arena-pwa-v23.6.3-20270101';
 var ASSETS = [
   './',
   './index.html',

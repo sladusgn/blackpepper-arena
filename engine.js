@@ -1752,30 +1752,6 @@
 
   function charOf(id) { return BYID[id] || CHARS[0]; }
 
-  /* ============================================================ 1K CHALLENGE ====
-     2027-01-01 — DEDICATED MODE (not a roster character: DUMMY is NOT in CHARS
-     / BYID and never enters the 20-fighter roster). One fighter against a big
-     white sandbag in the middle of the arena: HP 1,000, no attack of any kind
-     (no weapon, no contact, no ultimate), slow zero-gravity drift + wall
-     bounce (v23.6.1: moonOff(dummy) — it floats across the whole arena).
-     v23.6.2: 1.5x body (r 9.6 -> 14.4) — the collision circle and the
-     drawn ball both grow; its wall-bounce lane is x/y 14.4 .. W-14.4.
-     The mode has its own create1k() state (st.mode
-     '1k', maxT 60.0 s, st.dmg1k = exact damage dealt to the dummy) and reuses
-     the UNTOUCHED 1v1 step() physics — every 1v1/2v2/FFA/RAID path never sees
-     any of this (st.mode is never '1k' there, st.maxT is undefined there). */
-  var K_MAX_T = 60;          // 1K CHALLENGE time limit (seconds)
-  var K_DUMMY_HP = 1000;     // the sandbag's whole bar
-  var DUMMY_CH = {
-    id: 'dummy', en: 'DUMMY', ko: '샌드백', icon: '⚪',
-    r: 14.4,                 // v23.6.2 — 1.5x (was 9.6): big white ball, 28.8 u across (~44 % of the 65-u floor)
-    speed: 11,               // slow bob (roster 47-66): bounces around the whole arena
-    pw: 0,                   // declares no damage anywhere
-    // no omega (no weapon swing), no contactDmg, no ultDur -> every offensive
-    // tick in step() is a no-op for this body: it can never hurt the player
-    omega: 0
-  };
-
   /* ------------------------------------------------------------- math bits */
   function len2(x, y) { return Math.sqrt(x * x + y * y); }
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
@@ -2069,7 +2045,6 @@
   function create(cfg) {
     cfg = cfg || {};
     if (cfg.mode === '2v2') return create2(cfg);
-    if (cfg.mode === '1k') return create1k(cfg);
     var L = charOf(cfg.L || 'sword'), R = charOf(cfg.R || 'speedy');
     var seed = (cfg.seed === undefined ? 1 : cfg.seed) >>> 0;
     var st = {
@@ -2156,73 +2131,6 @@
     if (R.id === 'clone') B.dmg = cellDmg(R, 1);
     st.b = [A, B];
     st.mode = '1v1'; st.fighters = st.b;
-    return st;
-  }
-
-  /* ------------------------------------------------------- 1K CHALLENGE (mode)
-     st.mode '1k' — side 0 = the challenger (cfg.L, any roster character),
-     side 1 = the DUMMY sandbag at the arena centre. Same state shape as the
-     1v1 create() so step() runs the untouched 1v1 loop against it:
-       · maxT .......... 60.0 s clock (STATS.maxTime stays 76 for the 4 modes)
-       · dmg1k ......... exact damage dealt to the dummy (hurt + biteBody)
-       · clear ......... true when the dummy's 1,000 HP is spent
-     The dummy's opening direction is its own slow drift, drawn from st.rng
-     exactly like the player's launch (launchAngle + ±2 % jitter), so a seed
-     reproduces the whole challenge frame for frame. */
-  function create1k(cfg) {
-    var P = charOf(cfg.L || 'sword');
-    var seed = (cfg.seed === undefined ? 1 : cfg.seed) >>> 0;
-    var st = {
-      L: P.id, R: DUMMY_CH.id,
-      seed: seed, rng: mulberry32(seed),
-      t: 0, over: false, winner: -1, quiet: !!cfg.quiet,
-      ev: [], b: [], clones: [], bullets: [], tEnd: 0, order: 0,
-      venom: [{ n: 0, stacks: [], acc: 0, emitT: 0 },
-              { n: 0, stacks: [], acc: 0, emitT: 0 }],
-      bombs: [], chips: [],
-      ultN: [0, 0], ultAt: [[], []],
-      koFlash: 0, shake: 0, hkHold: 0,
-      mode: '1k', maxT: K_MAX_T, tLimit: K_MAX_T, kHp: K_DUMMY_HP,
-      dmg1k: 0, clear: false
-    };
-    var rng = st.rng;
-    var A = bodyOf(0, P), B = bodyOf(1, DUMMY_CH);
-    // v23.6.2 — the 1.5x DUMMY (r 14.4) reaches W*0.5 - 14.4 on the left, so the
-    // challenger opens in the middle of the free lane between the left wall and
-    // the ball: equal margin to the wall and to the DUMMY for every roster
-    // radius (>= 4.0 u clear on both sides, no opening overlap).
-    A.x = (W * 0.5 - DUMMY_CH.r) * 0.5; A.y = W * 0.5 + (rng() - 0.5) * W * 0.08;
-    B.x = W * 0.5; B.y = W * 0.5;                    // the dummy starts dead centre
-    B.hp = K_DUMMY_HP; B.maxHp = K_DUMMY_HP;
-    // the challenger's opening launch: the 1v1 create() rule (fully random
-    // direction away from the wall axes, ±2 % speed jitter)
-    var a0 = launchAngle(rng);
-    var a1 = launchAngle(rng);
-    var j0 = 0.980 + rng() * 0.040;
-    var j1 = 0.980 + rng() * 0.040;
-    A.vx = Math.cos(a0) * A.base * j0; A.vy = Math.sin(a0) * A.base * j0;
-    A.spdJit = j0;
-    if (P.id === 'rook') {
-      var rsA = rookSnapAxis(A.vx, A.vy); A.vx = rsA.x; A.vy = rsA.y;
-      A.rkAxis = rsA.x !== 0 ? 0 : 1;
-      A.rkSign = rsA.x !== 0 ? (rsA.x >= 0 ? 1 : -1) : (rsA.y >= 0 ? 1 : -1);
-    }
-    // the dummy's slow bob: its own (small) speed in a random direction; the
-    // ordinary moveBody() wall bounce carries it — v23.6.1: the DUMMY is
-    // zero-gravity (moonOff), so it drifts across the whole arena instead of
-    // bending down to hug the floor
-    B.vx = Math.cos(a1) * B.base * j1; B.vy = Math.sin(a1) * B.base * j1;
-    B.spdJit = j1;
-    A.wep.ang = rng() * TAU;
-    B.wep.ang = rng() * TAU + Math.PI;
-    A.wep.angVel = (P.omega || 0) * (0.985 + rng() * 0.03);
-    B.wep.angVel = 0;
-    A.jit = P.omega ? A.wep.angVel / P.omega : 1;
-    B.jit = 1;
-    A.ang = A.wep.ang; B.ang = B.wep.ang;
-    if (P.swingArc) { A.restA = A.wep.ang; A.restInit = true; }
-    if (P.id === 'clone') A.dmg = cellDmg(P, 1);
-    st.b = [A, B]; st.fighters = st.b;
     return st;
   }
 
@@ -2806,7 +2714,6 @@
       return;
     }
     vic.hp -= d;
-    if (st.mode === '1k' && vic === st.b[1]) st.dmg1k += d;   // 1K CHALLENGE: exact damage dealt to the dummy
     vic.flash = 1; vic.hitGlow = 1;
     // 🧛 THE DRAIN — a vampire heals off the HP its own blow just took, read
     // from the very number booked above (so a card, the bar and the drain can
@@ -3833,7 +3740,7 @@
   function moonOff(b) {
     if (b.ultHeld) return true;                              // a planted cast
     if (b.id === 'rook') return true;                         // ♜ 무중력
-    if (b.id === 'dummy') return true;                        // ⚪ v23.6.1 — 1K DUMMY: 무중력 (floats the whole arena)
+    if (b.id === 'timebomb') return true;                     // 💣 v23.6.3 — TIME BOMB RAID boss: 무중력 (floats across the whole arena)
     if (b.ultAct > 0 && b.ch && b.ch.ultDash) return true;    // a lunge owns its line
     return false;
   }
@@ -3913,7 +3820,7 @@
         b.vy = -Math.abs(b.vy) * STATS.rest;
         b.kvy = -Math.abs(b.kvy);
         ipy = 0; b.ibPvy = 0;
-        if (b.id !== 'dummy') moonHop(st, b);   // ⚪ v23.6.1 — 1K DUMMY: zero gravity, plain wall bounce (no floor hop)
+        if (b.id !== 'timebomb') moonHop(st, b);   // 💣 v23.6.3 — TIME BOMB: zero gravity, plain wall bounce (no floor hop)
         hit = true;
       }
     }
@@ -4472,7 +4379,6 @@
     if (ent.ch && ent.ch.frail) bite *= ent.ch.frail;
     bite *= dmgScale(st);
     ent.hp -= bite;
-    if (st.mode === '1k' && ent === st.b[1]) st.dmg1k += bite;   // 1K CHALLENGE: poison ticks count too
     if (ent.hp <= 0) {
       if (ent.id === 'clone') {
         // the cell in the body slot: it pops here, step() hands the slot on
@@ -9890,41 +9796,25 @@
     // KO and on the clock alike (a pin can only ever be the hook's own). This
     // runs ONLY on the ending step: a hold in a fight that is still going is
     // the hook's own and is released by hookSlam/hookGrabEnd.
-    var kLimitT = st.maxT || STATS.maxTime;      // 1K CHALLENGE: 60.0 s (all other modes: STATS.maxTime)
-    if ((A.hp <= 0 || B.hp <= 0 || st.t >= kLimitT) && (st.hkHold || A.pin || B.pin)) {
+    if ((A.hp <= 0 || B.hp <= 0 || st.t >= STATS.maxTime) && (st.hkHold || A.pin || B.pin)) {
       A.pin = false; B.pin = false;
       for (var pk = 0; pk < st.clones.length; pk++) st.clones[pk].pin = false;
       st.hkHold = 0;
     }
     if (A.hp <= 0 || B.hp <= 0) {
       st.over = true; st.tEnd = st.t;
-      if (st.mode === '1k') {
-        // 1K CHALLENGE: the dummy's 1,000 HP is spent -> CLEAR. (The player can
-        // only pay self-prices down to a 1 HP floor, so only the dummy falls.)
-        st.clear = !(B.hp > 0);
-        st.winner = st.clear ? 0 : -1;
-        if (st.clear) B.hp = Math.min(B.hp, 0);
-        pushEv(st, { k: 'ko', x: B.x, y: B.y, s: 0, v: 1, d: 0 });
-      } else {
       var ta = hpTotal(st, 0), tb = hpTotal(st, 1);
       if (A.hp <= 0 && B.hp <= 0) st.winner = ta > tb ? 0 : (tb > ta ? 1 : (st.rng() < 0.5 ? 0 : 1));
       else st.winner = A.hp <= 0 ? 1 : 0;
       if (st.winner === 0) B.hp = Math.min(B.hp, 0); else A.hp = Math.min(A.hp, 0);
       pushEv(st, { k: 'ko', x: 0, y: 0, s: st.winner, d: 0 });
-      }
-    } else if (st.t >= kLimitT) {
+    } else if (st.t >= STATS.maxTime) {
       st.over = true; st.tEnd = st.t;
-      if (st.mode === '1k') {
-        // 1K CHALLENGE: the 60.0 s clock ran out -> TIMEOUT (accumulated damage stands)
-        st.clear = false; st.winner = -1;
-        pushEv(st, { k: 'timeout', x: 0, y: 0, s: -1, v: 1, d: 0 });
-      } else {
       var ha = hpTotal(st, 0), hb = hpTotal(st, 1);
       if (ha > hb + 0.01) st.winner = 0;
       else if (hb > ha + 0.01) st.winner = 1;
       else st.winner = st.rng() < 0.5 ? 0 : 1;
       pushEv(st, { k: 'timeout', x: 0, y: 0, s: st.winner, d: 0 });
-      }
     }
   }
 
@@ -9982,7 +9872,8 @@
       if (!fighterAlive(st, b)) continue;
       if (!teams[b.team]) { teams[b.team] = true; aliveTeams++; lastTeam = b.team; }
     }
-    if (aliveTeams > 1 && st.t < STATS.maxTime) return false;
+    var limitT = st.maxT || STATS.maxTime;   // 💣 TIME BOMB: 60.0 s (every other mode: STATS.maxTime)
+    if (aliveTeams > 1 && st.t < limitT) return false;
     // the ending step leaves nobody pinned (the 2v2 rule, generalised)
     for (i = 0; i < st.b.length; i++) st.b[i].pin = false;
     for (i = 0; i < st.clones.length; i++) st.clones[i].pin = false;
@@ -9994,7 +9885,26 @@
       for (i = 0; i < st.b.length; i++) {
         if (st.b[i].team === lastTeam && fighterAlive(st, st.b[i])) { st.winner = st.b[i].side; break; }
       }
+      if (st.boss && st.boss.kind === 'timebomb' && lastTeam === 0) {
+        // 💣 DEFUSED — the bomb's HP was spent inside the 60.0 s: the party
+        // clears the raid and the `defused` event carries the bomb's spot
+        st.defused = true;
+        var tbD = st.b[st.boss.side];
+        pushEv(st, { k: 'defused', x: tbD.x, y: tbD.y, s: st.winner, d: 0 });
+      }
       pushEv(st, { k: 'ko', x: 0, y: 0, s: st.winner, d: 0 });
+      return true;
+    }
+    if (st.boss && st.boss.kind === 'timebomb') {
+      // 💣 BOOM — the 60.0 s countdown ran out with the bomb still armed: the
+      // blast wipes the party (every party body HP 0) and the bomb wins.
+      var tbE = st.b[st.boss.side];
+      st.boom = true;
+      for (i = 0; i < st.b.length; i++) {
+        if (st.b[i].team !== st.boss.team) st.b[i].hp = Math.min(st.b[i].hp, 0);
+      }
+      st.winnerTeam = st.boss.team; st.winner = st.boss.side;
+      pushEv(st, { k: 'boom', x: tbE.x, y: tbE.y, s: st.boss.side, d: 0 });
       return true;
     }
     st.timeout = true;
@@ -11366,6 +11276,41 @@
     boss.ult = B.cast ? 1 : clamp(1 - Math.max(0, nextIn) / 8, 0, 1);
   }
 
+  /* ========================================================================
+     RAID — TIME BOMB BOSS (3 vs boss) · v23.6.3
+     ------------------------------------------------------------------------
+     A classic cartoon time bomb seated like every other RAID boss
+     ({ id:'timebomb', boss:true }): a big (r 14.4 -> 1.5x the old sandbag),
+     weightless (moonOff, no floor hop) charcoal ball drifting at its own slow
+     speed (11 u/s) and bouncing off all four walls. It has NO attack of any
+     kind — no weapon (no omega), no contactDmg, no ultimate (no ultDur), no
+     pattern tick — so a party member can never be hurt by it (damage 0; hit
+     knockback / flash / sfx on the bomb itself all stay the ordinary ones).
+       · HP .......... cfg.hp (TIMEBOMB_CFG.hp, 1,000..1,500 range)
+       · countdown ... cfg.time = 60.0 s (st.maxT, the match clock)
+       · DEFUSED ..... the bomb's HP is spent inside the 60.0 s -> the party
+                       wins (st.defused = true, `defused` event, party clears)
+       · BOOM ........ the 60.0 s clock runs out with the bomb alive -> the
+                       blast wipes the party (every party body HP 0, team 1 =
+                       the bomb wins: st.boom = true, `boom` event)
+     Every other RAID boss (spider / pyramid / hollowmoon) never enters these
+     branches: st.boss.kind is checked everywhere. 1v1 / 2v2 / FFA never carry
+     st.boss at all.
+     ====================================================================== */
+  var TIMEBOMB_CH = {
+    id: 'timebomb', en: 'TIME BOMB', ko: '시한폭탄', icon: '💣',
+    r: 14.4, speed: 11, pw: 0,     // 1.5x sandbag size, slow drift, deals no damage
+    ultName: 'TIME BOMB', ultKind: 'boss'   // no ultDur: ultStep no-ops
+  };
+  var TIMEBOMB_CFG = {
+    // v23.6.3 — HP picked by the V8 random 3-party sweep (500 games across the
+    // 1,000..1,500 range): 1,300 -> 150 clears / 500 = 30.2 % clear (bomb wins
+    // 69.8 %) — the closest to the confirmed 70 % bomb / 30 % clear target.
+    hp: 1300,
+    time: 60.0,      // the countdown (st.maxT): 60.0 s to defuse
+    hitCap: 0        // no shell: every point of damage lands on the bomb
+  };
+
   function createMulti(cfg) {
     cfg = cfg || {};
     var fighters = cfg.fighters || [];
@@ -11380,7 +11325,8 @@
       quiet: !!cfg.quiet, ev: [], b: [], clones: [], bullets: [],
       bombs: [], chips: [], tEnd: 0, order: 0,
       koFlash: 0, shake: 0, hkHold: 0,
-      venom: [], ultN: [], ultAt: [], elim: [], out: []
+      venom: [], ultN: [], ultAt: [], elim: [], out: [],
+      defused: false, boom: false     // 💣 TIME BOMB ending flags (consumed by the page / simulateMulti)
     };
     var rng = st.rng, i;
     for (i = 0; i < n; i++) {
@@ -11393,6 +11339,7 @@
       var ch = (f.boss && f.id === 'spider') ? SPIDER_CH
              : (f.boss && f.id === 'pyramid') ? PYRAMID_CH
              : (f.boss && f.id === 'hollowmoon') ? HOLLOWMOON_CH
+             : (f.boss && f.id === 'timebomb') ? TIMEBOMB_CH
              : charOf(f.id || 'sword');
       var b = bodyOf(i, ch);
       b.team = (f.team === undefined) ? i : f.team;
@@ -11407,13 +11354,18 @@
       if (f.r !== undefined) b.r = f.r;
       if (f.pw !== undefined) b.pw = f.pw;
       if (f.boss) b.boss = true;
-      if (b.boss && (b.id === 'spider' || b.id === 'pyramid' || b.id === 'hollowmoon')) {
-        var isPyr = b.id === 'pyramid', isHm = b.id === 'hollowmoon';
-        var bcfg = {}, bk, baseCfg = isPyr ? PYRAMID_CFG : isHm ? HOLLOWMOON_CFG : BOSS_CFG;
+      if (b.boss && (b.id === 'spider' || b.id === 'pyramid' || b.id === 'hollowmoon' || b.id === 'timebomb')) {
+        var isPyr = b.id === 'pyramid', isHm = b.id === 'hollowmoon', isTb = b.id === 'timebomb';
+        var bcfg = {}, bk, baseCfg = isPyr ? PYRAMID_CFG : isHm ? HOLLOWMOON_CFG : isTb ? TIMEBOMB_CFG : BOSS_CFG;
         for (bk in baseCfg) bcfg[bk] = baseCfg[bk];
         if (cfg.bossCfg) for (bk in cfg.bossCfg) bcfg[bk] = cfg.bossCfg[bk];
         if (f.hp === undefined) { b.hp = bcfg.hp; b.maxHp = bcfg.hp; }
-        st.boss = isHm ? {
+        st.boss = isTb ? {
+          side: i, team: b.team, cfg: bcfg, phase: 1, phaseAt: -1,
+          kind: 'timebomb', fixed: false,
+          cast: null, pools: [], webs: [], invuln: 0, hidden: false,
+          cds: {}, stats: { cast: {} }
+        } : isHm ? {
           side: i, team: b.team, cfg: bcfg, phase: 1, phaseAt: -1,
           kind: 'hollowmoon', fixed: true,
           cast: null, pools: [], webs: [], debris: [], drones: [],
@@ -11449,6 +11401,9 @@
                    webHit: 0, broodSpawned: 0, poolDmg: 0, teleHits: 0 }
         };
         b.webT = 0;
+        // 💣 TIME BOMB — the match clock IS the countdown (st.maxT), every
+        // other mode keeps reading STATS.maxTime
+        if (isTb) st.maxT = bcfg.time || 60.0;
       }
       // ring spawn, one seat per fighter, same launch rules as 1v1
       var ang = -Math.PI / 2 + (i * TAU / Math.max(1, n)) + (rng() - 0.5) * 0.20;
@@ -11490,6 +11445,23 @@
       st.b.push(b);
     }
     st.fighters = st.b;
+    // 💣 TIME BOMB — the bomb opens dead centre and the party in the lower
+    // arena, all ≥ 23 u from the bomb centre (bomb r 14.4 + roster r ≤ 7 ->
+    // ≥ 2 u air on every wall) and ≥ 19 u apart: zero opening overlap for
+    // every 3-fighter party. The ordinary ring spawn above already drew its
+    // rng values, so every other boss keeps its exact old opening layout.
+    if (st.boss && st.boss.kind === 'timebomb') {
+      var tbB = st.b[st.boss.side];
+      tbB.x = W * 0.5; tbB.y = H * 0.5;
+      var tbPx = [0.20, 0.50, 0.80], tbPk = 0;
+      for (var tbi = 0; tbi < st.b.length; tbi++) {
+        if (tbi === st.boss.side) continue;
+        st.b[tbi].x = W * tbPx[tbPk % 3];
+        st.b[tbi].y = H * 0.86;
+        tbPk++;
+      }
+      for (var tbi2 = 0; tbi2 < st.b.length; tbi2++) clampInside(st.b[tbi2]);
+    }
     return st;
   }
 
@@ -11499,7 +11471,8 @@
     if (st.boss && !st.over) {
       if (st.boss.kind === 'pyramid') pyrTick(st, dt);
       else if (st.boss.kind === 'hollowmoon') hmTick(st, dt);
-      else bossTick(st, dt);
+      else if (st.boss.kind === 'spider') bossTick(st, dt);
+      // 💣 timebomb: no pattern tick — a pure weightless sandbag with a clock
     }
     stepN(st, dt, true);
   }
@@ -11526,6 +11499,8 @@
       t: st.tEnd || st.t, hp: hp, elim: st.elim.slice(),
       placement: placement, ultras: st.ultN.slice(),
       timeout: !!st.timeout, over: st.over, seed: st.seed,
+      tEnd: st.tEnd, defused: !!st.defused, boom: !!st.boom,
+      bossHp: st.boss ? Math.max(0, st.b[st.boss.side].hp) : 0,
       boss: st.boss ? { phase: st.boss.phase, phaseAt: st.boss.phaseAt,
                         stats: st.boss.stats } : null
     };
@@ -11538,6 +11513,8 @@
     if (!st || !st.over) return;
     if (dt === undefined) dt = DT;
     if (st.multi) {
+      // 💣 TIME BOMB's blast consumes the bomb and the whole party: nobody coasts
+      if (st.boss && st.boss.kind === 'timebomb' && st.boom) return;
       for (var mi = 0; mi < st.fighters.length; mi++) {
         var mf = st.fighters[mi];
         if (mf.team === st.winnerTeam && mf.hp > 0) coastBody(st, mf, dt);
@@ -11609,22 +11586,6 @@
     };
   }
 
-  /* ------------------------------------------------------- 1K CHALLENGE sim */
-  function simulate1k(cfg) {
-    cfg = cfg || {};
-    var st = create({ mode: '1k', L: cfg.L, seed: cfg.seed, quiet: true });
-    var guard = Math.ceil((st.maxT || K_MAX_T) / DT) + 32;
-    while (!st.over && guard-- > 0) step(st, DT);
-    var tt = st.tEnd || st.t;
-    return {
-      L: st.L, seed: st.seed, over: st.over, clear: !!st.clear,
-      t: tt, tEnd: st.tEnd, dmg: st.dmg1k, hp: st.b[1].hp, hp0: st.b[0].hp,
-      dps: tt > 0 ? st.dmg1k / tt : 0, ultN: st.ultN[0],
-      nan: (!isFinite(st.b[0].hp) || !isFinite(st.b[1].hp) || !isFinite(st.b[1].x) ||
-            !isFinite(st.b[1].y) || !isFinite(st.dmg1k) || !isFinite(st.b[0].ult)) ? 1 : 0
-    };
-  }
-
   /* ------------------------------------------------------- balance patching */
   function setBalance(json) {
     var cfg = typeof json === 'string' ? JSON.parse(json) : json;
@@ -11690,12 +11651,12 @@
     W: W, H: H, DT: DT,
     STATS: STATS, CHARS: CHARS, BYID: BYID,
     charOf: charOf, create: create, step: step, simulate: simulate, coastWinner: coastWinner,
-    DUMMY_CH: DUMMY_CH, K_MAX_T: K_MAX_T, K_DUMMY_HP: K_DUMMY_HP, create1k: create1k, simulate1k: simulate1k,
     foeOf: foeOf, teamHp: teamHp, teamAlive: teamAlive,
     createMulti: createMulti, stepMulti: stepMulti, simulateMulti: simulateMulti,
     BOSS_CFG: BOSS_CFG, SPIDER_CH: SPIDER_CH, BROOD_CH: BROOD_CH,
     PYRAMID_CFG: PYRAMID_CFG, PYRAMID_CH: PYRAMID_CH,
     HOLLOWMOON_CFG: HOLLOWMOON_CFG, HOLLOWMOON_CH: HOLLOWMOON_CH,
+    TIMEBOMB_CFG: TIMEBOMB_CFG, TIMEBOMB_CH: TIMEBOMB_CH,
     setBalance: setBalance, balanceSnapshot: balanceSnapshot, addVenom: addVenom,
     addVenomBody: addVenomBody, venomCount: venomCount,
     vampMul: vampMul, vampLow: vampLow,

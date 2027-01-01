@@ -117,15 +117,17 @@
     // 클레이 오렌지-레드 바디. 검은 철구(#07080B~#6B7686)와 확실히 갈리도록 밝은
     // 난색을 쓰고, 로스터의 크림슨(HAMMER)/오렌지(SHOOTER)/골드(SPEAR)와도 구분된다
     ironball: { main:'#B56048', bright:'#E18C6A', dark:'#622E1E', rgb:'181,96,72' },    // 트랙 클레이 (매트) · 20번째
-    // ⚪ DUMMY — 1K CHALLENGE 전용 샌드백 (로스터 아님, v23.6.0): 고대비 흰 공
-    dummy:   { main:'#F5F7FA', bright:'#FFFFFF', dark:'#B9C1CF', rgb:'245,247,250' },
     // 🕷️ SPIDER BOSS (RAID 전용, 로스터 아님) — 검보라: main #3A2B57 / bright #7159A8 / dark #150E28
     spider:  { main:'#3A2B57', bright:'#7159A8', dark:'#150E28', rgb:'58,43,87' },
     // 🔺 PYRAMID BOSS (RAID 전용, 로스터 아님) — 지폐의 탁한 금: main #8A7A4A /
     // bright #C9B26A / dark #3D3319 (셋톡 #85 스펙)
     pyramid: { main:'#8A7A4A', bright:'#C9B26A', dark:'#3D3319', rgb:'138,122,74' },
     // 🌑 HOLLOW MOON BOSS — cratered grey moon / titanium core (settok #132)
-    hollowmoon: { main:'#8E97A8', bright:'#D7DEEB', dark:'#2B303C', rgb:'142,151,168' }
+    hollowmoon: { main:'#8E97A8', bright:'#D7DEEB', dark:'#2B303C', rgb:'142,151,168' },
+    // 💣 TIME BOMB BOSS (RAID 전용, 로스터 아님, v23.6.3) — 클래식 폭탄 차콜:
+    // main #343B4A / bright #7C8799 / dark #171B23 — 어두운 아레나에서도 굵은
+    // 잉크 아웃라인 + 은은한 하이라이트로 실루엣이 읽히는 진한 차콜/블랙
+    timebomb: { main:'#343B4A', bright:'#7C8799', dark:'#171B23', rgb:'52,59,74' }
   };
   var MIRROR = { main:'#E4EBF7', bright:'#FFFFFF', dark:'#48536C', rgb:'228,235,247',
                  hair:'rgba(56,66,88,.62)' };
@@ -185,7 +187,8 @@
     ironball: { a:'#F5E7D3', b:'#C98B5E', c:'#3B2418', hot:'#FFFFFF', rgb:'245,231,211' },
     spider: { a:'#B9A6E8', b:'#7159A8', c:'#150E28', hot:'#F3EFFF', rgb:'185,166,232' },
     pyramid:{ a:'#FDE68A', b:'#FACC15', c:'#3D3319', hot:'#FFFBEB', rgb:'250,204,21' },
-    hollowmoon:{ a:'#A5F3FC', b:'#22D3EE', c:'#164E63', hot:'#ECFEFF', rgb:'165,243,252' }
+    hollowmoon:{ a:'#A5F3FC', b:'#22D3EE', c:'#164E63', hot:'#ECFEFF', rgb:'165,243,252' },
+    timebomb: { a:'#FFB03A', b:'#FF5A1F', c:'#6E1600', hot:'#FFF3C4', rgb:'255,176,58' }
   };
   var P = [PAL.sword, PAL.speedy, PAL.sword, PAL.speedy];  // palettes of the current match (2v2: [0..3] = team palettes)
   // Phase 1 — 2v2 TEAM palette: BLACK (idx 0,1) and SILVER (idx 2,3).
@@ -237,7 +240,8 @@
     ironball: { main:'#E89A78', bright:'#FFD9C4', dark:'#5E2413', rgb:'232,154,120' },
     spider: { main:'#8B74C9', bright:'#B9A6E8', dark:'#150E28', rgb:'139,116,201' },
     pyramid:{ main:'#C9B26A', bright:'#E8D9A8', dark:'#3D3319', rgb:'201,178,106' },
-    hollowmoon:{ main:'#B8C2D4', bright:'#E8EEF8', dark:'#2B303C', rgb:'184,194,212' }
+    hollowmoon:{ main:'#B8C2D4', bright:'#E8EEF8', dark:'#2B303C', rgb:'184,194,212' },
+    timebomb:{ main:'#AAB6CC', bright:'#E8EEF8', dark:'#2B303C', rgb:'170,182,204' }
   };
   var U = [P[0], P[1]];                 // the HUD accents of the current match
 
@@ -285,13 +289,6 @@
       P[0] = P[1] = TEAM_BLACK; P[2] = P[3] = TEAM_SILVER;
       U[0] = U[1] = TEAM_BLACK_UI; U[2] = U[3] = TEAM_SILVER_UI;
       C.left = TEAM_BLACK.bright; C.right = TEAM_SILVER.main;
-      if (floorCv) buildFloor();
-      return;
-    }
-    if (S.mode === '1k') {              // v23.6.0 — 1K CHALLENGE: challenger vs the white DUMMY
-      P[0] = palOf(S.L); U[0] = uiPalOf(S.L);
-      P[1] = PAL.dummy; U[1] = PAL.dummy;
-      C.left = P[0].main; C.right = PAL.dummy.main;
       if (floorCv) buildFloor();
       return;
     }
@@ -507,7 +504,7 @@
     mode: '1v1', team: [['sword', 'dagger'], ['speedy', 'hammer']], _sideN: 2,
     n: 4, fighters: ['sword', 'clone', 'hammer', 'speedy', 'dagger', 'spear'],
     raid: ['sword', 'dagger', 'speedy'],   // 🕷️ RAID party
-    bossKind: 'spider',                    // RAID boss seat: 'spider' | 'pyramid' | 'hollowmoon' (tap BOSS slot to cycle)
+    bossKind: 'spider',                    // RAID boss seat: 'spider' | 'pyramid' | 'hollowmoon' | 'timebomb' (tap BOSS slot to cycle)
     st: null, phase: 'idle', count: 3, countT: 0,
     rec: false, overAt: 0, now: 0,
     // 🧛 the two clips that must END with the move (see sfxHold/vampSndStep):
@@ -706,7 +703,7 @@
     if (id === 'spider') return E.SPIDER_CH;
     if (id === 'pyramid') return E.PYRAMID_CH;
     if (id === 'hollowmoon') return E.HOLLOWMOON_CH;
-    if (id === 'dummy') return E.DUMMY_CH;        // v23.6.0 — 1K CHALLENGE sandbag (never in the roster)
+    if (id === 'timebomb') return E.TIMEBOMB_CH;  // v23.6.3 — RAID TIME BOMB boss (never in the roster)
     return E.BYID[id] || CHARS[0];
   }
   function isLeft(side) { return side === 0; }
@@ -4634,6 +4631,27 @@
         // 🧛 …and a held vampire clip is cut on this very frame (the user's
         // report: the jet kept hissing after a cast that ended early)
         if (e.c === 'vampire') vampSndStop(e.s, 0.03);
+      } else if (e.k === 'boom') {
+        // 💣 TIME BOMB — the 60.0 s clock ran out and the bomb blew: full flash,
+        // hard camera kick, the blast rings + embers on the floor and boom.mp3
+        vampSndStop(0, 0.06); vampSndStop(1, 0.06);
+        var bbx = wx(e.x), bby = wy(e.y);
+        S.flash = 1;
+        S.hitFlash = 1;
+        punch(1, -0.30, 24);
+        zoomPunch(bbx, bby, ZP_HEAVY);
+        ring(e.x, e.y, '#FFE066', 4.0);
+        ring(e.x, e.y, '#FF7A3D', 8.0);
+        spark(bbx, bby, 46, '#FFB03A', 300);
+        sparkCone(bbx, bby, 0, -1, 30, '#FFE8A0', 340, 6.28);
+        if (!S.muted) playSfx('boom');
+      } else if (e.k === 'defused') {
+        // 💣 TIME BOMB — the bomb's HP hit 0 inside the 60.0 s: DEFUSED (cool
+        // cyan ring + sparks; the win sting follows from the ending branch)
+        var dfx = wx(e.x), dfy = wy(e.y);
+        ring(e.x, e.y, '#8BE7FF', 4.0);
+        ring(e.x, e.y, '#FFFFFF', 2.2);
+        spark(dfx, dfy, 18, '#8BE7FF', 170);
       } else if (e.k === 'ko') {
         S.flash = 1;
         // 🧛 the knockout ends the fight: no held vampire clip may outlive it
@@ -5000,7 +5018,6 @@
     refreshPal();                       // this pair's colours for this match
     if (isMulti()) S.st = E.createMulti(multiCfg(S.seed));
     else if (S.mode === '2v2') S.st = E.create({ mode: '2v2', L: S.team[0], R: S.team[1], seed: S.seed });
-    else if (S.mode === '1k') S.st = E.create({ mode: '1k', L: S.L, seed: S.seed });   // v23.6.0 — 1K CHALLENGE
     else S.st = E.create({ L: S.L, R: S.R, seed: S.seed });
     var NSIDE = S.st.b.length;
     S.phase = 'count';
@@ -5138,9 +5155,10 @@
         S.phase = 'over';
         S.overAt = S.now;
         stopHeldSfx(0.05);             // 🕷️ v21.1 — the venom pool bed (and any held clip) fades out on the KO frame
-        // v23.6.0 — 1K CHALLENGE: the clear rings the win sting; a 60 s timeout is a neutral tick
-        if (!S.muted) { playSfx(S.st.mode === '1k' && !S.st.clear ? 'tick' : 'win'); }
-        S.flash = (S.st.mode === '1k' && !S.st.clear) ? 0.55 : 1;
+        // 💣 TIME BOMB's blast has its own boom (the `boom` event); every other
+        // ending keeps the win sting
+        if (!S.muted && !S.st.boom) { playSfx('win'); }
+        S.flash = 1;
       }
     } else if (S.phase === 'over') {
       if (S.st && E.coastWinner) E.coastWinner(S.st, dt);
@@ -8411,12 +8429,11 @@
      chasing. The lead ball's own number is unchanged (drawHpNum, small=false).
      Nothing about the fight changes: this only decides which pixels are on top. */
   function drawHpLabels() {
-    var k1 = !!(S.st && S.st.mode === '1k');
     for (var s = 0; s < nSide(); s++) {
       var b = S.st.b[s];
       if (!b) continue;
-      if (b.ch && b.ch.id === 'dummy') { drawDummyHp(b); continue; }   // v23.6.0 — 1K: the big black number inside the white ball
-      if (k1) continue;                                                // v23.6.0 — 1K: the challenger carries no HP read-out
+      // 💣 TIME BOMB — HP number + countdown inside the bomb (while it is on the floor)
+      if (b.ch && b.ch.id === 'timebomb') { if (!S.st.boom) drawTimeBombText(b); continue; }
       if (!(b.hp > 0)) continue;
       // 🔺 pyramid shows its under-body HP number too, like the spider (user 2026-12-27)
       // 🩸 the vampire's own number carries the blood still burning off, the
@@ -8426,7 +8443,6 @@
       drawHpNum(hpx, hpy, b.r * unitPx,
                 b.hp + (S.bloodDrainUI[s] || 0), false);
     }
-    if (k1) return;                                                    // v23.6.0 — 1K: no clone-cell HP numbers either
     var cl = S.st.clones;
     for (var i = 0; i < cl.length; i++) {
       var c = cl[i];
@@ -8435,71 +8451,191 @@
     }
   }
 
-  /* ================================================== v23.6.0 · 1K CHALLENGE DUMMY
-     The white sandbag body of the 1K CHALLENGE mode (mode-only: never in the
-     20-fighter roster). A big high-contrast WHITE ball inside a thick ink rim;
-     it keeps the arena's ordinary hit feel — the squash frame (squashBegin),
-     the white recoil flash and the engine's own `flash` wash — and carries no
-     face, no weapon and no gauge ring. Its HP is the big BLACK number drawn
-     straight inside the ball by drawDummyHp(). */
-  function drawDummyBody(x, y, r, b, side) {
+  /* ============================================ 💣 v23.6.3 · TIME BOMB BOSS
+     The RAID TIME BOMB boss (seat id 'timebomb') — a classic cartoon time
+     bomb in The Binding of Isaac look: a round charcoal iron ball with a thick
+     ink outline, a soft top-left highlight, a steel cap on top and a curved
+     fuse that shortens as the 60.0 s countdown burns down, its spark
+     flickering harder as the clock runs low. NO face: the only writing on the
+     body is the big bright HP number and, right under it, the remaining
+     seconds (red and pulsing in the last 10 s). Render-only — it reads S.st
+     (t / maxT / over / boom) and paints; it never writes an engine value and
+     never touches the match clock. */
+  function tbRemain() {
+    if (!S.st) return 60;
+    var lim = S.st.maxT || 60;
+    var tt = S.st.over ? (S.st.tEnd || S.st.t) : S.st.t;
+    return Math.max(0, lim - (tt || 0));
+  }
+  // the fuse's visible length: the whole rope (~1.05 r) at 60.0 s, a short
+  // stub (~0.18 r) as the clock reaches 0 — it keeps burning down with time
+  function tbFuseLen(r) {
+    var lim = (S.st && S.st.maxT) || 60;
+    var f = Math.max(0, Math.min(1, tbRemain() / lim));
+    return r * (0.18 + 0.87 * Math.pow(f, 0.85));
+  }
+
+  function drawTimeBombBody(x, y, r, b, side) {
+    var ko = !(b.hp > 0);
+    var rem = tbRemain();
+    var danger = !ko && rem <= 10;
+    var pulse = 0.5 + 0.5 * Math.sin(S.now * (6.5 + 7.0 * (1 - Math.min(1, rem / 10))));
+    var ang = 1 + 0.38 * (1 - Math.min(1, rem / 10));        // 1.0 -> 1.38 in the last 10 s
     ctx.save();
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#F7F9FC';
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.rect(AR.x, AR.y, AR.s, AR.s);
     ctx.clip();
-    // soft top light over the white body, quiet shade at the floor
-    var tl = ctx.createLinearGradient(x, y - r, x, y + r * 0.55);
-    tl.addColorStop(0, 'rgba(255,255,255,.85)');
-    tl.addColorStop(1, 'rgba(186,195,211,.30)');
-    ctx.fillStyle = tl;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    if (ko) ctx.globalAlpha = 0.86;
+
+    // ---- the fuse (behind the cap): a curved rope that burns shorter with time
+    var h = tbFuseLen(r);
+    var bx0 = x + r * 0.02, by0 = y - r * 1.02;
+    var cx1 = x + r * 0.10 + h * 0.26, cy1 = by0 - h * 0.98;
+    var tx = x + r * 0.16 + h * 0.66, ty = by0 - h * 0.56;
+    var fuseW = Math.max(3.2, r * 0.085);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.quadraticCurveTo(cx1, cy1, tx, ty);
+    ctx.strokeStyle = RIM; ctx.lineWidth = fuseW * 2.05; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.quadraticCurveTo(cx1, cy1, tx, ty);
+    ctx.strokeStyle = '#C9A26B'; ctx.lineWidth = fuseW; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx0 - fuseW * 0.18, by0);
+    ctx.quadraticCurveTo(cx1 - fuseW * 0.18, cy1, tx, ty - fuseW * 0.15);
+    ctx.strokeStyle = 'rgba(244,222,178,.65)'; ctx.lineWidth = Math.max(1.0, fuseW * 0.34); ctx.stroke();
+
+    // ---- the burning spark at the fuse tip (out once the bomb is defused)
+    if (!ko) {
+      var fk = 0.55 + 0.45 * Math.sin(S.now * (19 + 12 * (ang - 1)) + 0.7);
+      var fk2 = 0.5 + 0.5 * Math.sin(S.now * 27 + 2.1);
+      var hot = 1 + 0.45 * (ang - 1);
+      var glowR = r * (0.44 + 0.10 * fk) * hot;
+      var gr = ctx.createRadialGradient(tx, ty, 0, tx, ty, glowR);
+      gr.addColorStop(0, 'rgba(255,214,120,' + (0.58 * (0.75 + 0.25 * fk)).toFixed(3) + ')');
+      gr.addColorStop(0.45, 'rgba(255,132,36,' + (0.30 + 0.10 * fk).toFixed(3) + ')');
+      gr.addColorStop(1, 'rgba(255,110,20,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(tx, ty, glowR, 0, Math.PI * 2); ctx.fill();
+      var fr = r * 0.125 * ang * (0.82 + 0.36 * fk);
+      ctx.beginPath();
+      ctx.arc(tx + Math.sin(S.now * 23) * fr * 0.30, ty - fr * (0.35 + 0.25 * fk2), fr, 0, Math.PI * 2);
+      ctx.fillStyle = danger ? '#FF6A2A' : '#FF8A1E'; ctx.fill();
+      ctx.beginPath(); ctx.arc(tx, ty - fr * 0.15, fr * 0.58, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFD84A'; ctx.fill();
+      ctx.beginPath(); ctx.arc(tx, ty - fr * 0.05, fr * 0.26, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFF6D8'; ctx.fill();
+      // loose sparks thrown off the fuse (deterministic from S.now)
+      for (var si2 = 0; si2 < 3; si2++) {
+        var ph = (S.now * (2.4 + 0.5 * si2) + si2 * 0.37) % 1;
+        var sa2 = -Math.PI * (0.15 + 0.28 * si2) - ph * 0.5;
+        var sd2 = fr * (1.1 + 2.6 * ph);
+        ctx.globalAlpha = (1 - ph) * 0.85;
+        ctx.beginPath();
+        ctx.arc(tx + Math.cos(sa2) * sd2, ty + Math.sin(sa2) * sd2 - ph * fr * 0.8, Math.max(0.9, fr * 0.16 * (1 - ph * 0.5)), 0, Math.PI * 2);
+        ctx.fillStyle = '#FFC24A'; ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // ---- the iron ball: round charcoal body, soft top-left light
+    var bg = ctx.createRadialGradient(x - r * 0.34, y - r * 0.38, r * 0.06, x, y, r * 1.02);
+    bg.addColorStop(0, '#59637A');
+    bg.addColorStop(0.42, '#3A4252');
+    bg.addColorStop(0.82, '#22262F');
+    bg.addColorStop(1, '#14171E');
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+    // the glossy highlight on the upper-left (Isaac-style soft blob)
+    ctx.save();
+    ctx.translate(x - r * 0.30, y - r * 0.36); ctx.rotate(-0.72);
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.34, r * 0.15, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(188,203,228,.30)'; ctx.fill();
+    ctx.restore();
+    // a quiet rim reflection on the lower-right, so the ball reads round
+    ctx.beginPath(); ctx.arc(x + r * 0.18, y + r * 0.20, r * 0.72, 0.25, 0.85);
+    ctx.strokeStyle = 'rgba(130,146,176,.16)'; ctx.lineWidth = r * 0.10; ctx.stroke();
+    // last-10-s red pulse: an inner crimson wash breathing with the clock
+    if (danger) {
+      var pr = ctx.createRadialGradient(x, y, r * 0.18, x, y, r);
+      pr.addColorStop(0, 'rgba(255,70,44,0)');
+      pr.addColorStop(0.62, 'rgba(255,70,44,' + (0.06 + 0.12 * pulse).toFixed(3) + ')');
+      pr.addColorStop(1, 'rgba(255,70,44,' + (0.22 + 0.26 * pulse).toFixed(3) + ')');
+      ctx.fillStyle = pr;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
     if (b.flash > 0.02) {
       ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.26, b.flash * 0.40) + ')';
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
     recoilFlash(S.hitrec[side], x, y, r);
     ctx.restore();
-    // the thick ink rim (outer edge = the collision circle)
+    // thick cartoon ink outline (outer edge = the collision circle) + a thin
+    // pale separator that keeps the charcoal silhouette crisp on the dark floor
     var rimW = Math.max(6.2, r * 0.085);
-    ctx.beginPath();
-    ctx.arc(x, y, r - rimW / 2, 0, Math.PI * 2);
-    ctx.strokeStyle = RIM;
-    ctx.lineWidth = rimW;
+    ctx.beginPath(); ctx.arc(x, y, r - rimW / 2, 0, Math.PI * 2);
+    ctx.strokeStyle = RIM; ctx.lineWidth = rimW; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r + 0.9, 0, Math.PI * 2);
+    ctx.strokeStyle = danger ? 'rgba(255,120,92,' + (0.30 + 0.35 * pulse).toFixed(3) + ')' : 'rgba(190,206,232,.34)';
+    ctx.lineWidth = danger ? 2.6 : 1.6;
     ctx.stroke();
+
+    // ---- the steel cap / knob on top of the ball
+    var capW = r * 0.62, neckW = r * 0.40, neckH = r * 0.24, collarH = r * 0.15;
+    var capTop = y - r * 1.02 - neckH;
     ctx.beginPath();
-    ctx.arc(x, y, r + 0.8, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,.18)';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
+    awRR(x - capW / 2, y - r * 1.0 - collarH * 0.5, capW, collarH, Math.min(5, collarH * 0.45));
+    ctx.fillStyle = '#7E8899'; ctx.fill();
+    ctx.strokeStyle = RIM; ctx.lineWidth = Math.max(3.4, r * 0.062); ctx.stroke();
+    ctx.beginPath();
+    awRR(x - neckW / 2, capTop + collarH * 0.35, neckW, neckH + collarH * 0.35, Math.min(5, neckW * 0.28));
+    var cg = ctx.createLinearGradient(x - neckW / 2, 0, x + neckW / 2, 0);
+    cg.addColorStop(0, '#B4BDCC'); cg.addColorStop(0.5, '#8A93A5'); cg.addColorStop(1, '#58606F');
+    ctx.fillStyle = cg; ctx.fill();
+    ctx.strokeStyle = RIM; ctx.lineWidth = Math.max(3.4, r * 0.062); ctx.stroke();
     ctx.restore();
   }
 
-  // the DUMMY's HP: the big BLACK number inside the white ball, sized to the
-  // circle (four digits fit when the bar reads 1000) and centred every frame.
-  // At 0 HP it stays as a dimmed 0 under the CLEAR banner.
-  function drawDummyHp(b) {
+  // 💣 the writing inside the bomb: the big bright HP number, and right under
+  // it the remaining seconds (60.0s -> 0.0s; red + pulsing in the last 10 s).
+  function drawTimeBombText(b) {
     var x = wx(b.x), y = wy(b.y), r = b.r * unitPx;
-    var txt = String(Math.max(0, Math.ceil(b.hp)));
-    var fs = r * 1.02;
+    var rem = tbRemain();
+    var ko = !(b.hp > 0);
+    var danger = !ko && rem <= 10;
+    var pulse = 0.5 + 0.5 * Math.sin(S.now * (8 + 8 * (1 - Math.min(1, rem / 10))));
     ctx.save();
-    ctx.font = '900 ' + fs.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
-    var tw = ctx.measureText(txt).width;
-    var maxW = r * 1.58;
-    if (tw > maxW) {
-      fs *= maxW / tw;
-      ctx.font = '900 ' + fs.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
-    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#0A0C10';
-    ctx.globalAlpha = b.hp > 0 ? 1 : 0.45;
-    ctx.fillText(txt, x, y + fs * 0.03);
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    // HP number — the brightest thing on the bomb
+    var hpTxt = String(Math.max(0, Math.ceil(b.hp)));
+    var fs = r * 0.98;
+    ctx.font = '900 ' + fs.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
+    var tw = ctx.measureText(hpTxt).width, maxW = r * 1.56;
+    if (tw > maxW) { fs *= maxW / tw; ctx.font = '900 ' + fs.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif'; }
+    ctx.globalAlpha = ko ? 0.55 : 1;
+    ctx.lineWidth = Math.max(3.6, fs * 0.085);
+    ctx.strokeStyle = 'rgba(5,7,12,.88)';
+    ctx.strokeText(hpTxt, x, y - r * 0.13);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(hpTxt, x, y - r * 0.13);
+    // the countdown right under the number
+    var tTxt = rem.toFixed(1) + 's';
+    var tfs = r * 0.44;
+    ctx.font = '900 ' + tfs.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
+    var ttw = ctx.measureText(tTxt).width, tMax = r * 1.28;
+    if (ttw > tMax) { tfs *= tMax / ttw; ctx.font = '900 ' + tfs.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif'; }
+    var ty2 = y + r * 0.47;
+    ctx.lineWidth = Math.max(3.0, tfs * 0.16);
+    ctx.strokeStyle = 'rgba(5,7,12,.88)';
+    ctx.strokeText(tTxt, x, ty2);
+    if (danger) ctx.fillStyle = 'rgb(255,' + Math.round(92 + 66 * pulse) + ',' + Math.round(76 + 34 * pulse) + ')';
+    else ctx.fillStyle = '#DCE4F2';
+    ctx.fillText(tTxt, x, ty2);
     ctx.restore();
+    ctx.textBaseline = 'alphabetic';
   }
 
   /* ============================================ 🩸 THE BLEEDING BODY ══
@@ -9614,17 +9750,19 @@
   function drawBodies() {
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
-      // v23.6.0 — 1K CHALLENGE: the white DUMMY stays on screen at 0 HP (its big
-      // black number reads 0 under the CLEAR banner); every other body hides at 0
-      var dummy1k = !!(b.ch && b.ch.id === 'dummy' && S.st.mode === '1k');
-      if (!(b.hp > 0) && !dummy1k) continue;
-      var x = wx(b.x), y = wy(b.y), r = b.r * unitPx;
-      if (dummy1k) {
-        var sqD = squashBegin(S.hitrec[side], x, y);
-        drawDummyBody(x, y, r, b, side);
-        if (sqD) ctx.restore();
+      // 💣 TIME BOMB — the classic cartoon bomb (no face). It stays on screen at
+      // 0 HP as the defused bomb (dimmed, fuse out) under the DEFUSED! card; a
+      // blasted bomb is gone under the BOOM! blast.
+      if (b.ch && b.ch.id === 'timebomb') {
+        if (S.st.boom) continue;
+        var xTb = wx(b.x), yTb = wy(b.y), rTb = b.r * unitPx;
+        var sqTb = squashBegin(S.hitrec[side], xTb, yTb);
+        drawTimeBombBody(xTb, yTb, rTb, b, side);
+        if (sqTb) ctx.restore();
         continue;
       }
+      if (!(b.hp > 0)) continue;
+      var x = wx(b.x), y = wy(b.y), r = b.r * unitPx;
       // ⚫ IRONBALL — the drawn body sits at b.ibPx/b.ibPy once the engine has
       // initialised the kit (b.ibInit, first ironballTick). Before that (t=0
       // frame) ibPx/ibPy still hold the engine's 0 defaults, so fall back to
@@ -17079,7 +17217,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.6.2';   // v23.6.2 — 1.5x 1K DUMMY + 1K bottom row shows the 1v1 stat card
+  var APP_VER = 'v23.6.3';   // v23.6.3 — 4-mode SELECT MODE restored + RAID TIME BOMB boss
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -17230,194 +17368,116 @@
 
   // v23.0.0 (A안) — 1v1: two mirrored slim cards (174px tall @1080×1920).
   // Line 1: ULT name + % / ACTIVE · gauge 8px · Line 2: ONE big stat (84px).
-  // ---- v23.6.2 · 1K CHALLENGE bottom row (damage-per-second read-out removed)
-  // The 1v1 two-slim-card row, keeping the v23.5.11 right safe area (the row
-  // still ends CARD_RIN = 60d short of the arena's right edge):
-  //   left  — the challenger's ordinary 1v1 card, drawn by drawFighterCard1v1():
-  //           ULT name + %/ACTIVE, gauge, and the ONE live stat (liveStat(0))
-  //   right — the accumulated damage: DAMAGE label + big "xxx" with "/ 1000"
-  //           and the progress gauge. No damage-per-second read-out is drawn.
-  function drawCards1k() {
-    if (!S.st || !S.st.b) return;
-    drawFighterCard1v1(0, AR.x);
-    var x = AR.x + AR.s - CARD_RIN - CARD_W, w = CARD_W, h = CARD.h, y = CARD.y, pad = 12;
-    var pal = U[0] || palOf(S.L), col = pal.main;
-    var raw = Math.max(0, Math.min(1000, S.st.dmg1k || 0));
-    var dmgTxt = String(Math.floor(raw));
-    var full = raw >= 999.999;
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,.028)';
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = hexA(col, full ? 0.85 : 0.45);
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    ctx.fillStyle = col;
-    ctx.fillRect(x + w - 2, y, 2, h);              // right-edge rail, like the 1v1 side-1 card
-
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'alphabetic';
-    var edge = x + w - pad;
-    // line 1 — DAMAGE label (mono 13.33px, the same type as the 1v1 ULT line)
-    ctx.font = '700 13.33px "JetBrains Mono",monospace';
-    ctx.fillStyle = full ? pal.bright : '#B3BFD6';
-    ctx.fillText('DAMAGE', edge, y + 27.3);
-
-    // gauge — progress toward 1,000, fills from the right end like 1v1 side 1
-    var gx = x + pad, gw = w - pad * 2, gy = y + 36, gh = 5.33;
-    ctx.fillStyle = 'rgba(255,255,255,.09)';
-    ctx.fillRect(gx, gy, gw, gh);
-    var fillW = gw * (raw / 1000);
-    ctx.fillStyle = full ? pal.bright : hexA(col, 0.92);
-    ctx.fillRect(gx + gw - fillW, gy, fillW, gh);
-    if (full) {
-      ctx.globalAlpha = 0.14 + 0.14 * Math.sin(S.now * 10);
-      ctx.fillStyle = pal.bright;
-      ctx.fillRect(gx + gw - fillW, gy - 1, fillW, gh + 2);
-      ctx.globalAlpha = 1;
-    }
-
-    // line 2 — the accumulated damage, big: "xxx" then the small "/ 1000"
-    // (56px value + 17.33px suffix, the 1v1 stat line's sizes). The number
-    // pulses when it changes, exactly like the 1v1 stat it sits beside.
-    var key = 'DMG' + dmgTxt;
-    if (S.cardKey[1] !== null && S.cardKey[1] !== key) S.cardPulse[1] = 1;
-    S.cardKey[1] = key;
-    var pulse = S.cardPulse[1] || 0;
-    var vsize = 56 + pulse * 2.5, ssize = 17.33, gap = 9;
-    var sufTxt = '/ 1000';
-    ctx.font = '800 ' + ssize.toFixed(2) + 'px "JetBrains Mono",monospace';
-    var sw = ctx.measureText(sufTxt).width;
-    var room = w - pad * 2 - sw - gap;
-    ctx.font = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
-    var nw = ctx.measureText(dmgTxt).width;
-    if (nw > room && room > 1) vsize = Math.max(14, vsize * (room / nw) * 0.99);
-    var baseY = y + 93.3;
-    ctx.font = '800 ' + ssize.toFixed(2) + 'px "JetBrains Mono",monospace';
-    ctx.fillStyle = '#8F9CB5';
-    ctx.fillText(sufTxt, edge, baseY);
-    ctx.font = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
-    ctx.fillStyle = col;
-    ctx.fillText(dmgTxt, edge - sw - gap, baseY);
-    ctx.restore();
-  }
-
-  // v23.6.2 — ONE 1v1 fighter slim card (side 0 at the left edge, side 1
-  // ending CARD_RIN short of the right edge). The body is the v23.6.1
-  // drawCards() loop body, moved unchanged; 1K CHALLENGE reuses it for the
-  // challenger's card so the 1K row shows the ordinary 1v1 stat card.
-  function drawFighterCard1v1(side, x) {
-    var w = CARD_W, h = CARD.h, y = CARD.y, pad = 12;    // v23.5.11 — 268d, right edge inset 60d
-    var b = S.st.b[side], ch = b.ch;
-    var pal = U[side];
-    var col = pal.main;
-    var ko = b.hp <= 0;
-    var uf = Math.max(0, Math.min(1, b.ult || 0));
-    var casting = b.ultAct > 0;
-    var ready = uf >= 0.999 || casting;
-    // the last stretch of the gauge: 90 %+ pulses the border + gauge
-    var tense = !ko && !casting && uf >= 0.90;
-    var tp = tense ? 0.5 + 0.5 * Math.sin(S.now * 15) : 0;
-
-    // slab: flat fill, 1px character border, 2d (3px) side rail
-    ctx.fillStyle = 'rgba(255,255,255,.028)';
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = tense ? hexA(pal.bright, (0.55 + 0.45 * tp).toFixed(3)) : hexA(col, 0.45);
-    ctx.lineWidth = tense ? 1 + 0.5 * tp : 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    ctx.fillStyle = col;
-    ctx.fillRect(side === 0 ? x : x + w - 2, y, 2, h);
-
-    ctx.textAlign = side === 0 ? 'left' : 'right';
-    ctx.textBaseline = 'alphabetic';
-    var edge = side === 0 ? x + pad : x + w - pad;
-
-    // line 1 — ULT name + % / ACTIVE (JetBrains Mono 20px @1080)
-    var ultName = ch.ultName || ch.en;
-    var ultTxt = ultName + ' ' + (casting ? 'ACTIVE' : (ready ? 'READY' : Math.floor(uf * 100) + '%'));
-    var ufs = 13.33;
-    ctx.font = '700 ' + ufs.toFixed(2) + 'px "JetBrains Mono",monospace';
-    while (ufs > 9 && ctx.measureText(ultTxt).width > w - pad * 2) {
-      ufs -= 0.5;
-      ctx.font = '700 ' + ufs.toFixed(2) + 'px "JetBrains Mono",monospace';
-    }
-    ctx.fillStyle = casting ? '#ffb703' : (ready ? pal.bright : '#B3BFD6');
-    ctx.fillText(ultTxt, edge, y + 27.3);
-
-    // gauge — 8px (5.33 design px)
-    var gx = x + pad, gw = w - pad * 2, gy = y + 36, gh = 5.33;
-    ctx.fillStyle = 'rgba(255,255,255,.09)';
-    ctx.fillRect(gx, gy, gw, gh);
-    var fillW = gw * (casting ? 1 : uf);
-    ctx.fillStyle = ready ? pal.bright : hexA(col, 0.92);
-    if (side === 0) ctx.fillRect(gx, gy, fillW, gh);
-    else ctx.fillRect(gx + gw - fillW, gy, fillW, gh);
-    if (ready && !ko) {
-      ctx.globalAlpha = 0.14 + 0.14 * Math.sin(S.now * 10);
-      ctx.fillStyle = pal.bright;
-      if (side === 0) ctx.fillRect(gx, gy - 1, fillW, gh + 2);
-      else ctx.fillRect(gx + gw - fillW, gy - 1, fillW, gh + 2);
-      ctx.globalAlpha = 1;
-    } else if (tense) {
-      ctx.globalAlpha = 0.45 + 0.55 * tp;
-      ctx.fillStyle = pal.bright;
-      if (side === 0) ctx.fillRect(gx, gy - 0.5, fillW, gh + 1);
-      else ctx.fillRect(gx + gw - fillW, gy - 0.5, fillW, gh + 1);
-      ctx.globalAlpha = 0.05 + 0.08 * tp;
-      if (side === 0) ctx.fillRect(gx, gy - 3, fillW, gh + 6);
-      else ctx.fillRect(gx + gw - fillW, gy - 3, fillW, gh + 6);
-      ctx.globalAlpha = 1;
-    }
-
-    // line 2 — ONE representative stat, huge (84px @1080 / 17.3d label)
-    var o = liveStat(side);
-    // the card pulses when the number it brags about moves
-    var key = o.key || (o.lab + '|' + o.val + '|' + o.unit);
-    if (S.cardKey[side] !== null && S.cardKey[side] !== key) S.cardPulse[side] = 1;
-    S.cardKey[side] = key;
-    var pulse = S.cardPulse[side] || 0;
-    var vt = o.val + (o.unit || '');
-    var vsize = 56 + pulse * 2.5, lsize = 17.33, gap = 9;
-    var maxW = w - pad * 2;
-    var lw, vw, pass2;
-    for (pass2 = 0; pass2 < 6; pass2++) {
-      ctx.font = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
-      lw = ctx.measureText(o.lab).width;
-      ctx.font = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
-      vw = ctx.measureText(vt).width;
-      if (lw + gap + vw <= maxW) break;
-      var room = maxW - lw - gap - 0.5;
-      if (room <= 1) { vsize = 14; break; }
-      vsize = Math.max(14, vsize * (room / vw) * 0.99);
-    }
-    var baseY = y + 93.3;
-    ctx.globalAlpha = ko ? 0.45 : 1;
-    var fLab = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
-    var fVal = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
-    if (side === 0) {
-      ctx.textAlign = 'left';
-      ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
-      ctx.fillText(o.lab, edge, baseY - 2);
-      ctx.font = fVal; ctx.fillStyle = col;
-      ctx.fillText(vt, edge + lw + gap, baseY);
-    } else {
-      var vleft = edge - vw;
-      ctx.textAlign = 'left';
-      ctx.font = fVal; ctx.fillStyle = col;
-      ctx.fillText(vt, vleft, baseY);
-      ctx.textAlign = 'right';
-      ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
-      ctx.fillText(o.lab, vleft - gap, baseY - 2);
-    }
-    ctx.globalAlpha = 1;
-  }
-
   function drawCards() {
     if (!S.st) return;
     if (S.st.multi) { drawCardsM(); return; }
     if (S.st.mode === '2v2') { drawCards2(); return; }
-    if (S.st.mode === '1k') { drawCards1k(); return; }
+    var w = CARD_W, h = CARD.h, y = CARD.y, pad = 12;    // v23.5.11 — 268d, right edge inset 60d
+
     for (var side = 0; side < nSide(); side++) {
-      drawFighterCard1v1(side, side === 0 ? AR.x : AR.x + AR.s - CARD_RIN - CARD_W);
+      var b = S.st.b[side], ch = b.ch;
+      var x = side === 0 ? AR.x : AR.x + AR.s - CARD_RIN - w;
+      var pal = U[side];
+      var col = pal.main;
+      var ko = b.hp <= 0;
+      var uf = Math.max(0, Math.min(1, b.ult || 0));
+      var casting = b.ultAct > 0;
+      var ready = uf >= 0.999 || casting;
+      // the last stretch of the gauge: 90 %+ pulses the border + gauge
+      var tense = !ko && !casting && uf >= 0.90;
+      var tp = tense ? 0.5 + 0.5 * Math.sin(S.now * 15) : 0;
+
+      // slab: flat fill, 1px character border, 2d (3px) side rail
+      ctx.fillStyle = 'rgba(255,255,255,.028)';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = tense ? hexA(pal.bright, (0.55 + 0.45 * tp).toFixed(3)) : hexA(col, 0.45);
+      ctx.lineWidth = tense ? 1 + 0.5 * tp : 1;
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      ctx.fillStyle = col;
+      ctx.fillRect(side === 0 ? x : x + w - 2, y, 2, h);
+
+      ctx.textAlign = side === 0 ? 'left' : 'right';
+      ctx.textBaseline = 'alphabetic';
+      var edge = side === 0 ? x + pad : x + w - pad;
+
+      // line 1 — ULT name + % / ACTIVE (JetBrains Mono 20px @1080)
+      var ultName = ch.ultName || ch.en;
+      var ultTxt = ultName + ' ' + (casting ? 'ACTIVE' : (ready ? 'READY' : Math.floor(uf * 100) + '%'));
+      var ufs = 13.33;
+      ctx.font = '700 ' + ufs.toFixed(2) + 'px "JetBrains Mono",monospace';
+      while (ufs > 9 && ctx.measureText(ultTxt).width > w - pad * 2) {
+        ufs -= 0.5;
+        ctx.font = '700 ' + ufs.toFixed(2) + 'px "JetBrains Mono",monospace';
+      }
+      ctx.fillStyle = casting ? '#ffb703' : (ready ? pal.bright : '#B3BFD6');
+      ctx.fillText(ultTxt, edge, y + 27.3);
+
+      // gauge — 8px (5.33 design px)
+      var gx = x + pad, gw = w - pad * 2, gy = y + 36, gh = 5.33;
+      ctx.fillStyle = 'rgba(255,255,255,.09)';
+      ctx.fillRect(gx, gy, gw, gh);
+      var fillW = gw * (casting ? 1 : uf);
+      ctx.fillStyle = ready ? pal.bright : hexA(col, 0.92);
+      if (side === 0) ctx.fillRect(gx, gy, fillW, gh);
+      else ctx.fillRect(gx + gw - fillW, gy, fillW, gh);
+      if (ready && !ko) {
+        ctx.globalAlpha = 0.14 + 0.14 * Math.sin(S.now * 10);
+        ctx.fillStyle = pal.bright;
+        if (side === 0) ctx.fillRect(gx, gy - 1, fillW, gh + 2);
+        else ctx.fillRect(gx + gw - fillW, gy - 1, fillW, gh + 2);
+        ctx.globalAlpha = 1;
+      } else if (tense) {
+        ctx.globalAlpha = 0.45 + 0.55 * tp;
+        ctx.fillStyle = pal.bright;
+        if (side === 0) ctx.fillRect(gx, gy - 0.5, fillW, gh + 1);
+        else ctx.fillRect(gx + gw - fillW, gy - 0.5, fillW, gh + 1);
+        ctx.globalAlpha = 0.05 + 0.08 * tp;
+        if (side === 0) ctx.fillRect(gx, gy - 3, fillW, gh + 6);
+        else ctx.fillRect(gx + gw - fillW, gy - 3, fillW, gh + 6);
+        ctx.globalAlpha = 1;
+      }
+
+      // line 2 — ONE representative stat, huge (84px @1080 / 17.3d label)
+      var o = liveStat(side);
+      // the card pulses when the number it brags about moves
+      var key = o.key || (o.lab + '|' + o.val + '|' + o.unit);
+      if (S.cardKey[side] !== null && S.cardKey[side] !== key) S.cardPulse[side] = 1;
+      S.cardKey[side] = key;
+      var pulse = S.cardPulse[side] || 0;
+      var vt = o.val + (o.unit || '');
+      var vsize = 56 + pulse * 2.5, lsize = 17.33, gap = 9;
+      var maxW = w - pad * 2;
+      var lw, vw, pass2;
+      for (pass2 = 0; pass2 < 6; pass2++) {
+        ctx.font = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
+        lw = ctx.measureText(o.lab).width;
+        ctx.font = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
+        vw = ctx.measureText(vt).width;
+        if (lw + gap + vw <= maxW) break;
+        var room = maxW - lw - gap - 0.5;
+        if (room <= 1) { vsize = 14; break; }
+        vsize = Math.max(14, vsize * (room / vw) * 0.99);
+      }
+      var baseY = y + 93.3;
+      ctx.globalAlpha = ko ? 0.45 : 1;
+      var fLab = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
+      var fVal = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
+      if (side === 0) {
+        ctx.textAlign = 'left';
+        ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
+        ctx.fillText(o.lab, edge, baseY - 2);
+        ctx.font = fVal; ctx.fillStyle = col;
+        ctx.fillText(vt, edge + lw + gap, baseY);
+      } else {
+        var vleft = edge - vw;
+        ctx.textAlign = 'left';
+        ctx.font = fVal; ctx.fillStyle = col;
+        ctx.fillText(vt, vleft, baseY);
+        ctx.textAlign = 'right';
+        ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
+        ctx.fillText(o.lab, vleft - gap, baseY - 2);
+      }
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -19114,65 +19174,9 @@
   // shrink together (never below 30d). 'vs' stays 20d and drops to baseline 72
   // so it reads centred on the taller names.
   var HUD1_FS = 48, HUD1_BASE = 82.5, HUD1_VS_PAD = 14, HUD1_MIN_FS = 30;
-  // ---- v23.6.0 · 1K CHALLENGE top header -----------------------------------
-  // Lives ONLY in the empty band above the mat (design y < AR.y = 98 -> device
-  // y < 424 @1080×1920): line 1 "Can {ICON} {NAME} deal 1K damage in 60s?",
-  // line 2 the big countdown 60.0s -> 0.0s. Nothing enters the arena rect.
-  function drawHud1k() {
-    if (!S.st || !S.st.b) return;
-    var ch = charOf(S.st.b[0].id);
-    var pal = U[0] || palOf(S.L);
-    var tEl = S.st.over ? (S.st.tEnd || S.st.t) : S.st.t;
-    var rem = Math.max(0, 60 - tEl);
-    var head = 'Can ', tail = ' deal 1K damage in 60s?';
-    var fOf = function (f) { return '800 ' + f.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif'; };
-    ctx.save();
-    ctx.textBaseline = 'alphabetic';
-    ctx.textAlign = 'left';
-    var fs = 34;
-    ctx.font = fOf(fs);
-    var wHead = ctx.measureText(head).width, wIco = ctx.measureText(ch.icon).width;
-    var wName = ctx.measureText(ch.en).width, wTail = ctx.measureText(tail).width;
-    var wSp = ctx.measureText(' ').width;
-    var total = wHead + wIco + wSp + wName + wTail;
-    var maxW = AR.s + 24;
-    if (total > maxW) {
-      fs = Math.max(20, fs * maxW / total);
-      ctx.font = fOf(fs);
-      wHead = ctx.measureText(head).width; wIco = ctx.measureText(ch.icon).width;
-      wName = ctx.measureText(ch.en).width; wTail = ctx.measureText(tail).width;
-      wSp = ctx.measureText(' ').width;
-      total = wHead + wIco + wSp + wName + wTail;
-    }
-    var hx = DW / 2 - total / 2, hy = 36;
-    ctx.fillStyle = '#E9EEF8';
-    ctx.fillText(head, hx, hy); hx += wHead;
-    ctx.fillText(ch.icon, hx, hy); hx += wIco;
-    ctx.fillText(' ', hx, hy); hx += wSp;
-    ctx.fillStyle = pal.bright;
-    ctx.fillText(ch.en, hx, hy); hx += wName;
-    ctx.fillStyle = '#E9EEF8';
-    ctx.fillText(tail, hx, hy);
-    // the big timer: 60.0s -> 0.0s countdown (amber in the last 10 s).
-    // Once over: CLEAR freezes it on the clear time (gold, same as the banner),
-    // TIME UP sits on 0.0s (red).
-    var ttxt = rem.toFixed(1) + 's';
-    var tcol = '#FFFFFF';
-    if (S.st.over) {
-      if (S.st.clear) { ttxt = (S.st.tEnd || S.st.t).toFixed(1) + 's'; tcol = '#FFD24A'; }
-      else { ttxt = '0.0s'; tcol = '#FF8A7A'; }
-    } else if (rem <= 10) tcol = '#FFD24A';
-    ctx.textAlign = 'center';
-    ctx.font = '900 52px "Barlow Condensed","Pretendard",sans-serif';
-    ctx.fillStyle = tcol;
-    ctx.fillText(ttxt, DW / 2, 93);
-    ctx.restore();
-  }
-
   function drawHud() {
     if (S.st && S.st.multi) { drawHudM(); return; }
     if (S.st && S.st.mode === '2v2') { drawHud2(); return; }
-    if (S.st && S.st.mode === '1k') { drawHud1k(); return; }
     var L = charOf(S.L), R = charOf(S.R);
     ctx.textBaseline = 'alphabetic';
     var fs = HUD1_FS;
@@ -19197,51 +19201,125 @@
     ctx.fillText('vs', DW / 2, 72);
   }
 
-  // ---- v23.6.0 · 1K CHALLENGE result banner --------------------------------
-  // CLEAR  -> "CLEAR!" / "CLEAR IN 50.3s"
-  // TIME UP-> "TIME UP!" / "427 / 1000"
-  // Painted inside the mat over a dark plate so the result reads over any
-  // effect still fading on the floor. Same fade-in as the 1v1 K.O. banner.
-  function drawResult1k(ovT) {
+  // ---- v23.6.3 · TIME BOMB result card -------------------------------------
+  // DEFUSED! — the bomb's HP was spent inside the 60.0 s (party clear)
+  // BOOM!    — the 60.0 s clock ran out: the blast wipes the party (boss wins)
+  // Same dark plate + fade as every other ending, painted 0.25 s after the end.
+  function drawResultTimeBomb(ovT) {
     var k = Math.min(1, ovT / 0.18);
-    var clearK = !!S.st.clear;
+    var boomK = !!S.st.boom;
     var tEndK = S.st.tEnd || S.st.t;
-    var t1 = clearK ? 'CLEAR!' : 'TIME UP!';
-    var t2 = clearK ? ('CLEAR IN ' + tEndK.toFixed(1) + 's')
-                    : (String(Math.floor(Math.min(1000, S.st.dmg1k || 0))) + ' / 1000');
+    var t1 = boomK ? 'BOOM!' : 'DEFUSED!';
+    var t2 = boomK ? ('TIME BOMB WINS · ' + tEndK.toFixed(1) + 's')
+                   : ('CLEAR IN ' + tEndK.toFixed(1) + 's');
     var cx = DW / 2, cy = AR.y + AR.s / 2;
     var bw = AR.s - 36, bh = 154;
     ctx.save();
     ctx.globalAlpha = k * 0.98;
     ctx.beginPath();
     awRR(cx - bw / 2, cy - bh / 2, bw, bh, 18);
-    ctx.fillStyle = 'rgba(6,9,15,.88)';
+    ctx.fillStyle = boomK ? 'rgba(20,6,3,.90)' : 'rgba(6,9,15,.88)';
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = clearK ? 'rgba(255,210,74,.92)' : 'rgba(255,138,122,.85)';
+    ctx.strokeStyle = boomK ? 'rgba(255,122,61,.95)' : 'rgba(139,231,255,.92)';
     ctx.stroke();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.miterLimit = 2;
-    ctx.font = '900 italic 74px "Barlow Condensed","Pretendard",sans-serif';
+    var f1 = boomK ? 86 : 74;
+    ctx.font = '900 italic ' + f1 + 'px "Barlow Condensed","Pretendard",sans-serif';
     ctx.lineWidth = 9;
     ctx.strokeStyle = 'rgba(0,0,0,.90)';
     ctx.strokeText(t1, cx, cy - 30);
-    ctx.fillStyle = clearK ? '#FFD24A' : '#FF8A7A';
+    ctx.fillStyle = boomK ? '#FF7A3D' : '#8BE7FF';
     ctx.fillText(t1, cx, cy - 30);
-    ctx.font = '900 46px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.font = '900 42px "Barlow Condensed","Pretendard",sans-serif';
     ctx.lineWidth = 7;
     ctx.strokeStyle = 'rgba(0,0,0,.90)';
-    ctx.strokeText(t2, cx, cy + 34);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(t2, cx, cy + 34);
+    ctx.strokeText(t2, cx, cy + 36);
+    ctx.fillStyle = boomK ? '#FFE0A6' : '#FFFFFF';
+    ctx.fillText(t2, cx, cy + 36);
     ctx.restore();
     ctx.textBaseline = 'alphabetic';
   }
 
+  // 💣 the BOOM blast, drawn in the arena from S.now - S.overAt: a white-hot
+  // core swelling into a fireball, two shockwave rings racing to the walls and
+  // a dark smoke bloom left behind. ~1.6 s, then only the BOOM! card remains.
+  function drawTimeBombBlast(bt) {
+    if (!(bt >= 0) || bt > 1.7) return;
+    var st = S.st, boss = st && st.boss ? st.b[st.boss.side] : null;
+    if (!boss) return;
+    var cx = wx(boss.x), cy = wy(boss.y), r = boss.r * unitPx;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    // 1) the dark smoke bloom (drawn first, under the fire: while the fireball
+    //    burns it hides the smoke; as the fire fades the smoke is what stays)
+    if (bt > 0.12) {
+      var sp = Math.min(1, (bt - 0.12) / 1.55), sa = Math.pow(1 - sp, 1.1) * 0.52;
+      var sr = r * (1.8 + 1.5 * (1 - Math.pow(1 - sp, 2)));
+      var sg = ctx.createRadialGradient(cx, cy, sr * 0.15, cx, cy, sr);
+      sg.addColorStop(0, 'rgba(14,12,14,' + (sa * 0.85).toFixed(3) + ')');
+      sg.addColorStop(0.72, 'rgba(30,25,28,' + (sa * 0.62).toFixed(3) + ')');
+      sg.addColorStop(1, 'rgba(30,24,24,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(cx, cy, sr, 0, Math.PI * 2); ctx.fill();
+    }
+    // 2) the fireball (0 .. 0.95 s): a white-hot core swelling into a roaring
+    //    orange-red ball that reaches the walls
+    if (bt < 0.95) {
+      var p = bt / 0.95, e = 1 - Math.pow(1 - p, 2.3);
+      var fr = r * (0.7 + 5.0 * e);
+      var a = Math.pow(1 - p, 0.80);
+      var g = ctx.createRadialGradient(cx, cy, fr * 0.04, cx, cy, fr);
+      g.addColorStop(0, 'rgba(255,255,244,' + (0.99 * a).toFixed(3) + ')');
+      g.addColorStop(0.20, 'rgba(255,232,138,' + (0.97 * a).toFixed(3) + ')');
+      g.addColorStop(0.46, 'rgba(255,146,40,' + (0.92 * a).toFixed(3) + ')');
+      g.addColorStop(0.76, 'rgba(226,66,20,' + (0.72 * a).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(120,20,6,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, cy, fr, 0, Math.PI * 2); ctx.fill();
+    }
+    // 3) shockwave rings racing to the walls (0 .. 1.0 s)
+    for (var ri = 0; ri < 3; ri++) {
+      var rp = (bt - ri * 0.07) / 0.82;
+      if (rp <= 0 || rp >= 1) continue;
+      var rr = r * (0.6 + (ri === 0 ? 5.6 : ri === 1 ? 4.2 : 3.0) * (1 - Math.pow(1 - rp, 2)));
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,' + (ri === 0 ? 232 : ri === 1 ? 176 : 118) + ',' + (ri === 0 ? 150 : ri === 1 ? 92 : 64) + ',' + (0.92 * (1 - rp)).toFixed(3) + ')';
+      ctx.lineWidth = (ri === 0 ? 14 : ri === 1 ? 9 : 6) * (1 - rp * 0.6);
+      ctx.stroke();
+    }
+    // 4) embers and sparks thrown outward (0.03 .. 1.25 s) — deterministic
+    for (var ei = 0; ei < 30; ei++) {
+      var ea = (ei * 2.399963) % (Math.PI * 2);
+      var ef = 0.35 + 0.65 * awHash(ei * 7.13 + 1.7);
+      var eprog = Math.min(1, Math.max(0, (bt - 0.03) / (0.55 + ef * 0.55)));
+      if (eprog <= 0 || eprog >= 1) continue;
+      var ed = r * (0.75 + (1.6 + ef * 3.6) * (1 - Math.pow(1 - eprog, 2)));
+      var ex = cx + Math.cos(ea) * ed, ey = cy + Math.sin(ea) * ed * 0.94 + eprog * eprog * r * 0.35;
+      var esz = Math.max(1.6, r * 0.085 * (1 - eprog * 0.7) * (0.7 + ef * 0.6));
+      ctx.globalAlpha = (1 - eprog) * 0.95;
+      ctx.fillStyle = ei % 3 === 0 ? '#FFF3C4' : (ei % 3 === 1 ? '#FFC24A' : '#FF7A2A');
+      ctx.beginPath(); ctx.arc(ex, ey, esz, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // 5) the white-hot first flash over the whole floor (0 .. 0.16 s)
+    if (bt < 0.16) {
+      ctx.fillStyle = 'rgba(255,248,226,' + (0.88 * Math.pow(1 - bt / 0.16, 1.4)).toFixed(3) + ')';
+      ctx.fillRect(AR.x, AR.y, AR.s, AR.s);
+    }
+    ctx.restore();
+  }
+
   function drawOverlays() {
     var by = AR.y + AR.s / 2;
+
+    // 💣 TIME BOMB — the BOOM blast lives on the floor from the ending frame
+    if (S.phase === 'over' && S.st && S.st.boss && S.st.boss.kind === 'timebomb' && S.st.boom) {
+      drawTimeBombBlast(S.now - S.overAt);
+    }
 
     // no overdrive, no closing arena: the fight is decided purely by the
     // fighters' own damage. (The two footer lines that used to sit under the
@@ -19262,13 +19340,15 @@
     }
 
     if (S.phase === 'over' && S.st) {
-      var ovT = S.now - S.overAt - 0.25;
+      // 💣 the BOOM! card slams in a beat earlier (0.14 s) so it is full while
+      // the blast still burns; every other ending keeps its 0.25 s fade-in
+      var ovDelay = (S.st.boss && S.st.boss.kind === 'timebomb' && S.st.boom) ? 0.14 : 0.25;
+      var ovT = S.now - S.overAt - ovDelay;
       if (ovT > 0) {
-        if (S.st.mode === '1k') {
-          drawResult1k(ovT);
-        } else {
         var k = Math.min(1, ovT / 0.25);
-        if (S.st.multi) {
+        if (S.st.boss && S.st.boss.kind === 'timebomb') {
+          drawResultTimeBomb(ovT);
+        } else if (S.st.multi) {
           // a simultaneous wipe (every fighter hp <= 0 on the same step) leaves
           // the engine with winner -1: show DRAW instead of a '? WINS' banner
           var wm2 = S.st.winner >= 0 ? S.st.b[S.st.winner] : null;
@@ -19319,7 +19399,6 @@
         ctx.fillText('Next fight in 6h', DW / 2, by + 22);
         ctx.restore();
         ctx.textBaseline = 'alphabetic';
-        }
         }
       }
     }
@@ -19528,54 +19607,9 @@
     if (si && document.activeElement !== si) si.value = S.seed;
   }
 
-  // ---- v23.6.0 · 1K CHALLENGE fighter picker ------------------------------
-  // One challenger: the LEFT card is the chosen fighter, the RIGHT card is the
-  // fixed white DUMMY target (1,000 HP), and the 20-fighter grid picks only
-  // the challenger. Tap START to run the 60.0 s challenge.
-  function paintSelect1k() {
-    paintSideCard(true);
-    var tagL = document.getElementById('tagL');
-    if (tagL) tagL.textContent = 'CHALLENGER';
-    // RIGHT card = the DUMMY sandbag
-    var sideEl = document.getElementById('sideR');
-    sideEl.style.setProperty('--rgb', '245,247,250');
-    sideEl.style.setProperty('--main', '#F5F7FA');
-    sideEl.style.setProperty('--bright', '#FFFFFF');
-    sideEl.style.setProperty('--dark', '#B9C1CF');
-    sideEl.style.setProperty('--txt', '#FFFFFF');
-    sideEl.style.setProperty('--sc', '#FFD24A');
-    sideEl.style.setProperty('--srgb', '255,210,74');
-    sideEl.classList.remove('on');
-    document.getElementById('nameR').textContent = 'DUMMY';
-    document.getElementById('barR2').style.background = '#F5F7FA';
-    var tag = document.getElementById('tagR');
-    tag.className = 'tag r ghost';
-    tag.textContent = 'TARGET';
-    var stR = document.getElementById('stateR');
-    stR.className = 'pstate off';
-    stR.innerHTML = 'HP 1,000';
-    var icR = document.getElementById('icoR');
-    icR.className = 'ico big';
-    icR.innerHTML = '<span class="em">⚪</span>';
-    var sgL = document.getElementById('segL'), sgR = document.getElementById('segR');
-    if (sgL) sgL.className = 'segbtn on l';
-    if (sgR) sgR.className = 'segbtn';
-    document.getElementById('micro').innerHTML = '<b>TAP A FIGHTER</b> TO SET CHALLENGER';
-    for (var i = 0; i < CHARS.length; i++) {
-      var ch = CHARS[i], c = SEL.cells[ch.id];
-      if (!c) continue;
-      var on = ch.id === S.L;
-      c.el.className = 'cell' + (on ? ' onL' : '');
-      c.bd.innerHTML = on ? '<span class="badge L">1P</span>' : '';
-    }
-    var si = document.getElementById('seedIn');
-    if (si && document.activeElement !== si) si.value = S.seed;
-  }
-
   function paintSelect() {
     if (isMulti()) { paintSelectM(); return; }
     if (S.mode === '2v2') { paintSelect2(); return; }
-    if (S.mode === '1k') { paintSelect1k(); return; }
     paintSideCard(true);
     paintSideCard(false);
     // LEFT | RIGHT toggle
@@ -19598,13 +19632,6 @@
   }
 
   function pick(side, id) {
-    if (S.mode === '1k') {                 // v23.6.0 — 1K CHALLENGE: one challenger (S.L)
-      if (!E.BYID[id]) return;
-      S.L = id;
-      storeSet(KEY.L, id);
-      refreshPal(); paintSelect(); unlockAudio();
-      return;
-    }
     if (S.mode === 'raid') {
       if (side < 0 || side > 2) side = 0;
       S.raid[side] = id;
@@ -19653,13 +19680,12 @@
     paintModeSel();
   }
   function enterMode(mode) {
-    if (mode !== '1v1' && mode !== '2v2' && mode !== 'ffa' && mode !== 'raid' && mode !== '1k') return;
+    if (mode !== '1v1' && mode !== '2v2' && mode !== 'ffa' && mode !== 'raid') return;
     S.mode = mode;
     storeSet(KEY.mode, mode);
     document.body.classList.remove('mode');
     document.body.classList.toggle('v2', mode === '2v2');
     document.body.classList.toggle('vm', mode === 'ffa' || mode === 'raid');
-    document.body.classList.toggle('v1k', mode === '1k');
     SEL.side = 0; SEL.slot = 0;
     if (mode === 'ffa' || mode === 'raid') buildMultiSelect();
     refreshPal();
@@ -19679,11 +19705,6 @@
       if (S.mode === 'raid') { sR.className = 'msstate sel'; sR.textContent = 'SELECTED'; }
       else { sR.className = 'msstate phase'; sR.textContent = 'NEW · BOSS'; }
     }
-    var s1k = document.getElementById('st1k');
-    if (s1k) {
-      if (S.mode === '1k') { s1k.className = 'msstate sel'; s1k.textContent = 'SELECTED'; }
-      else { s1k.className = 'msstate phase'; s1k.textContent = 'NEW · EVENT'; }
-    }
     if (sF) {
       if (S.mode === 'ffa') { sF.className = 'msstate sel'; sF.textContent = 'SELECTED'; }
       else { sF.className = 'msstate phase'; sF.textContent = 'NEW · PHASE 2'; }
@@ -19697,7 +19718,7 @@
       else { s2.className = 'msstate phase'; s2.textContent = 'NEW · PHASE 1'; }
     }
     var chip = document.getElementById('modeChip');
-    if (chip) chip.textContent = S.mode === 'ffa' ? 'FFA' : S.mode === 'raid' ? 'RAID' : S.mode === '1k' ? '1K' : S.mode;
+    if (chip) chip.textContent = S.mode === 'ffa' ? 'FFA' : S.mode === 'raid' ? 'RAID' : S.mode;
   }
 
   function setSeed(v) {
@@ -19856,9 +19877,9 @@
     if (isFinite(sd)) S.seed = Math.abs(sd) % 100000000;
     S.muted = storeGet(KEY.muted) === '1';
     var sm = storeGet(KEY.mode);
-    if (sm === '1v1' || sm === '2v2' || sm === 'ffa' || sm === 'raid' || sm === '1k') S.mode = sm;
+    if (sm === '1v1' || sm === '2v2' || sm === 'ffa' || sm === 'raid') S.mode = sm;
     var bk0 = storeGet(KEY.boss);
-    if (bk0 === 'spider' || bk0 === 'pyramid' || bk0 === 'hollowmoon') S.bossKind = bk0;
+    if (bk0 === 'spider' || bk0 === 'pyramid' || bk0 === 'hollowmoon' || bk0 === 'timebomb') S.bossKind = bk0;
     try {
       var rd0 = JSON.parse(storeGet(KEY.raid) || 'null');
       if (rd0 && rd0.length === 3 && rd0.every(function (id) { return E.BYID[id]; })) S.raid = rd0;
@@ -19931,13 +19952,11 @@
     // LEFT | RIGHT toggle (segment tabs) and the two preview cards set the side
     ['sideL', 'segL'].forEach(function (idEl) {
       document.getElementById(idEl).addEventListener('click', function () {
-        if (S.mode === '1k') return;          // v23.6.0 — 1K: only one challenger slot
         SEL.side = 0; paintSelect();
       }, false);
     });
     ['sideR', 'segR'].forEach(function (idEl) {
       document.getElementById(idEl).addEventListener('click', function () {
-        if (S.mode === '1k') return;
         SEL.side = 1; paintSelect();
       }, false);
     });
@@ -20014,7 +20033,6 @@
     setTimeout(layout, 60);
     document.body.classList.toggle('v2', S.mode === '2v2');
     document.body.classList.toggle('vm', isMulti());
-    document.body.classList.toggle('v1k', S.mode === '1k');
     if (isMulti()) buildMultiSelect();
     document.body.classList.add('mode');
     paintModeSel();
@@ -20044,6 +20062,10 @@
     // 🔺 PYRAMID tuning (sim.json pyramid.pyramidCfg; baked fallback)
     pyramidCfg: {"hp": 520, "hitCap": 6, "webVuln": 1, "eyeY": -6.0, "pupilOff": 1.1, "sweepFirst": 4, "sweepCd": 8, "sweepCd2": 7, "sweepTele": 0.7, "sweepDur": 2.4, "sweepDmg": 4.57, "sweepKnock": 0, "sweepHalfW": 0.75, "sweepTick": 0.07, "gazeFirst": 1.0, "gazeCd": 4.2, "gazeCd2": 3.6, "gazeTele": 0.55, "gazeDur": 0.35, "gazeDmg": 11.04, "gazeKnock": 0, "gazeHalfW": 0.55, "barFirst": 6, "barCd": 7, "barCd2": 6, "barTele": 0.45, "barN": 5, "barN2": 7, "barSpeed": 42, "barR": 1.6, "barLife": 3.5, "barBounce": 2, "barDmg": 7.89, "barKnock": 35, "ringFirst": 3, "ringCd": 8, "ringCd2": 6.5, "ringTele": 0.6, "ringR0": 8, "ringRMax": 48, "ringSpeed": 65, "ringBand": 2.4, "ringDmg": 9.46, "ringKnock": 85, "pillarFirst": 5.5, "pillarCd": 9, "pillarCd2": 7.5, "pillarTele": 0.8, "pillarLock": 0.28, "pillarR": 5.4, "pillarR2": 6.0, "pillarDur": 0.42, "pillarDmg": 12.62, "pillarKnock": 75, "phaseAt": 0.5, "phaseR": 15.7, "phaseDmg": 9.46, "phaseKnock": 85},
     // 🌑 HOLLOW MOON v2 tuning (sim.json hollowmoon.hollowmoonCfg; baked fallback)
+    // 💣 TIME BOMB tuning (v23.6.3): HP picked by the V8 random 3-party sweep over
+    // the confirmed 1,000..1,500 range (1,300 -> 69.8 % bomb win / 30.2 % clear
+    // over 500 games). Fixed here (no sim.json entry — 60.0 s countdown, no shell).
+    timebombCfg: {"hp": 1300, "time": 60.0, "hitCap": 0},
     hollowmoonCfg: {"hp": 325, "hitCap": 6, "webVuln": 1, "biteDmg": 3.8, "biteMul2": 1, "homeY": 15.5, "driftAmp": 6.5, "driftSpd": 0.22, "tideFirst": 2.5, "tideCd": 9, "tideTele": 0.7, "tidePull": 1.9, "tideSpd": 105, "tideHold": 6, "tideFling": 170, "tideWallDmg": 6.31, "mortarFirst": 4.5, "mortarCd": 9.5, "mortarTele": 0.85, "mortarLock": 0.28, "mortarR": 6, "mortarDmg": 11.04, "mortarKnock": 70, "rockR": 3, "rockDur": 6, "rockDmg": 4.73, "debrisN": 5, "debrisHp": 16, "debrisRespawn": 4, "debrisBonus": 6, "debrisDmg": 9.46, "debrisKnock": 0, "phaseAt": 0.5, "phaseR": 200, "phaseDmg": 6.31, "phaseKnock": 95, "crackDur": 1.1, "coreR": 8.5, "gearFirst": 3, "gearCd": 7, "gearTeeth": 10, "gearDmg": 5, "gearKnock": 0, "pullFirst": 5, "pullCd": 12, "pullTele": 0.7, "pullDur": 1.6, "pullSpd": 120, "novaDmg": 10, "novaKnock": 215, "novaWallDmg": 6.31, "invAt": 0.2, "invTele": 0.8, "invDur": 2.4, "invWallDmg": 7.89, "droneN": 4, "droneHp": 15, "droneRespawn": 6, "droneCd": 3.2, "droneTele": 0.5, "droneDmg": 5.52, "droneR": 2.4},
     watermark: 'blackpepper'
   };
@@ -20054,7 +20076,10 @@
   // switches SPIDER <-> PYRAMID)
   function multiRoster() { return S.mode === 'raid' ? S.raid.concat([S.bossKind]) : S.fighters; }
   function toggleBossKind() {
-    S.bossKind = S.bossKind === 'spider' ? 'pyramid' : S.bossKind === 'pyramid' ? 'hollowmoon' : 'spider';
+    // 🕷️ SPIDER -> 🔺 PYRAMID -> 🌑 HOLLOW MOON -> 💣 TIME BOMB -> SPIDER
+    S.bossKind = S.bossKind === 'spider' ? 'pyramid'
+               : S.bossKind === 'pyramid' ? 'hollowmoon'
+               : S.bossKind === 'hollowmoon' ? 'timebomb' : 'spider';
     storeSet(KEY.boss, S.bossKind);
     refreshPal(); paintModeSel(); paintSelect(); unlockAudio();
   }
@@ -20065,7 +20090,9 @@
       for (i = 0; i < 3; i++) fs.push({ id: S.raid[i], team: 0, hp: 100 });
       fs.push({ id: S.bossKind, team: 1, boss: true });
       return { fighters: fs, seed: seed, dmgMul: SIMCFG.bossDmgMul,
-               bossCfg: S.bossKind === 'pyramid' ? SIMCFG.pyramidCfg : S.bossKind === 'hollowmoon' ? SIMCFG.hollowmoonCfg : SIMCFG.bossCfg };
+               bossCfg: S.bossKind === 'pyramid' ? SIMCFG.pyramidCfg
+                      : S.bossKind === 'hollowmoon' ? SIMCFG.hollowmoonCfg
+                      : S.bossKind === 'timebomb' ? SIMCFG.timebombCfg : SIMCFG.bossCfg };
     }
     for (i = 0; i < S.n; i++) fs.push({ id: S.fighters[i], team: i, hp: SIMCFG.ffaHp });
     return { fighters: fs, seed: seed, dmgMul: SIMCFG.dmgMul[S.n] || 1 };
@@ -20167,7 +20194,8 @@
       nmEl.style.maxWidth = '';
       el.className = 'slot' + (id === 'spider' ? ' boss'
         : id === 'pyramid' ? ' boss pyr'
-        : id === 'hollowmoon' ? ' boss' : (SEL.slot === i ? ' on' : ''));
+        : id === 'hollowmoon' ? ' boss'
+        : id === 'timebomb' ? ' boss tb' : (SEL.slot === i ? ' on' : ''));
       el.style.setProperty('--main', palOf(id).main);
       el.style.setProperty('--txt', uiPalOf(id).bright);
     }
@@ -20185,6 +20213,8 @@
           ? 'HOLLOW MOON HP ' + (SIMCFG.hollowmoonCfg.hp || 370)
           : S.bossKind === 'pyramid'
           ? 'PYRAMID HP ' + (SIMCFG.pyramidCfg.hp || 520)
+          : S.bossKind === 'timebomb'
+          ? 'TIME BOMB HP ' + (SIMCFG.timebombCfg.hp || 1300) + ' · ' + ((SIMCFG.timebombCfg.time || 60).toFixed ? SIMCFG.timebombCfg.time.toFixed(1) : SIMCFG.timebombCfg.time) + 's'
           : 'SPIDER HP ' + (SIMCFG.bossCfg.hp || 850)) +
         ' · <b>TAP BOSS</b> TO SWITCH'
       : '<b>TAP</b> P' + (SEL.slot + 1) + ' · HP ' + SIMCFG.ffaHp;
@@ -20227,7 +20257,7 @@
     var w = (AR.s - CARD_RIN - gap * (cols - 1)) / cols;   // v23.5.11 — 268 (4P) / 178.67 (6P)
     for (var i = 0; i < n; i++) {
       var ch = S.st.b[i].ch;
-      if (ch.id === 'spider' || ch.id === 'pyramid' || ch.id === 'hollowmoon') continue;   // no bottom boss card
+      if (ch.id === 'spider' || ch.id === 'pyramid' || ch.id === 'hollowmoon' || ch.id === 'timebomb') continue;   // no bottom boss card
       var col = i % cols, row = Math.floor(i / cols);
       var x = AR.x + col * (w + gap);
       if (S.st.boss && i === 2) x = AR.x + (AR.s - CARD_RIN - w) / 2;   // centre 3rd party card in the card block
@@ -21246,6 +21276,7 @@
     ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
     if (B.kind === 'pyramid') { drawPyrFloor(st, B); ctx.restore(); return; }
     if (B.kind === 'hollowmoon') { drawHmFloor(st, B); ctx.restore(); return; }
+    if (B.kind === 'timebomb') { ctx.restore(); return; }   // 💣 TIME BOMB has no pools / telegraphs
     for (i = 0; i < B.pools.length; i++) {
       var pool = B.pools[i], px = wx(pool.x), py = wy(pool.y), pr = pool.r * unitPx;
       var fade = Math.min(1, pool.t / 1.2);
@@ -21319,6 +21350,7 @@
     ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
     if (B.kind === 'pyramid') { drawPyrFx(st, B); ctx.restore(); return; }
     if (B.kind === 'hollowmoon') { drawHmFx(st, B); ctx.restore(); return; }
+    if (B.kind === 'timebomb') { ctx.restore(); return; }   // 💣 TIME BOMB: no webs / bites
     if (B.hidden && B.cast && B.cast.kind === 'tele' && B.cast.stage === 0) {
       ctx.beginPath(); ctx.moveTo(wx(boss.x), AR.y); ctx.lineTo(wx(boss.x), wy(boss.y));
       ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.6; ctx.stroke();
@@ -21431,6 +21463,42 @@
                    gap: bossStart - (AR.x + partyW),
                    arenaTop: AR.y, arenaClear: AR.y - (partyBaseY + pfs * 0.25),
                    bossClear: AR.y - (bossBaseY + BOSS_FS * 0.25) };
+    // 💣 v23.6.3 — TIME BOMB countdown: a slim timer in the empty centre of the
+    // RAID header (party stack left, boss name right stay untouched). Amber
+    // from the start (time bomb mood), red + pulsing in the last 10 s.
+    if (B.kind === 'timebomb') {
+      var remTb = tbRemain();
+      var dangerTb = !S.st.over && remTb <= 10;
+      var critTb = !S.st.over && remTb <= 5;
+      var ptb = 0.5 + 0.5 * Math.sin(S.now * (13 + 10 * (1 - Math.min(1, remTb / 10))));
+      var ttTxt = (S.st.over && S.st.boom ? 0 : remTb).toFixed(1) + 's';
+      var cfs = 38;
+      var cfont = function (f) { return '900 ' + f.toFixed(1) + 'px ' + FONT; };
+      ctx.font = cfont(cfs);
+      var ctW = ctx.measureText(ttTxt).width;
+      var cRoom = bossStart - (AR.x + partyW) - 26;
+      if (ctW > cRoom && ctW > 1) { cfs = Math.max(16, cfs * cRoom / ctW); ctx.font = cfont(cfs); ctW = ctx.measureText(ttTxt).width; }
+      if (ctW <= cRoom) {
+        var cxm = AR.x + partyW + (bossStart - (AR.x + partyW)) / 2;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = 'rgba(5,7,12,.9)';
+        ctx.strokeText(ttTxt, cxm, bossBaseY - 2);
+        if (S.st.over) ctx.fillStyle = S.st.defused ? '#8BE7FF' : '#FF8A7A';
+        else if (dangerTb) ctx.fillStyle = 'rgb(255,' + Math.round(120 + 100 * ptb) + ',' + Math.round(88 + 66 * ptb) + ')';
+        else ctx.fillStyle = '#FFD24A';
+        ctx.fillText(ttTxt, cxm, bossBaseY - 2);
+        if (critTb) {
+          ctx.globalAlpha = 0.25 + 0.35 * ptb;
+          ctx.fillStyle = '#FF5A3C';
+          ctx.fillText(ttTxt, cxm, bossBaseY - 2);
+        }
+        ctx.restore();
+        S._hudRaid.timer = { text: ttTxt, fs: cfs, x: cxm, baseline: bossBaseY - 2, w: ctW, gap: cRoom - ctW };
+      }
+    }
   }
 
   // v23.0.1 — FFA top HUD: name rows only (no mode tag, no timer, no HP bars /
@@ -21477,15 +21545,16 @@
   function applyQuery() {
     var qs;
     try { qs = new URLSearchParams(location.search || ''); } catch (e) { qs = null; }
-    var mode = (qs && qs.get('mode')) || PAGE_MODE;
-    // v23.6.0 — hash shortcut: #1k (or #1kchallenge) opens the 1K CHALLENGE
-    try { if (/1k/i.test(location.hash || '')) mode = '1k'; } catch (e) {}
+    var qMode = qs && qs.get('mode');
+    var mode = qMode || PAGE_MODE;
+    // v23.6.3 — only the four modes exist: a retired / unknown ?mode= (e.g. the
+    // old ?mode=1k) is ignored and safely falls back to the default 1v1
+    if (qMode && mode !== '1v1' && mode !== '2v2' && mode !== 'ffa' && mode !== 'raid') mode = '1v1';
     if (mode && mode !== S.mode) { S.mode = mode; }
-    document.body.classList.toggle('v1k', S.mode === '1k');
     document.body.classList.toggle('v2', S.mode === '2v2');
     document.body.classList.toggle('vm', S.mode === 'ffa' || S.mode === 'raid');
     var bossQ = qs && qs.get('boss');
-    if (bossQ === 'spider' || bossQ === 'pyramid' || bossQ === 'hollowmoon') S.bossKind = bossQ;
+    if (bossQ === 'spider' || bossQ === 'pyramid' || bossQ === 'hollowmoon' || bossQ === 'timebomb') S.bossKind = bossQ;
     if (S.mode === 'ffa' || S.mode === 'raid') {
       document.body.classList.toggle('vm', true);
       buildMultiSelect();
@@ -21493,8 +21562,7 @@
     var chars = qs && qs.get('chars');
     if (chars) {
       var ids = chars.split(',').filter(function (id) { return E.BYID[id]; });
-      if (S.mode === '1k' && ids.length >= 1) S.L = ids[0];
-      else if (S.mode === 'raid' && ids.length >= 3) S.raid = ids.slice(0, 3);
+      if (S.mode === 'raid' && ids.length >= 3) S.raid = ids.slice(0, 3);
       else if (S.mode === 'ffa' && ids.length >= 4) {
         S.n = ids.length >= 6 ? 6 : 4;
         for (var qi = 0; qi < S.n; qi++) S.fighters[qi] = ids[qi];
@@ -21518,8 +21586,8 @@
                      enterMode: enterMode, showModeScreen: showModeScreen, paintModeSel: paintModeSel,
                      nSide: nSide, foeIdx: foeIdx, foeBody: foeBody,
                      WM: WM, drawWatermark: drawWatermark, VER: APP_VER,
-                     drawHud1k: drawHud1k, drawCards1k: drawCards1k, drawResult1k: drawResult1k,
-                     paintSelect1k: paintSelect1k, drawDummyBody: drawDummyBody, drawDummyHp: drawDummyHp,
+                     drawResultTimeBomb: drawResultTimeBomb, drawTimeBombBlast: drawTimeBombBlast,
+                     drawTimeBombBody: drawTimeBombBody, drawTimeBombText: drawTimeBombText, tbRemain: tbRemain,
                      update: update, draw: draw, AR: AR, CARD: CARD, DW: DW, DH: DH, YOFF: YOFF,
                      liveStat: liveStat,
                      banks: BANKS, hitSoundFor: hitSoundFor, sfxImpact: sfxImpact,
