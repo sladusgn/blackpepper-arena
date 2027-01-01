@@ -117,8 +117,12 @@
     // card) and then climb through 1.0222^N, and because a faster body bounces
     // MORE often, speed and damage compounded twice over: a 30 s match ended
     // with the ball at ×2,273 its base speed landing 10+ HP rams. The start is
-    // back at 1.00 (pw 0.4928) and the growth is now a soft approach to
+    // back at 1.00 (pw 0.4928) and the growth became a soft approach to
     // `boostMax` instead of an exponential — see the speedy's CHARS entry.
+    // 2027-01-01 v23.6.7 (김연후 님 확정 「속도 상한 두지마」): that soft
+    // approach and its 2.6 x ceiling are BOTH removed — every wall hit now adds
+    // a flat `bounceAdd` 0.0182 to the multiple, with no limit of any kind (see
+    // the speedy's CHARS entry).
     // Nothing else in the table moved: this is a one-character patch, so the
     // other ten rows keep the pw they were walked to.
     globalDmg: 0.6341,
@@ -423,9 +427,10 @@
     // hit used to MULTIPLY the speed (1.0222^N), and since a faster body hits
     // more walls per second the multiple ran away — ×146 inside one match, 10+
     // HP a ram at the end, so the fight was decided by who snowballed first.
-    // `bounceGain` is now the FRACTION OF THE REMAINING HEADROOM each wall hit
-    // adds, so the speed climbs toward `boostMax` and stops (a soft limit, not
-    // a clip: the multiple never stops growing, it just approaches 2.6 x).
+    // `bounceGain` became the FRACTION OF THE REMAINING HEADROOM each wall hit
+    // added, so the speed climbed toward `boostMax` and stopped (a soft limit,
+    // not a clip: the multiple never stopped growing, it just approached 2.6 x).
+    // — that rule was replaced by the v23.6.7 linear growth below.
     // `boostK` is how much of that speed the ram turns into damage — 3.2 is
     // what the 11-character walk chose for a 50 % pooled rate at the same 32 s
     // tempo (fast-bounce identity kept: still the fastest body by far, still
@@ -438,8 +443,24 @@
     // so the speed/bounce identity is kept. Pooled 57.42 -> 53.23 % (block
     // 2026122501, with the other three patches) and 51.80 % on the fresh block
     // 2026122601 (see work/balance-17-patch/REPORT.md).
+    //
+    // 2027-01-01 v23.6.7 — UNLIMITED LINEAR GROWTH (김연후 님 확정 「속도 상한
+    // 두지마」): the soft limit is gone completely. Every wall bounce now ADDS a
+    // flat `bounceAdd` to `spdBoost` —
+    //     spdBoost += bounceAdd      (no boostMax, no bounceCap, no maxMul)
+    // — so the speed multiple, the speed itself and the ram damage
+    //     contactDmg x (1 + (spdBoost - 1) x boostK) x pw x globalDmg
+    // all climb LINEARLY with the wall-bounce count and never stop. In normal
+    // play (380 SPEEDY games, 20 seeds) the multiple ends around 2.9 x (max
+    // 3.86 x, old soft cap 2.57 x) and a 120 s / 2,700-bounce stress game
+    // reaches 50 x with zero wall tunnelling (moveBody sub-steps every 0.45 r,
+    // unchanged). `bounceAdd` 0.0182 was walked on the 20-character league:
+    // 20-seed full league 7,600 games SPEEDY 50.53 % (every character 45-55 %,
+    // 0 NaN), 100-seed SPEEDY cross-check 50.79 % / 50.97 %; boostK 3.2,
+    // contactDmg 2.9, pw 0.4928 and the other 19 characters are untouched
+    // (work/20270101-v23-6-7-speedy-linear/REPORT.md).
     { id: 'speedy', en: 'SPEEDY', ko: '가속', icon: '⚡', r: 4.0, speed: 66, pw: 0.4928,
-      bounceGain: 1.0222, boostMax: 2.6, boostK: 3.2,
+      bounceAdd: 0.0182, boostK: 3.2,
       contactDmg: 2.9, contactCd: 0.34,
       ultName: 'OVERDRIVE', ultKind: 'contact', ultSpeed: 1.85, ultN: 7,
       ultDur: 1.30, ultDmg: 2.90, ultCd: 0.11 },
@@ -3655,14 +3676,13 @@
       endUlt(st, b);
     }
     if (b.id === 'speedy') {
-      // every wall hit accelerates for good — no bounceCap, no maxMul. The gain
-      // is a share of the headroom that is LEFT (`boostMax`), so the multiple
-      // approaches that soft limit instead of multiplying itself away: a wall
-      // hit adds (boostMax - spdBoost) x (bounceGain - 1), and the body's own
-      // velocity is scaled by exactly the same ratio, so the speed it flies at
-      // and the speed the card prints never disagree.
+      // v23.6.7 — every wall hit adds a FLAT `bounceAdd` to the speed multiple
+      // for good: linear and unlimited — no bounceCap, no boostMax, no maxMul
+      // (김연후 님 「속도 상한 두지마」). The body's own velocity is scaled by
+      // exactly the same ratio (new / old), so the speed it flies at and the
+      // speed the card prints never disagree.
       var was = b.spdBoost;
-      b.spdBoost = b.spdBoost + (b.ch.boostMax - b.spdBoost) * (b.ch.bounceGain - 1);
+      b.spdBoost = b.spdBoost + (b.ch.bounceAdd || 0);
       var fg = b.spdBoost / was;
       b.vx *= fg; b.vy *= fg;
       // an OVERDRIVE wall is one of the N contacts the burst is allowed

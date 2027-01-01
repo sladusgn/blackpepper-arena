@@ -17243,7 +17243,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.6.6';   // v23.6.6 — 1v1 header rollback (no vs, outer-edge names) + BOXER finisher VFX size clamp + TIME BOMB start SFX
+  var APP_VER = 'v23.6.7';   // v23.6.7 — SPEEDY unlimited linear +n growth per wall bounce (no speed cap; card SPD reads the live multiple)
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
