@@ -2306,12 +2306,82 @@
   var floorCv = null;
   var scalePx = 1;      // device px per design px
   var unitPx = 1;       // design px per world unit
+  // ⚫ v23.5.9 — arena-isolated offscreen layer (drawClippedToArena).
+  // arenaClipCv is a reusable device-pixel buffer the size of the arena rect;
+  // camZoomScl/X/Y are this frame's zoom-punch numbers, stored by draw() so
+  // the wrapper can undo the zoom on the live CTM and find the unzoomed
+  // arena window.
+  var arenaClipCv = null, arenaClipCtx = null;
+  var camZoomScl = 1, camZoomX = 0, camZoomY = 0;
 
   function makeCanvas(w, h) {
     var c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w));
     c.height = Math.max(1, Math.round(h));
     return c;
+  }
+
+  // ⚫ v23.5.9 — ARENA-ISOLATED OFFSCREEN LAYER.
+  // iOS Safari's hardware GPU canvas could still let a ctx.clip() path leak
+  // past the mat, so the arena-edge layers no longer trust clip() at all.
+  // The layer is painted into a reusable arena-sized offscreen canvas whose
+  // own bounds ARE the arena rectangle (a pixel outside the mat does not exist
+  // in the buffer), then blitted back 1:1 in device pixels.
+  //   window   = the arena rect in UNZOOMED device space (the rect the old
+  //              ctx.clip() used), camera kick included, whole device pixels
+  //              whose centres fall inside the mat.
+  //   transform = the main canvas' live CTM (kick + zoom punch included, read
+  //              with getTransform()) shifted by the window origin.
+  //   pixels    = the window of the main canvas is first copied into the
+  //              buffer (opaque), the layer is drawn straight over it, and the
+  //              window is blitted back — the same blending on the same
+  //              pixels the main canvas would have done, never wider.
+  function drawClippedToArena(drawFn) {
+    if (!ctx || !ctx.getTransform || !ctx.canvas) { drawFn(); return; }
+    var mainCv = ctx.canvas;
+    var m = ctx.getTransform();
+    var zf = 1, tx = m.e, ty = m.f;
+    // if the live CTM carries this frame's zoom punch, undo it to get the
+    // unzoomed device origin the clip window sits on (m = Base ∘ Zoom)
+    if (camZoomScl > 1.0005 && Math.abs(m.a - scalePx * camZoomScl) < 1e-3 * scalePx
+        && Math.abs(m.d - scalePx * camZoomScl) < 1e-3 * scalePx) {
+      zf = camZoomScl;
+      tx = m.e - scalePx * (1 - zf) * camZoomX;
+      ty = m.f - scalePx * (1 - zf) * camZoomY;
+    }
+    var bx = scalePx * AR.x + tx, by = scalePx * AR.y + ty, bs = scalePx * AR.s;
+    var ox = Math.ceil(bx - 0.5), oy = Math.ceil(by - 0.5);
+    var W = Math.ceil(bx + bs - 0.5) - ox, H = Math.ceil(by + bs - 0.5) - oy;
+    if (W < 1 || H < 1) return;
+    var cap = Math.ceil(bs) + 2;
+    if (!arenaClipCv) {
+      arenaClipCv = document.createElement('canvas');
+      arenaClipCv.width = cap; arenaClipCv.height = cap;
+      arenaClipCtx = arenaClipCv.getContext('2d');
+    } else if (arenaClipCv.width < W || arenaClipCv.height < H) {
+      arenaClipCv.width = Math.max(arenaClipCv.width, W, cap);
+      arenaClipCv.height = Math.max(arenaClipCv.height, H, cap);
+      arenaClipCtx = arenaClipCv.getContext('2d');
+    }
+    var off = arenaClipCtx;
+    // ① copy the arena window of the main canvas as it stands (opaque)
+    off.setTransform(1, 0, 0, 1, 0, 0);
+    off.globalAlpha = 1;
+    off.globalCompositeOperation = 'source-over';
+    off.setLineDash([]);
+    off.drawImage(mainCv, ox, oy, W, H, 0, 0, W, H);
+    // ② draw the layer with the main CTM shifted onto the window
+    off.setTransform(m.a, m.b, m.c, m.d, m.e - ox, m.f - oy);
+    var main = ctx;
+    ctx = off;
+    try { drawFn(); } finally { ctx = main; }
+    // ③ blit the window back 1:1 in device pixels — it never leaves the mat
+    main.save();
+    main.setTransform(1, 0, 0, 1, 0, 0);
+    main.globalAlpha = 1;
+    main.globalCompositeOperation = 'source-over';
+    main.drawImage(arenaClipCv, 0, 0, W, H, ox, oy, W, H);
+    main.restore();
   }
 
   function buildFloor() {
@@ -3773,7 +3843,10 @@
       }
     }
     ctx.restore();
-    ctx.restore();
+    // v23.5.9 — the stray duplicate ctx.restore() that sat here popped the
+    // camera-kick / zoom saves and left the stack short by one every frame;
+    // removed, so every layer after this point keeps the frame's kick + zoom
+    // and the save/restore stack stays balanced (underflow 0).
     tfxOff();
   }
 
@@ -5534,6 +5607,7 @@
     // the camera is in.
     var zEnv = zoomEnv();
     var zScl = 1 + ZP.mag * zEnv;
+    camZoomScl = zScl; camZoomX = ZP.x; camZoomY = ZP.y;   // v23.5.9 — for drawClippedToArena
     var zoomed = false;
     if (zScl > 1.0005) {
       ctx.save();
@@ -10405,7 +10479,21 @@
      swinging-greatsword rule). While the grab's chain is OUT (hkPhase 1..3) the
      resting weapon is not drawn at all: the chain on screen is the thrown one.
      ------------------------------------------------------------------------ */
+  // ⛓️ v23.5.9 — the front pass is painted in the arena-isolated offscreen
+  // buffer (drawClippedToArena): the buffer's own bounds cut the chain scythe
+  // at the mat edge even where ctx.clip() is ignored.
   function drawHookFront() {
+    if (!S.st) return;
+    var g;
+    for (g = 0; g < nSide(); g++) {
+      var gb = S.st.b[g];
+      if (gb && gb.ch && gb.ch.id === 'hook' && gb.hp > 0 && !(gb.ultAct > 0 && (gb.hkPhase | 0) <= 2)) break;
+    }
+    if (g >= nSide()) return;
+    drawClippedToArena(drawHookFrontLayer);
+  }
+
+  function drawHookFrontLayer() {
     if (!S.st) return;
     // ⛓️ v23.5.5: the chain scythe can reach past the mat near a wall, so the
     // front pass is clipped to the arena rect — it never spills onto the HUD / cards.
@@ -16081,7 +16169,14 @@
     ctx.fillRect(AR.x, AR.y, AR.s, AR.s);
   }
 
+  // v23.5.9 — shockwave rings and sparks are painted in the arena-isolated
+  // offscreen buffer (drawClippedToArena): the buffer itself ends at the mat.
   function drawParticles() {
+    if (!S.rings.length && !S.parts.length) return;
+    drawClippedToArena(drawParticlesLayer);
+  }
+
+  function drawParticlesLayer() {
     if (!S.rings.length && !S.parts.length) return;
     // v23.5.5: the shockwave rings and sparks are drawn outside the zoom clip,
     // so clip them to the arena rect here — a wall slam's rings/sparks cut clean
@@ -16866,7 +16961,7 @@
   // One phone screenshot then tells at a glance WHICH build is really running
   // (a stale service-worker cache shows the old id, or none at all before
   // v23.5.8). Bump APP_VER together with CACHE_NAME / the ?v= query.
-  var APP_VER = 'v23.5.8';
+  var APP_VER = 'v23.5.9';
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -17202,7 +17297,21 @@
   // the centre-of-mass guides UNDER the bodies: the small circle the body itself
   // orbits (radius = 11 % of the chain), the pivot marker, and the ball's big
   // orbit ring (dashed) around the SAME pivot — so the 1:9 orbit is readable
+  // ⚫ v23.5.9 — the CoM pivot + orbit guides are painted in the arena-isolated
+  // offscreen buffer (drawClippedToArena): the dashed orbit ring and sweep
+  // trail are cut at the wall by the buffer bounds, not by ctx.clip().
   function drawIronballUnder() {
+    if (!S.st) return;
+    var g;
+    for (g = 0; g < nSide(); g++) {
+      var gb = S.st.b[g];
+      if (gb && gb.ch && gb.ch.id === 'ironball' && gb.hp > 0 && gb.ibInit && (gb.ibState || 'held') === 'held') break;
+    }
+    if (g >= nSide()) return;
+    drawClippedToArena(drawIronballUnderLayer);
+  }
+
+  function drawIronballUnderLayer() {
     if (!S.st) return;
     ctx.save();
     // ⚫ v23.5.3: restore the arena-rect clip — the ball still spins past the
@@ -17237,7 +17346,20 @@
     ctx.restore();
   }
 
+  // ⚫ v23.5.9 — the iron ball, chain and sweep trail are painted in the
+  // arena-isolated offscreen buffer (drawClippedToArena).
   function drawIronballFront() {
+    if (!S.st) return;
+    var g;
+    for (g = 0; g < nSide(); g++) {
+      var gb = S.st.b[g];
+      if (gb && gb.ch && gb.ch.id === 'ironball' && gb.hp > 0 && gb.ibInit) break;
+    }
+    if (g >= nSide()) return;
+    drawClippedToArena(drawIronballFrontLayer);
+  }
+
+  function drawIronballFrontLayer() {
     if (!S.st) return;
     ctx.save();
     // ⚫ v23.5.3: restore the arena-rect clip so the iron ball, chain and sweep
@@ -17357,7 +17479,13 @@
   }
 
   // the dust puffs (radial, warm beige/brown/grey-brown) and the chips of the landing
+  // ⚫ v23.5.9 — dust + debris are painted in the arena-isolated offscreen buffer.
   function drawIronballFx() {
+    if (!S.ibDust.length && !S.ibDebris.length) return;
+    drawClippedToArena(drawIronballFxLayer);
+  }
+
+  function drawIronballFxLayer() {
     if (!S.ibDust.length && !S.ibDebris.length) return;
     // ⚫ v23.5.4: the landing dust + chips are drawn outside the zoom clip, so
     // clip them to the arena rect here — nothing bleeds onto the HUD / cards.
