@@ -1752,6 +1752,27 @@
 
   function charOf(id) { return BYID[id] || CHARS[0]; }
 
+  /* ============================================================ 1K CHALLENGE ====
+     2027-01-01 — DEDICATED MODE (not a roster character: DUMMY is NOT in CHARS
+     / BYID and never enters the 20-fighter roster). One fighter against a big
+     white sandbag in the middle of the arena: HP 1,000, no attack of any kind
+     (no weapon, no contact, no ultimate), slow drift + the arena's own moon
+     gravity / wall bounce. The mode has its own create1k() state (st.mode
+     '1k', maxT 60.0 s, st.dmg1k = exact damage dealt to the dummy) and reuses
+     the UNTOUCHED 1v1 step() physics — every 1v1/2v2/FFA/RAID path never sees
+     any of this (st.mode is never '1k' there, st.maxT is undefined there). */
+  var K_MAX_T = 60;          // 1K CHALLENGE time limit (seconds)
+  var K_DUMMY_HP = 1000;     // the sandbag's whole bar
+  var DUMMY_CH = {
+    id: 'dummy', en: 'DUMMY', ko: '샌드백', icon: '⚪',
+    r: 9.6,                  // big white ball (~30 % of the 65-u floor)
+    speed: 11,               // slow bob (roster 47-66): bounces around the floor
+    pw: 0,                   // declares no damage anywhere
+    // no omega (no weapon swing), no contactDmg, no ultDur -> every offensive
+    // tick in step() is a no-op for this body: it can never hurt the player
+    omega: 0
+  };
+
   /* ------------------------------------------------------------- math bits */
   function len2(x, y) { return Math.sqrt(x * x + y * y); }
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
@@ -2045,6 +2066,7 @@
   function create(cfg) {
     cfg = cfg || {};
     if (cfg.mode === '2v2') return create2(cfg);
+    if (cfg.mode === '1k') return create1k(cfg);
     var L = charOf(cfg.L || 'sword'), R = charOf(cfg.R || 'speedy');
     var seed = (cfg.seed === undefined ? 1 : cfg.seed) >>> 0;
     var st = {
@@ -2131,6 +2153,67 @@
     if (R.id === 'clone') B.dmg = cellDmg(R, 1);
     st.b = [A, B];
     st.mode = '1v1'; st.fighters = st.b;
+    return st;
+  }
+
+  /* ------------------------------------------------------- 1K CHALLENGE (mode)
+     st.mode '1k' — side 0 = the challenger (cfg.L, any roster character),
+     side 1 = the DUMMY sandbag at the arena centre. Same state shape as the
+     1v1 create() so step() runs the untouched 1v1 loop against it:
+       · maxT .......... 60.0 s clock (STATS.maxTime stays 76 for the 4 modes)
+       · dmg1k ......... exact damage dealt to the dummy (hurt + biteBody)
+       · clear ......... true when the dummy's 1,000 HP is spent
+     The dummy's opening direction is its own slow drift, drawn from st.rng
+     exactly like the player's launch (launchAngle + ±2 % jitter), so a seed
+     reproduces the whole challenge frame for frame. */
+  function create1k(cfg) {
+    var P = charOf(cfg.L || 'sword');
+    var seed = (cfg.seed === undefined ? 1 : cfg.seed) >>> 0;
+    var st = {
+      L: P.id, R: DUMMY_CH.id,
+      seed: seed, rng: mulberry32(seed),
+      t: 0, over: false, winner: -1, quiet: !!cfg.quiet,
+      ev: [], b: [], clones: [], bullets: [], tEnd: 0, order: 0,
+      venom: [{ n: 0, stacks: [], acc: 0, emitT: 0 },
+              { n: 0, stacks: [], acc: 0, emitT: 0 }],
+      bombs: [], chips: [],
+      ultN: [0, 0], ultAt: [[], []],
+      koFlash: 0, shake: 0, hkHold: 0,
+      mode: '1k', maxT: K_MAX_T, tLimit: K_MAX_T, kHp: K_DUMMY_HP,
+      dmg1k: 0, clear: false
+    };
+    var rng = st.rng;
+    var A = bodyOf(0, P), B = bodyOf(1, DUMMY_CH);
+    A.x = W * 0.22; A.y = W * 0.5 + (rng() - 0.5) * W * 0.08;
+    B.x = W * 0.5; B.y = W * 0.5;                    // the dummy starts dead centre
+    B.hp = K_DUMMY_HP; B.maxHp = K_DUMMY_HP;
+    // the challenger's opening launch: the 1v1 create() rule (fully random
+    // direction away from the wall axes, ±2 % speed jitter)
+    var a0 = launchAngle(rng);
+    var a1 = launchAngle(rng);
+    var j0 = 0.980 + rng() * 0.040;
+    var j1 = 0.980 + rng() * 0.040;
+    A.vx = Math.cos(a0) * A.base * j0; A.vy = Math.sin(a0) * A.base * j0;
+    A.spdJit = j0;
+    if (P.id === 'rook') {
+      var rsA = rookSnapAxis(A.vx, A.vy); A.vx = rsA.x; A.vy = rsA.y;
+      A.rkAxis = rsA.x !== 0 ? 0 : 1;
+      A.rkSign = rsA.x !== 0 ? (rsA.x >= 0 ? 1 : -1) : (rsA.y >= 0 ? 1 : -1);
+    }
+    // the dummy's slow bob: its own (small) speed in a random direction; the
+    // ordinary moveBody() moon gravity + floor hop + wall bounce carry it
+    B.vx = Math.cos(a1) * B.base * j1; B.vy = Math.sin(a1) * B.base * j1;
+    B.spdJit = j1;
+    A.wep.ang = rng() * TAU;
+    B.wep.ang = rng() * TAU + Math.PI;
+    A.wep.angVel = (P.omega || 0) * (0.985 + rng() * 0.03);
+    B.wep.angVel = 0;
+    A.jit = P.omega ? A.wep.angVel / P.omega : 1;
+    B.jit = 1;
+    A.ang = A.wep.ang; B.ang = B.wep.ang;
+    if (P.swingArc) { A.restA = A.wep.ang; A.restInit = true; }
+    if (P.id === 'clone') A.dmg = cellDmg(P, 1);
+    st.b = [A, B]; st.fighters = st.b;
     return st;
   }
 
@@ -2714,6 +2797,7 @@
       return;
     }
     vic.hp -= d;
+    if (st.mode === '1k' && vic === st.b[1]) st.dmg1k += d;   // 1K CHALLENGE: exact damage dealt to the dummy
     vic.flash = 1; vic.hitGlow = 1;
     // 🧛 THE DRAIN — a vampire heals off the HP its own blow just took, read
     // from the very number booked above (so a card, the bar and the drain can
@@ -4378,6 +4462,7 @@
     if (ent.ch && ent.ch.frail) bite *= ent.ch.frail;
     bite *= dmgScale(st);
     ent.hp -= bite;
+    if (st.mode === '1k' && ent === st.b[1]) st.dmg1k += bite;   // 1K CHALLENGE: poison ticks count too
     if (ent.hp <= 0) {
       if (ent.id === 'clone') {
         // the cell in the body slot: it pops here, step() hands the slot on
@@ -9795,25 +9880,41 @@
     // KO and on the clock alike (a pin can only ever be the hook's own). This
     // runs ONLY on the ending step: a hold in a fight that is still going is
     // the hook's own and is released by hookSlam/hookGrabEnd.
-    if ((A.hp <= 0 || B.hp <= 0 || st.t >= STATS.maxTime) && (st.hkHold || A.pin || B.pin)) {
+    var kLimitT = st.maxT || STATS.maxTime;      // 1K CHALLENGE: 60.0 s (all other modes: STATS.maxTime)
+    if ((A.hp <= 0 || B.hp <= 0 || st.t >= kLimitT) && (st.hkHold || A.pin || B.pin)) {
       A.pin = false; B.pin = false;
       for (var pk = 0; pk < st.clones.length; pk++) st.clones[pk].pin = false;
       st.hkHold = 0;
     }
     if (A.hp <= 0 || B.hp <= 0) {
       st.over = true; st.tEnd = st.t;
+      if (st.mode === '1k') {
+        // 1K CHALLENGE: the dummy's 1,000 HP is spent -> CLEAR. (The player can
+        // only pay self-prices down to a 1 HP floor, so only the dummy falls.)
+        st.clear = !(B.hp > 0);
+        st.winner = st.clear ? 0 : -1;
+        if (st.clear) B.hp = Math.min(B.hp, 0);
+        pushEv(st, { k: 'ko', x: B.x, y: B.y, s: 0, v: 1, d: 0 });
+      } else {
       var ta = hpTotal(st, 0), tb = hpTotal(st, 1);
       if (A.hp <= 0 && B.hp <= 0) st.winner = ta > tb ? 0 : (tb > ta ? 1 : (st.rng() < 0.5 ? 0 : 1));
       else st.winner = A.hp <= 0 ? 1 : 0;
       if (st.winner === 0) B.hp = Math.min(B.hp, 0); else A.hp = Math.min(A.hp, 0);
       pushEv(st, { k: 'ko', x: 0, y: 0, s: st.winner, d: 0 });
-    } else if (st.t >= STATS.maxTime) {
+      }
+    } else if (st.t >= kLimitT) {
       st.over = true; st.tEnd = st.t;
+      if (st.mode === '1k') {
+        // 1K CHALLENGE: the 60.0 s clock ran out -> TIMEOUT (accumulated damage stands)
+        st.clear = false; st.winner = -1;
+        pushEv(st, { k: 'timeout', x: 0, y: 0, s: -1, v: 1, d: 0 });
+      } else {
       var ha = hpTotal(st, 0), hb = hpTotal(st, 1);
       if (ha > hb + 0.01) st.winner = 0;
       else if (hb > ha + 0.01) st.winner = 1;
       else st.winner = st.rng() < 0.5 ? 0 : 1;
       pushEv(st, { k: 'timeout', x: 0, y: 0, s: st.winner, d: 0 });
+      }
     }
   }
 
@@ -11498,6 +11599,22 @@
     };
   }
 
+  /* ------------------------------------------------------- 1K CHALLENGE sim */
+  function simulate1k(cfg) {
+    cfg = cfg || {};
+    var st = create({ mode: '1k', L: cfg.L, seed: cfg.seed, quiet: true });
+    var guard = Math.ceil((st.maxT || K_MAX_T) / DT) + 32;
+    while (!st.over && guard-- > 0) step(st, DT);
+    var tt = st.tEnd || st.t;
+    return {
+      L: st.L, seed: st.seed, over: st.over, clear: !!st.clear,
+      t: tt, tEnd: st.tEnd, dmg: st.dmg1k, hp: st.b[1].hp, hp0: st.b[0].hp,
+      dps: tt > 0 ? st.dmg1k / tt : 0, ultN: st.ultN[0],
+      nan: (!isFinite(st.b[0].hp) || !isFinite(st.b[1].hp) || !isFinite(st.b[1].x) ||
+            !isFinite(st.b[1].y) || !isFinite(st.dmg1k) || !isFinite(st.b[0].ult)) ? 1 : 0
+    };
+  }
+
   /* ------------------------------------------------------- balance patching */
   function setBalance(json) {
     var cfg = typeof json === 'string' ? JSON.parse(json) : json;
@@ -11563,6 +11680,7 @@
     W: W, H: H, DT: DT,
     STATS: STATS, CHARS: CHARS, BYID: BYID,
     charOf: charOf, create: create, step: step, simulate: simulate, coastWinner: coastWinner,
+    DUMMY_CH: DUMMY_CH, K_MAX_T: K_MAX_T, K_DUMMY_HP: K_DUMMY_HP, create1k: create1k, simulate1k: simulate1k,
     foeOf: foeOf, teamHp: teamHp, teamAlive: teamAlive,
     createMulti: createMulti, stepMulti: stepMulti, simulateMulti: simulateMulti,
     BOSS_CFG: BOSS_CFG, SPIDER_CH: SPIDER_CH, BROOD_CH: BROOD_CH,

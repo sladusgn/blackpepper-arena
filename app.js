@@ -117,6 +117,8 @@
     // 클레이 오렌지-레드 바디. 검은 철구(#07080B~#6B7686)와 확실히 갈리도록 밝은
     // 난색을 쓰고, 로스터의 크림슨(HAMMER)/오렌지(SHOOTER)/골드(SPEAR)와도 구분된다
     ironball: { main:'#B56048', bright:'#E18C6A', dark:'#622E1E', rgb:'181,96,72' },    // 트랙 클레이 (매트) · 20번째
+    // ⚪ DUMMY — 1K CHALLENGE 전용 샌드백 (로스터 아님, v23.6.0): 고대비 흰 공
+    dummy:   { main:'#F5F7FA', bright:'#FFFFFF', dark:'#B9C1CF', rgb:'245,247,250' },
     // 🕷️ SPIDER BOSS (RAID 전용, 로스터 아님) — 검보라: main #3A2B57 / bright #7159A8 / dark #150E28
     spider:  { main:'#3A2B57', bright:'#7159A8', dark:'#150E28', rgb:'58,43,87' },
     // 🔺 PYRAMID BOSS (RAID 전용, 로스터 아님) — 지폐의 탁한 금: main #8A7A4A /
@@ -283,6 +285,13 @@
       P[0] = P[1] = TEAM_BLACK; P[2] = P[3] = TEAM_SILVER;
       U[0] = U[1] = TEAM_BLACK_UI; U[2] = U[3] = TEAM_SILVER_UI;
       C.left = TEAM_BLACK.bright; C.right = TEAM_SILVER.main;
+      if (floorCv) buildFloor();
+      return;
+    }
+    if (S.mode === '1k') {              // v23.6.0 — 1K CHALLENGE: challenger vs the white DUMMY
+      P[0] = palOf(S.L); U[0] = uiPalOf(S.L);
+      P[1] = PAL.dummy; U[1] = PAL.dummy;
+      C.left = P[0].main; C.right = PAL.dummy.main;
       if (floorCv) buildFloor();
       return;
     }
@@ -697,6 +706,7 @@
     if (id === 'spider') return E.SPIDER_CH;
     if (id === 'pyramid') return E.PYRAMID_CH;
     if (id === 'hollowmoon') return E.HOLLOWMOON_CH;
+    if (id === 'dummy') return E.DUMMY_CH;        // v23.6.0 — 1K CHALLENGE sandbag (never in the roster)
     return E.BYID[id] || CHARS[0];
   }
   function isLeft(side) { return side === 0; }
@@ -4990,6 +5000,7 @@
     refreshPal();                       // this pair's colours for this match
     if (isMulti()) S.st = E.createMulti(multiCfg(S.seed));
     else if (S.mode === '2v2') S.st = E.create({ mode: '2v2', L: S.team[0], R: S.team[1], seed: S.seed });
+    else if (S.mode === '1k') S.st = E.create({ mode: '1k', L: S.L, seed: S.seed });   // v23.6.0 — 1K CHALLENGE
     else S.st = E.create({ L: S.L, R: S.R, seed: S.seed });
     var NSIDE = S.st.b.length;
     S.phase = 'count';
@@ -5127,8 +5138,9 @@
         S.phase = 'over';
         S.overAt = S.now;
         stopHeldSfx(0.05);             // 🕷️ v21.1 — the venom pool bed (and any held clip) fades out on the KO frame
-        if (!S.muted) { playSfx('win'); }
-        S.flash = 1;
+        // v23.6.0 — 1K CHALLENGE: the clear rings the win sting; a 60 s timeout is a neutral tick
+        if (!S.muted) { playSfx(S.st.mode === '1k' && !S.st.clear ? 'tick' : 'win'); }
+        S.flash = (S.st.mode === '1k' && !S.st.clear) ? 0.55 : 1;
       }
     } else if (S.phase === 'over') {
       if (S.st && E.coastWinner) E.coastWinner(S.st, dt);
@@ -8399,9 +8411,13 @@
      chasing. The lead ball's own number is unchanged (drawHpNum, small=false).
      Nothing about the fight changes: this only decides which pixels are on top. */
   function drawHpLabels() {
+    var k1 = !!(S.st && S.st.mode === '1k');
     for (var s = 0; s < nSide(); s++) {
       var b = S.st.b[s];
-      if (!b || !(b.hp > 0)) continue;
+      if (!b) continue;
+      if (b.ch && b.ch.id === 'dummy') { drawDummyHp(b); continue; }   // v23.6.0 — 1K: the big black number inside the white ball
+      if (k1) continue;                                                // v23.6.0 — 1K: the challenger carries no HP read-out
+      if (!(b.hp > 0)) continue;
       // 🔺 pyramid shows its under-body HP number too, like the spider (user 2026-12-27)
       // 🩸 the vampire's own number carries the blood still burning off, the
       // same total the top bar shows (0 for every other fighter)
@@ -8410,12 +8426,80 @@
       drawHpNum(hpx, hpy, b.r * unitPx,
                 b.hp + (S.bloodDrainUI[s] || 0), false);
     }
+    if (k1) return;                                                    // v23.6.0 — 1K: no clone-cell HP numbers either
     var cl = S.st.clones;
     for (var i = 0; i < cl.length; i++) {
       var c = cl[i];
       if (c.dead || c.hp <= 0) continue;
       drawHpNum(wx(c.x), wy(c.y), c.r * unitPx, c.hp, true);
     }
+  }
+
+  /* ================================================== v23.6.0 · 1K CHALLENGE DUMMY
+     The white sandbag body of the 1K CHALLENGE mode (mode-only: never in the
+     20-fighter roster). A big high-contrast WHITE ball inside a thick ink rim;
+     it keeps the arena's ordinary hit feel — the squash frame (squashBegin),
+     the white recoil flash and the engine's own `flash` wash — and carries no
+     face, no weapon and no gauge ring. Its HP is the big BLACK number drawn
+     straight inside the ball by drawDummyHp(). */
+  function drawDummyBody(x, y, r, b, side) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#F7F9FC';
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.clip();
+    // soft top light over the white body, quiet shade at the floor
+    var tl = ctx.createLinearGradient(x, y - r, x, y + r * 0.55);
+    tl.addColorStop(0, 'rgba(255,255,255,.85)');
+    tl.addColorStop(1, 'rgba(186,195,211,.30)');
+    ctx.fillStyle = tl;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    if (b.flash > 0.02) {
+      ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.26, b.flash * 0.40) + ')';
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    recoilFlash(S.hitrec[side], x, y, r);
+    ctx.restore();
+    // the thick ink rim (outer edge = the collision circle)
+    var rimW = Math.max(6.2, r * 0.085);
+    ctx.beginPath();
+    ctx.arc(x, y, r - rimW / 2, 0, Math.PI * 2);
+    ctx.strokeStyle = RIM;
+    ctx.lineWidth = rimW;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, r + 0.8, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.18)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // the DUMMY's HP: the big BLACK number inside the white ball, sized to the
+  // circle (four digits fit when the bar reads 1000) and centred every frame.
+  // At 0 HP it stays as a dimmed 0 under the CLEAR banner.
+  function drawDummyHp(b) {
+    var x = wx(b.x), y = wy(b.y), r = b.r * unitPx;
+    var txt = String(Math.max(0, Math.ceil(b.hp)));
+    var fs = r * 1.02;
+    ctx.save();
+    ctx.font = '900 ' + fs.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
+    var tw = ctx.measureText(txt).width;
+    var maxW = r * 1.58;
+    if (tw > maxW) {
+      fs *= maxW / tw;
+      ctx.font = '900 ' + fs.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif';
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#0A0C10';
+    ctx.globalAlpha = b.hp > 0 ? 1 : 0.45;
+    ctx.fillText(txt, x, y + fs * 0.03);
+    ctx.restore();
   }
 
   /* ============================================ 🩸 THE BLEEDING BODY ══
@@ -9530,8 +9614,17 @@
   function drawBodies() {
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
-      if (!(b.hp > 0)) continue;
+      // v23.6.0 — 1K CHALLENGE: the white DUMMY stays on screen at 0 HP (its big
+      // black number reads 0 under the CLEAR banner); every other body hides at 0
+      var dummy1k = !!(b.ch && b.ch.id === 'dummy' && S.st.mode === '1k');
+      if (!(b.hp > 0) && !dummy1k) continue;
       var x = wx(b.x), y = wy(b.y), r = b.r * unitPx;
+      if (dummy1k) {
+        var sqD = squashBegin(S.hitrec[side], x, y);
+        drawDummyBody(x, y, r, b, side);
+        if (sqD) ctx.restore();
+        continue;
+      }
       // ⚫ IRONBALL — the drawn body sits at b.ibPx/b.ibPy once the engine has
       // initialised the kit (b.ibInit, first ironballTick). Before that (t=0
       // frame) ibPx/ibPy still hold the engine's 0 defaults, so fall back to
@@ -16986,7 +17079,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.5.11';
+  var APP_VER = 'v23.6.0';   // v23.6.0 candidate — 1K CHALLENGE mode
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -17137,10 +17230,62 @@
 
   // v23.0.0 (A안) — 1v1: two mirrored slim cards (174px tall @1080×1920).
   // Line 1: ULT name + % / ACTIVE · gauge 8px · Line 2: ONE big stat (84px).
+  // ---- v23.6.0 · 1K CHALLENGE bottom slim card -----------------------------
+  // ONE wide slab that keeps the v23.5.11 safe area (left = AR.x, right edge
+  // AR.x + AR.s - CARD_RIN, so the Reels right-hand buttons stay clear):
+  //   DAMAGE  xxx / 1000      DPS  xx.xx      + a thin progress rail
+  function drawCards1k() {
+    if (!S.st || !S.st.b) return;
+    var x = AR.x, w = AR.s - CARD_RIN, y = CARD.y, h = 96, pad = 16;
+    var pal = U[0] || palOf(S.L), col = pal.main;
+    var dmg = Math.max(0, Math.min(1000, S.st.dmg1k || 0));
+    var tEl = S.st.over ? (S.st.tEnd || S.st.t) : Math.max(S.st.t, 1 / 60);
+    var dps = dmg / Math.max(0.05, tEl);
+    ctx.save();
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(255,255,255,.028)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = hexA(col, 0.45);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    ctx.fillStyle = col;
+    ctx.fillRect(x, y, 2.5, h);
+    // left block — accumulated damage
+    ctx.textAlign = 'left';
+    ctx.font = '800 13px "JetBrains Mono",monospace';
+    ctx.fillStyle = '#8F9CB5';
+    ctx.fillText('DAMAGE', x + pad, y + 26);
+    var numTxt = String(Math.floor(dmg));
+    ctx.font = '800 50px ' + CARD_FONT;
+    ctx.fillStyle = col;
+    ctx.fillText(numTxt, x + pad, y + 76);
+    var nw = ctx.measureText(numTxt).width;
+    ctx.font = '800 24px "JetBrains Mono",monospace';
+    ctx.fillStyle = '#8F9CB5';
+    ctx.fillText('/ 1000', x + pad + nw + 8, y + 75);
+    // right block — DPS (damage per second)
+    ctx.textAlign = 'right';
+    var rx = x + w - pad;
+    ctx.font = '800 13px "JetBrains Mono",monospace';
+    ctx.fillStyle = '#8F9CB5';
+    ctx.fillText('DPS', rx, y + 26);
+    ctx.font = '800 44px ' + CARD_FONT;
+    ctx.fillStyle = pal.bright;
+    ctx.fillText(dps.toFixed(2), rx, y + 76);
+    // thin progress rail inside the slab bottom
+    var bx = x + pad, bw = w - pad * 2, ry2 = y + h - 11;
+    ctx.fillStyle = 'rgba(255,255,255,.09)';
+    ctx.fillRect(bx, ry2, bw, 4);
+    ctx.fillStyle = col;
+    ctx.fillRect(bx, ry2, bw * (dmg / 1000), 4);
+    ctx.restore();
+  }
+
   function drawCards() {
     if (!S.st) return;
     if (S.st.multi) { drawCardsM(); return; }
     if (S.st.mode === '2v2') { drawCards2(); return; }
+    if (S.st.mode === '1k') { drawCards1k(); return; }
     var w = CARD_W, h = CARD.h, y = CARD.y, pad = 12;    // v23.5.11 — 268d, right edge inset 60d
 
     for (var side = 0; side < nSide(); side++) {
@@ -18943,9 +19088,65 @@
   // shrink together (never below 30d). 'vs' stays 20d and drops to baseline 72
   // so it reads centred on the taller names.
   var HUD1_FS = 48, HUD1_BASE = 82.5, HUD1_VS_PAD = 14, HUD1_MIN_FS = 30;
+  // ---- v23.6.0 · 1K CHALLENGE top header -----------------------------------
+  // Lives ONLY in the empty band above the mat (design y < AR.y = 98 -> device
+  // y < 424 @1080×1920): line 1 "Can {ICON} {NAME} deal 1K damage in 60s?",
+  // line 2 the big countdown 60.0s -> 0.0s. Nothing enters the arena rect.
+  function drawHud1k() {
+    if (!S.st || !S.st.b) return;
+    var ch = charOf(S.st.b[0].id);
+    var pal = U[0] || palOf(S.L);
+    var tEl = S.st.over ? (S.st.tEnd || S.st.t) : S.st.t;
+    var rem = Math.max(0, 60 - tEl);
+    var head = 'Can ', tail = ' deal 1K damage in 60s?';
+    var fOf = function (f) { return '800 ' + f.toFixed(1) + 'px "Barlow Condensed","Pretendard",sans-serif'; };
+    ctx.save();
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    var fs = 34;
+    ctx.font = fOf(fs);
+    var wHead = ctx.measureText(head).width, wIco = ctx.measureText(ch.icon).width;
+    var wName = ctx.measureText(ch.en).width, wTail = ctx.measureText(tail).width;
+    var wSp = ctx.measureText(' ').width;
+    var total = wHead + wIco + wSp + wName + wTail;
+    var maxW = AR.s + 24;
+    if (total > maxW) {
+      fs = Math.max(20, fs * maxW / total);
+      ctx.font = fOf(fs);
+      wHead = ctx.measureText(head).width; wIco = ctx.measureText(ch.icon).width;
+      wName = ctx.measureText(ch.en).width; wTail = ctx.measureText(tail).width;
+      wSp = ctx.measureText(' ').width;
+      total = wHead + wIco + wSp + wName + wTail;
+    }
+    var hx = DW / 2 - total / 2, hy = 36;
+    ctx.fillStyle = '#E9EEF8';
+    ctx.fillText(head, hx, hy); hx += wHead;
+    ctx.fillText(ch.icon, hx, hy); hx += wIco;
+    ctx.fillText(' ', hx, hy); hx += wSp;
+    ctx.fillStyle = pal.bright;
+    ctx.fillText(ch.en, hx, hy); hx += wName;
+    ctx.fillStyle = '#E9EEF8';
+    ctx.fillText(tail, hx, hy);
+    // the big timer: 60.0s -> 0.0s countdown (amber in the last 10 s).
+    // Once over: CLEAR freezes it on the clear time (gold, same as the banner),
+    // TIME UP sits on 0.0s (red).
+    var ttxt = rem.toFixed(1) + 's';
+    var tcol = '#FFFFFF';
+    if (S.st.over) {
+      if (S.st.clear) { ttxt = (S.st.tEnd || S.st.t).toFixed(1) + 's'; tcol = '#FFD24A'; }
+      else { ttxt = '0.0s'; tcol = '#FF8A7A'; }
+    } else if (rem <= 10) tcol = '#FFD24A';
+    ctx.textAlign = 'center';
+    ctx.font = '900 52px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.fillStyle = tcol;
+    ctx.fillText(ttxt, DW / 2, 93);
+    ctx.restore();
+  }
+
   function drawHud() {
     if (S.st && S.st.multi) { drawHudM(); return; }
     if (S.st && S.st.mode === '2v2') { drawHud2(); return; }
+    if (S.st && S.st.mode === '1k') { drawHud1k(); return; }
     var L = charOf(S.L), R = charOf(S.R);
     ctx.textBaseline = 'alphabetic';
     var fs = HUD1_FS;
@@ -18968,6 +19169,49 @@
     ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,.30)';
     ctx.fillText('vs', DW / 2, 72);
+  }
+
+  // ---- v23.6.0 · 1K CHALLENGE result banner --------------------------------
+  // CLEAR  -> "CLEAR!" / "CLEAR IN 50.3s"
+  // TIME UP-> "TIME UP!" / "427 / 1000"
+  // Painted inside the mat over a dark plate so the result reads over any
+  // effect still fading on the floor. Same fade-in as the 1v1 K.O. banner.
+  function drawResult1k(ovT) {
+    var k = Math.min(1, ovT / 0.18);
+    var clearK = !!S.st.clear;
+    var tEndK = S.st.tEnd || S.st.t;
+    var t1 = clearK ? 'CLEAR!' : 'TIME UP!';
+    var t2 = clearK ? ('CLEAR IN ' + tEndK.toFixed(1) + 's')
+                    : (String(Math.floor(Math.min(1000, S.st.dmg1k || 0))) + ' / 1000');
+    var cx = DW / 2, cy = AR.y + AR.s / 2;
+    var bw = AR.s - 36, bh = 154;
+    ctx.save();
+    ctx.globalAlpha = k * 0.98;
+    ctx.beginPath();
+    awRR(cx - bw / 2, cy - bh / 2, bw, bh, 18);
+    ctx.fillStyle = 'rgba(6,9,15,.88)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = clearK ? 'rgba(255,210,74,.92)' : 'rgba(255,138,122,.85)';
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    ctx.font = '900 italic 74px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = 'rgba(0,0,0,.90)';
+    ctx.strokeText(t1, cx, cy - 30);
+    ctx.fillStyle = clearK ? '#FFD24A' : '#FF8A7A';
+    ctx.fillText(t1, cx, cy - 30);
+    ctx.font = '900 46px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = 'rgba(0,0,0,.90)';
+    ctx.strokeText(t2, cx, cy + 34);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(t2, cx, cy + 34);
+    ctx.restore();
+    ctx.textBaseline = 'alphabetic';
   }
 
   function drawOverlays() {
@@ -18994,6 +19238,9 @@
     if (S.phase === 'over' && S.st) {
       var ovT = S.now - S.overAt - 0.25;
       if (ovT > 0) {
+        if (S.st.mode === '1k') {
+          drawResult1k(ovT);
+        } else {
         var k = Math.min(1, ovT / 0.25);
         if (S.st.multi) {
           // a simultaneous wipe (every fighter hp <= 0 on the same step) leaves
@@ -19046,6 +19293,7 @@
         ctx.fillText('Next fight in 6h', DW / 2, by + 22);
         ctx.restore();
         ctx.textBaseline = 'alphabetic';
+        }
         }
       }
     }
@@ -19208,6 +19456,7 @@
     document.getElementById(isL ? 'nameL' : 'nameR').textContent = ch.en;
     document.getElementById(isL ? 'barL2' : 'barR2').style.background = mp.main;
     var tag = document.getElementById(isL ? 'tagL' : 'tagR');
+    tag.textContent = isL ? 'LEFT' : 'RIGHT';
     tag.className = 'tag ' + (isL ? 'l' : 'r') + (active ? '' : ' ghost');
     var st = document.getElementById(isL ? 'stateL' : 'stateR');
     st.className = 'pstate ' + (active ? 'on' : 'off');
@@ -19253,9 +19502,54 @@
     if (si && document.activeElement !== si) si.value = S.seed;
   }
 
+  // ---- v23.6.0 · 1K CHALLENGE fighter picker ------------------------------
+  // One challenger: the LEFT card is the chosen fighter, the RIGHT card is the
+  // fixed white DUMMY target (1,000 HP), and the 20-fighter grid picks only
+  // the challenger. Tap START to run the 60.0 s challenge.
+  function paintSelect1k() {
+    paintSideCard(true);
+    var tagL = document.getElementById('tagL');
+    if (tagL) tagL.textContent = 'CHALLENGER';
+    // RIGHT card = the DUMMY sandbag
+    var sideEl = document.getElementById('sideR');
+    sideEl.style.setProperty('--rgb', '245,247,250');
+    sideEl.style.setProperty('--main', '#F5F7FA');
+    sideEl.style.setProperty('--bright', '#FFFFFF');
+    sideEl.style.setProperty('--dark', '#B9C1CF');
+    sideEl.style.setProperty('--txt', '#FFFFFF');
+    sideEl.style.setProperty('--sc', '#FFD24A');
+    sideEl.style.setProperty('--srgb', '255,210,74');
+    sideEl.classList.remove('on');
+    document.getElementById('nameR').textContent = 'DUMMY';
+    document.getElementById('barR2').style.background = '#F5F7FA';
+    var tag = document.getElementById('tagR');
+    tag.className = 'tag r ghost';
+    tag.textContent = 'TARGET';
+    var stR = document.getElementById('stateR');
+    stR.className = 'pstate off';
+    stR.innerHTML = 'HP 1,000';
+    var icR = document.getElementById('icoR');
+    icR.className = 'ico big';
+    icR.innerHTML = '<span class="em">⚪</span>';
+    var sgL = document.getElementById('segL'), sgR = document.getElementById('segR');
+    if (sgL) sgL.className = 'segbtn on l';
+    if (sgR) sgR.className = 'segbtn';
+    document.getElementById('micro').innerHTML = '<b>TAP A FIGHTER</b> TO SET CHALLENGER';
+    for (var i = 0; i < CHARS.length; i++) {
+      var ch = CHARS[i], c = SEL.cells[ch.id];
+      if (!c) continue;
+      var on = ch.id === S.L;
+      c.el.className = 'cell' + (on ? ' onL' : '');
+      c.bd.innerHTML = on ? '<span class="badge L">1P</span>' : '';
+    }
+    var si = document.getElementById('seedIn');
+    if (si && document.activeElement !== si) si.value = S.seed;
+  }
+
   function paintSelect() {
     if (isMulti()) { paintSelectM(); return; }
     if (S.mode === '2v2') { paintSelect2(); return; }
+    if (S.mode === '1k') { paintSelect1k(); return; }
     paintSideCard(true);
     paintSideCard(false);
     // LEFT | RIGHT toggle
@@ -19278,6 +19572,13 @@
   }
 
   function pick(side, id) {
+    if (S.mode === '1k') {                 // v23.6.0 — 1K CHALLENGE: one challenger (S.L)
+      if (!E.BYID[id]) return;
+      S.L = id;
+      storeSet(KEY.L, id);
+      refreshPal(); paintSelect(); unlockAudio();
+      return;
+    }
     if (S.mode === 'raid') {
       if (side < 0 || side > 2) side = 0;
       S.raid[side] = id;
@@ -19326,12 +19627,13 @@
     paintModeSel();
   }
   function enterMode(mode) {
-    if (mode !== '1v1' && mode !== '2v2' && mode !== 'ffa' && mode !== 'raid') return;
+    if (mode !== '1v1' && mode !== '2v2' && mode !== 'ffa' && mode !== 'raid' && mode !== '1k') return;
     S.mode = mode;
     storeSet(KEY.mode, mode);
     document.body.classList.remove('mode');
     document.body.classList.toggle('v2', mode === '2v2');
     document.body.classList.toggle('vm', mode === 'ffa' || mode === 'raid');
+    document.body.classList.toggle('v1k', mode === '1k');
     SEL.side = 0; SEL.slot = 0;
     if (mode === 'ffa' || mode === 'raid') buildMultiSelect();
     refreshPal();
@@ -19351,6 +19653,11 @@
       if (S.mode === 'raid') { sR.className = 'msstate sel'; sR.textContent = 'SELECTED'; }
       else { sR.className = 'msstate phase'; sR.textContent = 'NEW · BOSS'; }
     }
+    var s1k = document.getElementById('st1k');
+    if (s1k) {
+      if (S.mode === '1k') { s1k.className = 'msstate sel'; s1k.textContent = 'SELECTED'; }
+      else { s1k.className = 'msstate phase'; s1k.textContent = 'NEW · EVENT'; }
+    }
     if (sF) {
       if (S.mode === 'ffa') { sF.className = 'msstate sel'; sF.textContent = 'SELECTED'; }
       else { sF.className = 'msstate phase'; sF.textContent = 'NEW · PHASE 2'; }
@@ -19367,37 +19674,42 @@
     var lab = document.getElementById('sumLab'), tt = document.getElementById('sumTitle'), dd = document.getElementById('sumDesc');
     var pips = document.getElementById('sumPips');
     if (sum && lab && tt && dd) {
-      if (S.mode === 'raid') {
+      if (S.mode === '1k') {
+        sum.style.setProperty('--accent', '#FFD24A');
+        lab.textContent = 'SELECTED MODE · 5 OF 5';
+        tt.innerHTML = '1K <em>CHALLENGE</em>';
+        dd.textContent = 'One fighter vs a 1,000 HP dummy · 60.0 s time limit';
+      } else if (S.mode === 'raid') {
         var pyrSel = S.bossKind === 'pyramid', hmSel = S.bossKind === 'hollowmoon';
         sum.style.setProperty('--accent', hmSel ? '#A5F3FC' : pyrSel ? '#C9B26A' : '#7159A8');
-        lab.textContent = 'SELECTED MODE · 4 OF 4';
+        lab.textContent = 'SELECTED MODE · 4 OF 5';
         tt.innerHTML = 'RAID <em>BOSS</em>';
         dd.textContent = '3 fighters vs ' + (hmSel ? 'HOLLOW MOON' : pyrSel ? 'PYRAMID' : 'SPIDER') +
           ' · HP ' + ((hmSel ? SIMCFG.hollowmoonCfg.hp : pyrSel ? SIMCFG.pyramidCfg.hp : SIMCFG.bossCfg.hp) || 850);
       } else if (S.mode === 'ffa') {
         sum.style.setProperty('--accent', '#b471f5');
-        lab.textContent = 'SELECTED MODE · 3 OF 4';
+        lab.textContent = 'SELECTED MODE · 3 OF 5';
         tt.innerHTML = 'FREE-FOR-ALL';
         dd.textContent = '4 or 6 fighters · HP ' + SIMCFG.ffaHp + ' · last standing';
       } else if (S.mode === '2v2') {
         sum.style.setProperty('--accent', '#D7DEEB');
-        lab.textContent = 'SELECTED MODE · 2 OF 4';
+        lab.textContent = 'SELECTED MODE · 2 OF 5';
         tt.innerHTML = '2v2 <em>TEAM</em>';
         dd.textContent = 'Black vs Silver team battle · team elimination';
       } else {
         sum.style.setProperty('--accent', '#38bdf8');
-        lab.textContent = 'SELECTED MODE · 1 OF 4';
+        lab.textContent = 'SELECTED MODE · 1 OF 5';
         tt.innerHTML = '1v1 <em>DUEL</em>';
         dd.textContent = 'Classic 1 vs 1 arena battle · last ball standing';
       }
     }
     if (pips) {
       var kids = pips.querySelectorAll('i');
-      var pipIx = S.mode === '2v2' ? 1 : S.mode === 'ffa' ? 2 : S.mode === 'raid' ? 3 : 0;
+      var pipIx = S.mode === '2v2' ? 1 : S.mode === 'ffa' ? 2 : S.mode === 'raid' ? 3 : S.mode === '1k' ? 4 : 0;
       for (var p = 0; p < kids.length; p++) kids[p].className = (pipIx === p) ? 'on' : '';
     }
     var chip = document.getElementById('modeChip');
-    if (chip) chip.textContent = S.mode === 'ffa' ? 'FFA' : S.mode === 'raid' ? 'RAID' : S.mode;
+    if (chip) chip.textContent = S.mode === 'ffa' ? 'FFA' : S.mode === 'raid' ? 'RAID' : S.mode === '1k' ? '1K' : S.mode;
   }
 
   function setSeed(v) {
@@ -19556,7 +19868,7 @@
     if (isFinite(sd)) S.seed = Math.abs(sd) % 100000000;
     S.muted = storeGet(KEY.muted) === '1';
     var sm = storeGet(KEY.mode);
-    if (sm === '1v1' || sm === '2v2' || sm === 'ffa' || sm === 'raid') S.mode = sm;
+    if (sm === '1v1' || sm === '2v2' || sm === 'ffa' || sm === 'raid' || sm === '1k') S.mode = sm;
     var bk0 = storeGet(KEY.boss);
     if (bk0 === 'spider' || bk0 === 'pyramid' || bk0 === 'hollowmoon') S.bossKind = bk0;
     try {
@@ -19631,11 +19943,13 @@
     // LEFT | RIGHT toggle (segment tabs) and the two preview cards set the side
     ['sideL', 'segL'].forEach(function (idEl) {
       document.getElementById(idEl).addEventListener('click', function () {
+        if (S.mode === '1k') return;          // v23.6.0 — 1K: only one challenger slot
         SEL.side = 0; paintSelect();
       }, false);
     });
     ['sideR', 'segR'].forEach(function (idEl) {
       document.getElementById(idEl).addEventListener('click', function () {
+        if (S.mode === '1k') return;
         SEL.side = 1; paintSelect();
       }, false);
     });
@@ -19711,6 +20025,7 @@
     setTimeout(layout, 60);
     document.body.classList.toggle('v2', S.mode === '2v2');
     document.body.classList.toggle('vm', isMulti());
+    document.body.classList.toggle('v1k', S.mode === '1k');
     if (isMulti()) buildMultiSelect();
     document.body.classList.add('mode');
     paintModeSel();
@@ -21174,7 +21489,12 @@
     var qs;
     try { qs = new URLSearchParams(location.search || ''); } catch (e) { qs = null; }
     var mode = (qs && qs.get('mode')) || PAGE_MODE;
+    // v23.6.0 — hash shortcut: #1k (or #1kchallenge) opens the 1K CHALLENGE
+    try { if (/1k/i.test(location.hash || '')) mode = '1k'; } catch (e) {}
     if (mode && mode !== S.mode) { S.mode = mode; }
+    document.body.classList.toggle('v1k', S.mode === '1k');
+    document.body.classList.toggle('v2', S.mode === '2v2');
+    document.body.classList.toggle('vm', S.mode === 'ffa' || S.mode === 'raid');
     var bossQ = qs && qs.get('boss');
     if (bossQ === 'spider' || bossQ === 'pyramid' || bossQ === 'hollowmoon') S.bossKind = bossQ;
     if (S.mode === 'ffa' || S.mode === 'raid') {
@@ -21184,7 +21504,8 @@
     var chars = qs && qs.get('chars');
     if (chars) {
       var ids = chars.split(',').filter(function (id) { return E.BYID[id]; });
-      if (S.mode === 'raid' && ids.length >= 3) S.raid = ids.slice(0, 3);
+      if (S.mode === '1k' && ids.length >= 1) S.L = ids[0];
+      else if (S.mode === 'raid' && ids.length >= 3) S.raid = ids.slice(0, 3);
       else if (S.mode === 'ffa' && ids.length >= 4) {
         S.n = ids.length >= 6 ? 6 : 4;
         for (var qi = 0; qi < S.n; qi++) S.fighters[qi] = ids[qi];
@@ -21208,6 +21529,8 @@
                      enterMode: enterMode, showModeScreen: showModeScreen, paintModeSel: paintModeSel,
                      nSide: nSide, foeIdx: foeIdx, foeBody: foeBody,
                      WM: WM, drawWatermark: drawWatermark, VER: APP_VER,
+                     drawHud1k: drawHud1k, drawCards1k: drawCards1k, drawResult1k: drawResult1k,
+                     paintSelect1k: paintSelect1k, drawDummyBody: drawDummyBody, drawDummyHp: drawDummyHp,
                      update: update, draw: draw, AR: AR, CARD: CARD, DW: DW, DH: DH, YOFF: YOFF,
                      liveStat: liveStat,
                      banks: BANKS, hitSoundFor: hitSoundFor, sfxImpact: sfxImpact,
