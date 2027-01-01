@@ -986,7 +986,7 @@
     // comes in small taps (speedy, dagger, thorn) and loses to the heavy
     // close-range burst/sustain trio (berserker, claw, vampire) — the same
     // shape sword/claw/vampire show against berserker and sword against speedy.
-    { id: 'boxer', en: 'BOXER', ko: '복서', icon: '🥊', r: 4.6, speed: 57, pw: 1.0600,
+    { id: 'boxer', en: 'BOXER', ko: '복서', icon: '🥊', r: 4.6, speed: 57, pw: 1.12,   // v23.6.8: 1.0600 -> 1.12 (stun removed; 20시드 40.79% -> 49.87%)
       punchReach: 8.5, comboKeep: 2.0, growDmg: 0.010,
       // 🥊 the FINISHER's two own numbers (2026-12-16, the user: 「4타가 뭔가
       // 타격이 먼저 들어가고 모션이 나와」): `punchWind` is the COCK the 4th
@@ -1015,7 +1015,7 @@
         { dmg: 2.10, cd: 0.26, knock: 3.0 },
         { dmg: 2.60, cd: 0.26, knock: 3.5 },
         { dmg: 3.30, cd: 0.30, knock: 4.5 },
-        { dmg: 9.00, cd: 0.78, knock: 14, kHold: 0.10, stun: 0.40 }
+        { dmg: 9.00, cd: 0.78, knock: 14, kHold: 0.10 }   // v23.6.8: stun 0.40 dropped — the slight shove (kHold) stays
       ],
       ultName: 'WEAVE DASH', ultKind: 'weave',
       ultDur: 0.18, ultWind: 0, ultCd: 2.0, ultSpeed: 1.25, ultDash: 1, ultFarK: 2.0 },
@@ -1118,7 +1118,7 @@
     // the blade winning when both touch; (2) the CHAIN PULL (ANCHOR SLAM) blow is
     // proportional to the chain's CURRENT reach (hookLen: len 14.6 -> lenMax 29.0)
     // instead of a flat value or the basic multiplier (hookUltDmg()).
-    { id: 'hook', en: 'HOOK', ko: '사슬낫', icon: '⛓️', r: 4.6, speed: 58, pw: 0.355,
+    { id: 'hook', en: 'HOOK', ko: '사슬낫', icon: '⛓️', r: 4.6, speed: 58, pw: 0.388,   // v23.6.8: 0.355 -> 0.388 (stun removed; 20시드 40.00% -> 51.05%)
       len: 14.6, dmg: 4.60, cd: 0.40, knock: 9,
       // --- 2026-12-18 v3 (the FULL TURN and the GROWING CHAIN). The user:
       // 「그리고 평타 휘두르는 각도도 360도로 해줘」 — `swingArc` 2.70 -> a whole
@@ -1237,7 +1237,7 @@
       // bite (shape.biteIn 2.40 / biteR 0.55) is KEPT.
       hkSlamLen: 52,         // the ANCHOR SLAM line length (world units) — v3.3
       hkSlamHalfW: 3.4,      // hit-strip half width beside the line
-      hkSlamStun: 0.55,      // the stun left on the slammed body
+      // v23.6.8: hkSlamStun 0.55 DROPPED — the slam pays its blow and leaves NO stun
       hkSlamKnock: 0,        // NO knockback (2026-12-18: "경직은 냅두고 넉백을
                              // 빼줘") — the body is stunned where it stands
       hkSlamHold: 0,         // …so there is no launch hold either
@@ -1254,7 +1254,7 @@
                              // to read as a yank (a cross-floor reel is ~5 frames,
                              // i.e. ~0.08 s), slow enough that the afterimage and
                              // the shortening chain are actually SEEN
-      hkStun: 0.55,          // 🥊 the closing slash's stun
+      // v23.6.8: hkStun 0.55 DROPPED — the closing slash launches only (no stun)
       hkSlashDur: 0.30,      // the slash's own beat before the cast's linger
       hkKnock: 150,          // 💥 and its launch (the hammer's own knock scale)
       hkKnockHold: 0.50,     // …kept alive for STATS.launchHold's flight
@@ -1362,7 +1362,7 @@
     // 2027-01-01 v23.6.4 (김연후 님 확정): jackpotGrow 0.01 -> 0.006 (a slower climb)
     // while jackpotMax 0.35 -> 1.00 lifts the ceiling all the way to 100 % for the
     // long fight; pw 0.51 and the dice multipliers are untouched.
-    { id: 'gambler', en: 'GAMBLER', ko: '겜블러', icon: '🎲', r: 4.6, speed: 56, pw: 0.51,
+    { id: 'gambler', en: 'GAMBLER', ko: '겜블러', icon: '🎲', r: 4.6, speed: 56, pw: 0.50,   // v23.6.8: 0.51 -> 0.50 (cross-block trim: 2026060101 55.53% -> 54.08%)
       omega: 4.6,
       chipCd: 0.42, chipSpeed: 64, chipR: 1.45, chipMax: 15, chipGain: 0.10,
       chipTurn: 6.5, chipDmg: 1.60,
@@ -1756,7 +1756,7 @@
     //     스윕도 투척도 대상이 여럿이면 각각 한 번씩 센다. 회전 평타(ib.dmg)는 고정.
     // pw 1.0000, the 5-turn curve, knock/cd/throw/align/pickup/chaseBoost and
     // the whole HAMMER THROW mechanism are untouched.
-    { id: 'ironball', en: 'IRONBALL', ko: '철구', icon: '⚫', r: 4.6, speed: 54, pw: 0.7500,
+    { id: 'ironball', en: 'IRONBALL', ko: '철구', icon: '⚫', r: 4.6, speed: 54, pw: 0.82,   // v23.6.8: 0.7500 -> 0.82 (stun removed; 20시드 42.76% -> 51.18%)
       ultName: 'HAMMER THROW', ultKind: 'ironball', ultDur: 0, ultWind: 0,
       ib: {
         len: 15.0, comK: 0.11, ballR: 2.5, links: 10,
@@ -1768,8 +1768,10 @@
         ultDmg: 26.02,                           // 필살기 기본 raw = HP 12.37 (@pw 0.75) — HIT GROW 시작값
         ultGrow: 0.25,                            // v23.4.0 HIT GROW: 철구 적중 1회마다 투척 raw +0.25 (영구 · 리셋 없음)
         ultPush: 150, ultPushDecay: 7.0,        // v2: (예비) 감쇠 밀어내기 — 캐리를 못 하는 면역 대상용
-        carryMul: 1.00, carryStun: 0.40,        // v2: 벽까지 밀어내기 — 철구 속도 그대로 불도저 캐리, 캐리 중 최소 경직 유지
-        ultStun: 1.00,                           // 투척 직격 경직: ROOK CROSS SLAM 과 같은 stunT 1.0 s
+        carryMul: 1.00,                          // v2: 벽까지 밀어내기 — 철구 속도 그대로 불도저 캐리
+        // v23.6.8: carryStun 0.40 · ultStun 1.00 DROPPED — the throw and the carry
+        // leave NO stun (stunT) any more; the knock and the bulldozer carry physics
+        // are the whole of it. ROOK's CROSS SLAM is the only stun in the build.
         knockDecay: 8.0,                         // 평타 밀어내기 감쇠 (≈7–10 u)
         throwSpd: 120, throwDrag: 0.55, throwMax: 1.25, throwLead: 0.08,
         alignTol: 0.1396,                       // v2: 접선 릴리스 정렬 임계각 8° (0.1396 rad)
@@ -3372,7 +3374,7 @@
     hookBlow(st, a, v, hookUltDmg(a), v.x - ux * v.r, v.y - uy * v.r, 'ult');
     var armor = superArmor(v);
     if (v.hp > 0 && !armor) {
-      v.stunT = Math.max(v.stunT || 0, ch.hkStun || 0.55);
+      // v23.6.8: no stun any more (hkStun dropped) — the launch is the whole extra
       if (!knockImmune(v)) {
         var kn = ch.hkKnock || 150;
         v.kvx += ux * kn; v.kvy += uy * kn;
@@ -3502,12 +3504,11 @@
       nHit++;
       if (st.fighters.length > 2 && !(a.hp > 0)) break;     // ♟️ v20 — a reflected blow downed the hook
       if (!(v.hp > 0)) continue;
-      var isCell = !!(v.ch && v.ch.id === 'clone');
       if (superArmor(v)) { nArmor++; continue; }   // 🛡️ damage only
-      if (!isCell) v.stunT = Math.max(v.stunT || 0, ch.hkSlamStun || 0.55);
-      // ⚓ no knockback in this build (hkSlamKnock 0): the blow leaves the body
-      // standing in its stun. (`|| 170` would have turned the 0 back into a
-      // launch, so the guard reads undefined explicitly and only fires on > 0.)
+      // v23.6.8: no stun any more (hkSlamStun dropped) — the slam is its blow and
+      // nothing else; hkSlamKnock is still 0, so the body simply walks on.
+      // (`|| 170` would have turned the 0 back into a launch, so the guard reads
+      // undefined explicitly and only fires on > 0.)
       var kn = ch.hkSlamKnock === undefined ? 170 : ch.hkSlamKnock;
       if (kn > 0 && !knockImmune(v)) {
         v.kvx += ux * kn; v.kvy += uy * kn;
@@ -5684,7 +5685,6 @@
         tgt.kvx += ux * kn; tgt.kvy += uy * kn;
         if (P0.kHold) {
           tgt.kHold = Math.max(tgt.kHold || 0, P0.kHold);
-          tgt.stunT = Math.max(tgt.stunT || 0, P0.stun || 0.30);   // 🥊 STUN
         }
       }
       growHit(a);
@@ -5804,7 +5804,6 @@
         tgt.kvx += ux * kn; tgt.kvy += uy * kn;
         if (P0.kHold) {
           tgt.kHold = Math.max(tgt.kHold || 0, P0.kHold);
-          tgt.stunT = Math.max(tgt.stunT || 0, P0.stun || 0.30);   // 🥊 STUN
         }
       }
       growHit(a);
@@ -5982,6 +5981,12 @@
     // one that takes the slot carries them into it (2026-12-13)
     b.venom = best.venom;
     b.hp = best.hp; b.maxHp = best.maxHp; b.flash = best.flash;
+    // ♜ v23.6.8 — a stunned body holds no cast: the leader died before the
+    // CROSS SLAM hit frame could cut its SHADOW FRENZY (v.hp <= 0), so a
+    // stunned cell promoted into the slot ends that cast here (never fires
+    // outside ROOK's stun; the promoted body is alive, so the check runs
+    // after hp is handed over)
+    if (b.stunT > 0 && (b.ultAct || 0) > 0) rookStunCancel(st, b);
     best.hp = -999; best.dead = true;
     for (var j = st.clones.length - 1; j >= 0; j--) if (st.clones[j] === best) st.clones.splice(j, 1);
     b.dmg = cellDmg(b.ch, cloneCells(st, side).length);
@@ -7497,6 +7502,42 @@
                  dx: a.rkDashX, dy: a.rkDashY, ult: 0 });
   }
 
+  // ♜ v23.6.8 — CROSS SLAM IS THE ONE CAST-BREAKER. ROOK's 1.0 s stun is the
+  // only stun left in the build (IRONBALL / HOOK / BOXER lost theirs, same
+  // patch), and a body the cross lands on that was in the middle of an
+  // ultimate (ultAct > 0) has that cast ENDED on the same frame: endUlt() is
+  // the one close-out every cast already goes through at its own end, so the
+  // cut runs each kind's own books (releaseUlt hands the feet back,
+  // ultOn / ultAct / ultT / ultDone / ultDashOn / barrier / surge cleared, the
+  // grab hold, the bull, the well, the time field and the dice window closed,
+  // DAGGER's blades handed back to their earned spinGrow value, and the
+  // `ultend` event sent so the page drops the beam sound and the blood display
+  // at once). The body is SUPER ARMOR checked BEFORE this call (SPEAR's lunge,
+  // BERSERKER's awakening, ROOK's own dash keep their cast untouched), and a
+  // target whose SPIKE BARRIER answered the blow never reaches it either.
+  //   · the cooldown ults (HOOK's ANCHOR SLAM, BOXER's WEAVE DASH) keep their
+  //     running `ultCdT`: it counted through the cast and simply resumes from
+  //     where the cut left it — no instant re-cast, no reset to a full clock;
+  //   · THE DASH STOPS HERE: a lunge that was propelling the body (SPINNING
+  //     SLASH x2.8, FERAL POUNCE x6.2, OVERDRIVE x1.85) is cut to the body's
+  //     own speed on the hit frame, so the stunned body does not ride the
+  //     old dash velocity across the floor — the stun then damps that walk as
+  //     it damps any other (SPEEDY keeps the speed its bounces have earned).
+  function rookStunCancel(st, v) {
+    if (!v || !(v.hp > 0) || !(v.ultAct > 0)) return false;
+    if (v.ultOn) endUlt(st, v);              // every kind's own close-out
+    if (v.ultAct > 0) {                      // a cast endUlt could not see (ultOn false)
+      if (v.ultHeld) releaseUlt(v);
+      v.ultAct = 0; v.ultT = 0; v.ultDone = false; v.ultDashOn = false;
+      v.barrier = false;
+    }
+    var own = (v.base || 0) * (v.spdBoost || 1) * (v.spdJit || 1);
+    var cap = v.id === 'speedy' ? own : own * 1.28;   // clampSpeed's own walk ceiling
+    var sp = len2(v.vx, v.vy);
+    if (sp > cap && sp > 0) { var f = cap / sp; v.vx *= f; v.vy *= f; }
+    return true;
+  }
+
   // ♜ CROSS SLAM — THE IMPACT (the `rookslam` event). The rook has just landed
   // on its own spot: the shockwave is a CROSS, four bands of half-width `hw`
   // (`slamW`, the rook's own size) running from (a.x, a.y) to the arena walls
@@ -7571,7 +7612,10 @@
       // awakened berserker, a dashing rook) takes the blow ONLY, the same rule
       // the hook's slam/slash follow. ultKnock stays 0: the stun is the whole
       // of the extra — no kvx/kvy and no kHold launch is added.
-      if (v.hp > 0 && !superArmor(v)) v.stunT = Math.max(v.stunT || 0, 1.0);
+      if (v.hp > 0 && !superArmor(v)) {
+        v.stunT = Math.max(v.stunT || 0, 1.0);
+        rookStunCancel(st, v);   // v23.6.8 — the stun also ends an active cast (ultAct > 0)
+      }
       v.flash = 1; v.hitGlow = 1;
       growHit(a);
       nHit++;
@@ -8374,7 +8418,7 @@
             a.ibHitSet.push(o);
             hurt(st, a, o, ud, bx, by, 'ult', false);
             growHit(a);
-            if (o.hp > 0 && !superArmor(o)) o.stunT = Math.max(o.stunT || 0, ib.ultStun);
+            // v23.6.8: no stun on the boss either (ultStun dropped)
           }
           return 1;                          // 보스 몸체 앞에서 그대로 정지 (v1 규칙 유지)
         }
@@ -8387,8 +8431,8 @@
             ironballPush(o, ux * sp * ib.carryMul, uy * sp * ib.carryMul, 0);
             if (o.hp > 0) a.ibCarry.push(o);
           }
-          // 묵직한 경직: ROOK CROSS SLAM 과 같은 1.0 s stunT (superArmor 대상은 타격만)
-          if (o.hp > 0 && !superArmor(o)) o.stunT = Math.max(o.stunT || 0, ib.ultStun);
+          // v23.6.8: NO stun left on the throw's hit (ultStun dropped) — the blow,
+          // the knock push and the bulldozer carry are the whole of the contact
         }
       }
     }
@@ -8407,7 +8451,6 @@
             ironballPush(cl, ux * sp * ib.carryMul, uy * sp * ib.carryMul, 0);
             if (cl.hp > 0) a.ibCarry.push(cl);
           }
-          if (cl.hp > 0 && !superArmor(cl)) cl.stunT = Math.max(cl.stunT || 0, ib.ultStun);
         }
       }
     }
@@ -8438,7 +8481,7 @@
         continue;
       }
       v.ibPvx = ux * spd; v.ibPvy = uy * spd; v.ibPvK = 0;    // 0 = 캐리 중 감쇠 없음 (매 프레임 철구 속도로 재설정)
-      if (!superArmor(v)) v.stunT = Math.max(v.stunT || 0, ib.carryStun);
+      // v23.6.8: no carryStun — the carried body is pushed to the wall but is not stunned
     }
   }
 
@@ -9073,7 +9116,7 @@
     // `ultWind` and then arms every chip on the floor for the active window.
     if (ch.ultKind === 'dice') {
       if (a.ultAct <= 0) {
-        if (a.ult >= 1) { ultBegin(st, a, o); }
+        if (a.ult >= 1 && !(a.stunT > 0)) { ultBegin(st, a, o); }   // v23.6.8: no cast opens while stunned
         return;
       }
       a.ultT += dt;
@@ -9100,7 +9143,7 @@
       if (a.ultAct <= 0) {
         a.ultCdT = Math.max(0, a.ultCdT - dt);
         a.ult = clamp(1 - a.ultCdT / ch.ultCd, 0, 1);
-        if (a.ultCdT <= 1e-9) {
+        if (a.ultCdT <= 1e-9 && !(a.stunT > 0)) {   // v23.6.8: a stunned body opens no cast
           a.ultCdT = ch.ultCd; a.ult = 0;
           ultBegin(st, a, o);
         }
@@ -9122,7 +9165,7 @@
       if (a.ultAct <= 0) {
         a.ultCdT = Math.max(0, a.ultCdT - dt);
         a.ult = clamp(1 - a.ultCdT / (ch.ultCd || 2.0), 0, 1);
-        if (a.ultCdT <= 1e-9) {
+        if (a.ultCdT <= 1e-9 && !(a.stunT > 0)) {   // v23.6.8: a stunned body opens no cast
           a.ultCdT = ch.ultCd || 2.0; a.ult = 0;
           ultBegin(st, a, o);
         }
@@ -9147,7 +9190,9 @@
     }
     if (a.ultAct <= 0) {
       if (ch.ultKind === 'selfstab' && a.awake) return;
-      if (a.ult >= 1) { ultBegin(st, a, o); return; }
+      // v23.6.8: a stunned body holds a full gauge (>= 1) and opens the cast on
+      // the first frame the stun is over
+      if (a.ult >= 1) { if (!(a.stunT > 0)) { ultBegin(st, a, o); } return; }
       a.ult = Math.min(1, a.ult + STATS.ultRate * dt);
       return;
     }
