@@ -5761,16 +5761,22 @@
     }
   }
 
-  // 🥊 STUN CANCEL — RENDER ONLY (2026-12-23). The four weapon-cast fighters
-  // (sword / hammer / spear / dagger) keep their cast clock running in the
+  // 🥊 STUN CANCEL — RENDER ONLY (2026-12-23). The three ONE-SHOT weapon-cast
+  // fighters (sword / hammer / spear) keep their cast clock running in the
   // engine while stunned, but weapon() is gated by `stunT` and the blow never
   // lands. The picture follows the same rule: on the very frame a stunned body
   // is hit, its colossal ultimate weapon and cast effects are gone — the
-  // Excalibur greatsword, the thunder aura, the crimson lance and the dagger
-  // vortex stop being drawn (the resting weapon is drawn in their place).
+  // Excalibur greatsword, the thunder aura and the crimson lance stop being
+  // drawn (the resting weapon is drawn in their place).
+  // 🗡️ v23.5.10 — DAGGERS are NOT in this set: SPINNING SLASH is not gated by
+  // `stunT` (ultStep keeps its dash and its bites running for the whole cast),
+  // so its vortex keeps turning, its trail keeps building and only the face
+  // wears the stun's dizzy eyes while stunT > 0. When the stun ends the eyes go
+  // straight back to the cast's own face and the still-running blade shows the
+  // same spin and wake it never lost (see engine.js weapon()).
   // Every other body (stunT <= 0, or any other character) reads exactly what
-  // it read before; engine.js is never touched.
-  var STUN_ULT_HIDE = { sword: 1, hammer: 1, spear: 1, dagger: 1 };
+  // it read before.
+  var STUN_ULT_HIDE = { sword: 1, hammer: 1, spear: 1 };
   function stunHidden(b) {
     return !!(b && b.stunT > 0 && b.ch && STUN_ULT_HIDE[b.ch.id]);
   }
@@ -16961,7 +16967,7 @@
   // One phone screenshot then tells at a glance WHICH build is really running
   // (a stale service-worker cache shows the old id, or none at all before
   // v23.5.8). Bump APP_VER together with CACHE_NAME / the ?v= query.
-  var APP_VER = 'v23.5.9';
+  var APP_VER = 'v23.5.10';
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;

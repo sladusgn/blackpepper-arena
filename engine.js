@@ -5488,7 +5488,20 @@
     // 🧹 v17 — 2v2: a downed fighter's weapon stops the step the body goes down
     if (st.fighters.length > 2 && !(a.hp > 0)) return;
     if (!ch.omega) return;
-    if (a.stunT > 0) return;                 // 🥊 stunned by the boxer's uppercut
+    // 🥊 STUN — a stunned body neither swings nor casts. 🗡️ v23.5.10 EXCEPTION:
+    // SPINNING SLASH is not gated by `stunT` in ultStep — the cast keeps its
+    // dash and its bites running for its whole 0.95 s while the dagger is
+    // stunned. So its vortex blades keep TURNING on the cast's own clock too
+    // (only the blows wait below): the picture no longer freezes the spin and
+    // drops the trail while the body still dashes on its own.
+    if (a.stunT > 0) {
+      if (a.id === 'dagger' && a.ultAct > 0 && ch.ultSpin) {
+        a.wep.angVel = ch.omega * ch.ultSpin * a.jit;
+        a.wep.ang = (a.wep.ang + a.wep.angVel * dt) % TAU;
+        a.ang = a.wep.ang;
+      }
+      return;                                // 🥊 stunned by the boxer's uppercut
+    }
     if (a.pin && !(a.webT > 0)) return;                     // ⛓️ held by the hook's grab
       if (ch.spinRamp) {
       // wind up to spinMax (3x) the rested spin — linearly, over spinRamp
