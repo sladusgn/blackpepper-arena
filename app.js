@@ -15,14 +15,13 @@
   // v23.0.0 (A안 · 클래식 슬림 카드): 1v1 카드 116d = 174px @1080×1920; 다인전 슬림 카드는 CARD_H2 (70.67d = 106px), 줄 간격 CARD_ROW (76d = 114px)
   var CARD = { y: 744.33, h: 116, w: 298 };
   var CARD_H2 = 70.67, CARD_ROW = 76;
-  // v23.5.11 — right safe inset (design px) for the bottom card block: the block
-  // stops CARD_RIN = 60d (90px @1080) short of the arena's right edge so the
-  // right-aligned numbers (HOOK RANGE 17.3 · GAMBLER JACKPOT 16.7%) clear
-  // Instagram Reels' right-hand repost/share buttons (screen x ≈ 929..983 on
-  // a 1080×1920 reel). The block keeps its left edge at AR.x and its 24d gutter;
-  // two columns → CARD_W = (620 - 60 - 24) / 2 = 268d (402px @1080).
-  var CARD_RIN = 60, CARD_GAP = 24;
-  var CARD_W = (AR.s - CARD_RIN - CARD_GAP) / 2;    // 268 (was CARD.w 298)
+  // v23.6.5 — bottom card block back to the arena's full width (호두 확정):
+  // v23.5.11's right safe inset CARD_RIN = 60d is removed → CARD_RIN = 0, so the
+  // block spans AR.x .. AR.x + AR.s exactly, mirrored left/right around the
+  // 24d gutter. two columns → CARD_W = (620 - 0 - 24) / 2 = 298d (447px @1080);
+  // 6 fighters → (620 - 2*12) / 3 = 198.67d.
+  var CARD_RIN = 0, CARD_GAP = 24;
+  var CARD_W = (AR.s - CARD_RIN - CARD_GAP) / 2;    // 298d (v23.6.5 — back to full arena width)
   // The 9:16 frame is watched full screen on a phone and inside the shorts
   // feed, whose front camera / Dynamic Island and the feed's own top overlay
   // eat the top of it. Everything (HUD, arena, cards) is drawn this many design
@@ -17224,7 +17223,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.6.4';   // v23.6.4 — 3-fighter HIT GROW uncapped (GAMBLER jackpot 100%, SATURN ring DPS grow, HOOK ult grow)
+  var APP_VER = 'v23.6.5';   // v23.6.5 — bottom cards back to full arena width (CARD_RIN 0)
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -17379,7 +17378,7 @@
     if (!S.st) return;
     if (S.st.multi) { drawCardsM(); return; }
     if (S.st.mode === '2v2') { drawCards2(); return; }
-    var w = CARD_W, h = CARD.h, y = CARD.y, pad = 12;    // v23.5.11 — 268d, right edge inset 60d
+    var w = CARD_W, h = CARD.h, y = CARD.y, pad = 12;    // v23.6.5 — 298d, full arena width (CARD_RIN 0)
 
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side], ch = b.ch;
@@ -19178,9 +19177,22 @@
   // measured per side against the centre 'vs' room: a name may reach at most
   // AR.s/2 - ('vs' half-width) - 14d from its own arena edge; if a wider font
   // (Pretendard ~30% wider than Barlow Condensed) exceeds that, both sides
-  // shrink together (never below 30d). 'vs' stays 20d and drops to baseline 72
-  // so it reads centred on the taller names.
+  // shrink together (never below 30d). 'vs' was 20d at baseline 72 so it read
+  // centred on the taller names (replaced by the v23.6.5 32d 'vs' below).
+  // v23.6.5 — both names now HUG the centre 'vs' (김연후 님 확정): instead of the
+  // arena's left/right edges, the left name is right-aligned to
+  // DW/2 - 'vs' half-width - HUD1_VS_PAD and the right name is left-aligned to
+  // DW/2 + 'vs' half-width + HUD1_VS_PAD (icon order stays mirrored: ICON NAME
+  // vs NAME ICON). halfMax is unchanged, so a name that would still reach past
+  // the arena edge (e.g. BERSERKER vs IRONBALL) shrinks both together.
+  // v23.6.5 — the centre 'vs' is enlarged 20 → 32d (30 → 48px @1080) and its
+  // contrast raised .30 → .52. Barlow Condensed 800 ink metrics (measured in
+  // Chromium): names at 48d = ascent 33d / descent 0 → visible centre at
+  // 82.5 - 16.5 = 66d; 'vs' at 32d = ascent 17d / descent 0 → baseline 66 + 8.5
+  // = 74.5d centres it exactly on the names. vsHalf is measured from this same
+  // 32d font so halfMax and both name anchors follow the wider 'vs'.
   var HUD1_FS = 48, HUD1_BASE = 82.5, HUD1_VS_PAD = 14, HUD1_MIN_FS = 30;
+  var HUD1_VS_FS = 32, HUD1_VS_BASE = 74.5, HUD1_VS_COL = 'rgba(255,255,255,.52)';
   function drawHud() {
     if (S.st && S.st.multi) { drawHudM(); return; }
     if (S.st && S.st.mode === '2v2') { drawHud2(); return; }
@@ -19191,21 +19203,22 @@
     var lw = awWidth(L.icon, L.en), rw = awWidth(R.icon, R.en);
     // the centre 'vs' word is fixed at DW/2: each name may reach at most to
     // (AR.s/2 - 'vs' half-width - HUD1_VS_PAD) from its own arena edge
-    ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
-    var halfMax = AR.s / 2 - ctx.measureText('vs').width / 2 - HUD1_VS_PAD;
+    ctx.font = '800 ' + HUD1_VS_FS + 'px "Barlow Condensed","Pretendard",sans-serif';
+    var vsHalf = ctx.measureText('vs').width / 2;
+    var halfMax = AR.s / 2 - vsHalf - HUD1_VS_PAD;
     var widest = Math.max(lw, rw);
     if (widest > halfMax) {
       fs = Math.max(HUD1_MIN_FS, Math.floor(HUD1_FS * halfMax / widest * 10) / 10);
     }
     ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = U[0].main;
-    awLabel(L.icon, L.en, AR.x, HUD1_BASE, 'left', false);
+    awLabel(L.icon, L.en, DW / 2 - vsHalf - HUD1_VS_PAD, HUD1_BASE, 'right', false);
     ctx.fillStyle = U[1].main;
-    awLabel(R.icon, R.en, AR.x + AR.s, HUD1_BASE, 'right', true);
+    awLabel(R.icon, R.en, DW / 2 + vsHalf + HUD1_VS_PAD, HUD1_BASE, 'left', true);
     ctx.textAlign = 'center';
-    ctx.font = '800 20px "Barlow Condensed","Pretendard",sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,.30)';
-    ctx.fillText('vs', DW / 2, 72);
+    ctx.font = '800 ' + HUD1_VS_FS + 'px "Barlow Condensed","Pretendard",sans-serif';
+    ctx.fillStyle = HUD1_VS_COL;
+    ctx.fillText('vs', DW / 2, HUD1_VS_BASE);
   }
 
   // ---- v23.6.3 · TIME BOMB result card -------------------------------------
@@ -20261,7 +20274,7 @@
     var n = S.st.b.length;
     var cols = n <= 4 ? 2 : 3;
     var gap = cols === 2 ? CARD_GAP : 12;
-    var w = (AR.s - CARD_RIN - gap * (cols - 1)) / cols;   // v23.5.11 — 268 (4P) / 178.67 (6P)
+    var w = (AR.s - CARD_RIN - gap * (cols - 1)) / cols;   // v23.6.5 — 298 (4P) / 198.67 (6P)
     for (var i = 0; i < n; i++) {
       var ch = S.st.b[i].ch;
       if (ch.id === 'spider' || ch.id === 'pyramid' || ch.id === 'hollowmoon' || ch.id === 'timebomb') continue;   // no bottom boss card
@@ -21470,42 +21483,10 @@
                    gap: bossStart - (AR.x + partyW),
                    arenaTop: AR.y, arenaClear: AR.y - (partyBaseY + pfs * 0.25),
                    bossClear: AR.y - (bossBaseY + BOSS_FS * 0.25) };
-    // 💣 v23.6.3 — TIME BOMB countdown: a slim timer in the empty centre of the
-    // RAID header (party stack left, boss name right stay untouched). Amber
-    // from the start (time bomb mood), red + pulsing in the last 10 s.
-    if (B.kind === 'timebomb') {
-      var remTb = tbRemain();
-      var dangerTb = !S.st.over && remTb <= 10;
-      var critTb = !S.st.over && remTb <= 5;
-      var ptb = 0.5 + 0.5 * Math.sin(S.now * (13 + 10 * (1 - Math.min(1, remTb / 10))));
-      var ttTxt = (S.st.over && S.st.boom ? 0 : remTb).toFixed(1) + 's';
-      var cfs = 38;
-      var cfont = function (f) { return '900 ' + f.toFixed(1) + 'px ' + FONT; };
-      ctx.font = cfont(cfs);
-      var ctW = ctx.measureText(ttTxt).width;
-      var cRoom = bossStart - (AR.x + partyW) - 26;
-      if (ctW > cRoom && ctW > 1) { cfs = Math.max(16, cfs * cRoom / ctW); ctx.font = cfont(cfs); ctW = ctx.measureText(ttTxt).width; }
-      if (ctW <= cRoom) {
-        var cxm = AR.x + partyW + (bossStart - (AR.x + partyW)) / 2;
-        ctx.save();
-        ctx.textAlign = 'center';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 4.5;
-        ctx.strokeStyle = 'rgba(5,7,12,.9)';
-        ctx.strokeText(ttTxt, cxm, bossBaseY - 2);
-        if (S.st.over) ctx.fillStyle = S.st.defused ? '#8BE7FF' : '#FF8A7A';
-        else if (dangerTb) ctx.fillStyle = 'rgb(255,' + Math.round(120 + 100 * ptb) + ',' + Math.round(88 + 66 * ptb) + ')';
-        else ctx.fillStyle = '#FFD24A';
-        ctx.fillText(ttTxt, cxm, bossBaseY - 2);
-        if (critTb) {
-          ctx.globalAlpha = 0.25 + 0.35 * ptb;
-          ctx.fillStyle = '#FF5A3C';
-          ctx.fillText(ttTxt, cxm, bossBaseY - 2);
-        }
-        ctx.restore();
-        S._hudRaid.timer = { text: ttTxt, fs: cfs, x: cxm, baseline: bossBaseY - 2, w: ctW, gap: cRoom - ctW };
-      }
-    }
+    // v23.6.5 — the v23.6.3 TIME BOMB countdown that sat in the centre of the RAID
+    // header ('38.3s') is REMOVED (김연후 님 확정: duplicate timer). The bomb's own
+    // body countdown (drawTimeBombText) and the BOOM!/DEFUSED! result card
+    // (drawResultTimeBomb) keep showing the time; other bosses are unchanged.
   }
 
   // v23.0.1 — FFA top HUD: name rows only (no mode tag, no timer, no HP bars /
