@@ -375,7 +375,7 @@
   .msstate.phase{background:linear-gradient(180deg,#ffd84f 0%,#ffd84f 50%,#f2a900 50%,#f2a900 100%);color:#241700;}
   .msstate.soonv{background:#1a1230;color:#c9b3e0;box-shadow:inset 0 0 0 1.5px #7c5aa8, 0 2px 0 #070b14;}
   .msstate.soonr{background:#2a0f0a;color:#d9a493;box-shadow:inset 0 0 0 1.5px #b04a35, 0 2px 0 #070b14;}
-  .msart{position:relative;flex:none;width:130px;height:130px;border-radius:18px;border:3px solid #070b14;overflow:hidden;
+  .msart{position:relative;flex:none;width:clamp(72px, 19vh, 168px);height:clamp(72px, 19vh, 168px);border-radius:18px;border:3px solid #070b14;overflow:hidden;
     background-color:#0f1728;
     background-image:linear-gradient(180deg,var(--art-a,#1b2a44) 0%,var(--art-a,#1b2a44) 50%,var(--art-b,#0e1626) 50%,var(--art-b,#0e1626) 100%);
     box-shadow:0 4px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.12);}
@@ -416,7 +416,6 @@
   @media (max-height: 780px){
     .msgrid{grid-template-rows:1fr 1fr 96px;gap:8px;}
     .mstile{padding:8px 6px 13px;}
-    .mstile .msart{width:96px;height:96px;}
     .mstile .mstname{margin-top:6px;height:26px;}
     .mstile .mstcode{font-size:24px;}
     .mstile.wide{padding:8px 14px 13px;}
@@ -426,7 +425,6 @@
   }
   @media (max-height: 700px){
     .msgrid{grid-template-rows:1fr 1fr 88px;gap:7px;}
-    .mstile .msart{width:72px;height:72px;}
     .mstile .mstcode{font-size:20px;}
     .mstile .mstdesc{font-size:9.5px;min-height:20px;}
     .mstile.wide .msart{width:58px;height:58px;}
@@ -434,27 +432,6 @@
   /* v23.6.0 — 1K CHALLENGE picker: single challenger slot (the 10-WIN sim is 1v1 only) */
   body.v1k #segR{display:none;}
   body.v1k #btnRate{display:none;}
-  .mssum{flex:none;position:relative;margin-top:10px;height:62px;display:flex;align-items:center;gap:10px;
-    padding:0 12px 0 15px;border-radius:14px;border:3px solid #070b14;background:#141d33;
-    box-shadow:0 4px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.08);overflow:hidden;}
-  .mssum::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--accent,#38bdf8);}
-  .mssum .col{display:flex;flex-direction:column;gap:3px;min-width:0;}
-  .sl1{font:900 9.5px/1 "Barlow Condensed","Pretendard",sans-serif;letter-spacing:.16em;color:#ffb703;}
-  .sl2{font:900 15px/1 "Barlow Condensed","Pretendard",sans-serif;letter-spacing:.02em;color:#ffffff;text-shadow:0 2px 0 #070b14;white-space:nowrap;}
-  .sl2 em{font-style:italic;color:#8be7ff;}
-  .sl3{font:700 10.5px/1 "Barlow Condensed","Pretendard",sans-serif;letter-spacing:.01em;color:#9fb0cc;white-space:nowrap;}
-  .mspips{margin-left:auto;display:flex;gap:4px;}
-  .mspips i{width:16px;height:6px;border-radius:3px;background:#26324e;box-shadow:0 0 0 1.5px #070b14;}
-  .mspips i.on{background:#8be7ff;}
-  .msact{flex:none;margin-top:8px;display:flex;gap:8px;height:56px;}
-  .msact .act.start{flex:1 1 0;height:56px;padding:0 8px;color:#04131a;font:900 18px/1 "Barlow Condensed","Pretendard",sans-serif;
-    letter-spacing:.03em;display:flex;align-items:center;justify-content:center;gap:7px;border:3px solid #070b14;border-radius:14px;
-    background:linear-gradient(180deg,#8be7ff 0%,#8be7ff 46%,#22b4e0 46%,#22b4e0 100%);
-    box-shadow:0 5px 0 #070b14, inset 0 2px 0 rgba(255,255,255,.55);appearance:none;-webkit-appearance:none;cursor:pointer;white-space:nowrap;}
-  .msact .act.start .ic{font-size:14px;line-height:1;}
-  .msact .nowmode{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:6px;border:2px solid #070b14;
-    background:#04222e;color:#8be7ff;font:900 10px/1 "Barlow Condensed","Pretendard",sans-serif;letter-spacing:.08em;
-    box-shadow:0 2px 0 #070b14;font-style:normal;}
 
   /* ================= Phase 1 · 2v2 TEAM select (Black vs Silver) ================= */
   #btnModes{flex:none;padding:0 6px;font-size:9.5px;}
@@ -556,7 +533,7 @@
   <div id="modeSel">
       <header class="mstop">
         <h1 class="mstitle">SELECT <em>MODE</em></h1>
-        <span class="msver" id="appVer">v23.6.0</span>
+        <span class="msver" id="appVer">v23.6.1</span>
         <div class="v6grow"></div>
         <button id="btnHardReload" class="pill" type="button" aria-label="Reload latest version" title="Update / Reload">↻</button>
         <button id="btnMuteM" class="pill" type="button" aria-pressed="false"><span class="ic">🔊</span>MUTE OFF</button>
@@ -598,17 +575,6 @@
             <span class="mstdesc">Deal 1,000 damage in 60.0 seconds vs the white dummy</span>
           </span>
         </button>
-      </div>
-      <div class="mssum" id="modeSum" style="--accent:#38bdf8">
-        <span class="col">
-          <span class="sl1" id="sumLab">SELECTED MODE · 1 OF 4</span>
-          <span class="sl2" id="sumTitle">1v1 <em>DUEL</em></span>
-          <span class="sl3" id="sumDesc">Classic 1 vs 1 arena battle · last ball standing</span>
-        </span>
-        <span class="mspips" id="sumPips"><i class="on"></i><i></i><i></i><i></i><i></i></span>
-      </div>
-      <div class="msact">
-        <button class="act start" id="btnModeNext" type="button"><span class="ic">▶</span>SELECT FIGHTERS<span class="nowmode" id="modeChip">1v1</span></button>
       </div>
     </div>
   <div id="stage"><canvas id="cv"></canvas></div>
@@ -704,9 +670,9 @@
   </div>
 </div>
 
-<script src="engine.js?v=23.6.0"></script>
+<script src="engine.js?v=23.6.1"></script>
 <script>window.PAGE_MODE = 'ffa';</script>
-<script src="app.js?v=23.6.0"></script>
+<script src="app.js?v=23.6.1"></script>
 <script>
 /* v17 — ↻ hard reload: drop every cache and the service worker, then reopen
    with a fresh query so a cached old build can never stick. */

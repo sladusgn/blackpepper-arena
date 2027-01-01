@@ -1756,8 +1756,9 @@
      2027-01-01 — DEDICATED MODE (not a roster character: DUMMY is NOT in CHARS
      / BYID and never enters the 20-fighter roster). One fighter against a big
      white sandbag in the middle of the arena: HP 1,000, no attack of any kind
-     (no weapon, no contact, no ultimate), slow drift + the arena's own moon
-     gravity / wall bounce. The mode has its own create1k() state (st.mode
+     (no weapon, no contact, no ultimate), slow zero-gravity drift + wall
+     bounce (v23.6.1: moonOff(dummy) — it floats across the whole arena).
+     The mode has its own create1k() state (st.mode
      '1k', maxT 60.0 s, st.dmg1k = exact damage dealt to the dummy) and reuses
      the UNTOUCHED 1v1 step() physics — every 1v1/2v2/FFA/RAID path never sees
      any of this (st.mode is never '1k' there, st.maxT is undefined there). */
@@ -1766,7 +1767,7 @@
   var DUMMY_CH = {
     id: 'dummy', en: 'DUMMY', ko: '샌드백', icon: '⚪',
     r: 9.6,                  // big white ball (~30 % of the 65-u floor)
-    speed: 11,               // slow bob (roster 47-66): bounces around the floor
+    speed: 11,               // slow bob (roster 47-66): bounces around the whole arena
     pw: 0,                   // declares no damage anywhere
     // no omega (no weapon swing), no contactDmg, no ultDur -> every offensive
     // tick in step() is a no-op for this body: it can never hurt the player
@@ -2201,7 +2202,9 @@
       A.rkSign = rsA.x !== 0 ? (rsA.x >= 0 ? 1 : -1) : (rsA.y >= 0 ? 1 : -1);
     }
     // the dummy's slow bob: its own (small) speed in a random direction; the
-    // ordinary moveBody() moon gravity + floor hop + wall bounce carry it
+    // ordinary moveBody() wall bounce carries it — v23.6.1: the DUMMY is
+    // zero-gravity (moonOff), so it drifts across the whole arena instead of
+    // bending down to hug the floor
     B.vx = Math.cos(a1) * B.base * j1; B.vy = Math.sin(a1) * B.base * j1;
     B.spdJit = j1;
     A.wep.ang = rng() * TAU;
@@ -3824,6 +3827,7 @@
   function moonOff(b) {
     if (b.ultHeld) return true;                              // a planted cast
     if (b.id === 'rook') return true;                         // ♜ 무중력
+    if (b.id === 'dummy') return true;                        // ⚪ v23.6.1 — 1K DUMMY: 무중력 (floats the whole arena)
     if (b.ultAct > 0 && b.ch && b.ch.ultDash) return true;    // a lunge owns its line
     return false;
   }
@@ -3903,7 +3907,7 @@
         b.vy = -Math.abs(b.vy) * STATS.rest;
         b.kvy = -Math.abs(b.kvy);
         ipy = 0; b.ibPvy = 0;
-        moonHop(st, b);                 // 🌙 the floor hands back a real hop
+        if (b.id !== 'dummy') moonHop(st, b);   // ⚪ v23.6.1 — 1K DUMMY: zero gravity, plain wall bounce (no floor hop)
         hit = true;
       }
     }

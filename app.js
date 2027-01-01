@@ -17079,7 +17079,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.6.0';   // v23.6.0 candidate — 1K CHALLENGE mode
+  var APP_VER = 'v23.6.1';   // v23.6.1 — MODE SELECT cleanup (no summary bar / next button)
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -19670,44 +19670,6 @@
       if (S.mode === '2v2') { s2.className = 'msstate sel'; s2.textContent = 'SELECTED'; }
       else { s2.className = 'msstate phase'; s2.textContent = 'NEW · PHASE 1'; }
     }
-    var sum = document.getElementById('modeSum');
-    var lab = document.getElementById('sumLab'), tt = document.getElementById('sumTitle'), dd = document.getElementById('sumDesc');
-    var pips = document.getElementById('sumPips');
-    if (sum && lab && tt && dd) {
-      if (S.mode === '1k') {
-        sum.style.setProperty('--accent', '#FFD24A');
-        lab.textContent = 'SELECTED MODE · 5 OF 5';
-        tt.innerHTML = '1K <em>CHALLENGE</em>';
-        dd.textContent = 'One fighter vs a 1,000 HP dummy · 60.0 s time limit';
-      } else if (S.mode === 'raid') {
-        var pyrSel = S.bossKind === 'pyramid', hmSel = S.bossKind === 'hollowmoon';
-        sum.style.setProperty('--accent', hmSel ? '#A5F3FC' : pyrSel ? '#C9B26A' : '#7159A8');
-        lab.textContent = 'SELECTED MODE · 4 OF 5';
-        tt.innerHTML = 'RAID <em>BOSS</em>';
-        dd.textContent = '3 fighters vs ' + (hmSel ? 'HOLLOW MOON' : pyrSel ? 'PYRAMID' : 'SPIDER') +
-          ' · HP ' + ((hmSel ? SIMCFG.hollowmoonCfg.hp : pyrSel ? SIMCFG.pyramidCfg.hp : SIMCFG.bossCfg.hp) || 850);
-      } else if (S.mode === 'ffa') {
-        sum.style.setProperty('--accent', '#b471f5');
-        lab.textContent = 'SELECTED MODE · 3 OF 5';
-        tt.innerHTML = 'FREE-FOR-ALL';
-        dd.textContent = '4 or 6 fighters · HP ' + SIMCFG.ffaHp + ' · last standing';
-      } else if (S.mode === '2v2') {
-        sum.style.setProperty('--accent', '#D7DEEB');
-        lab.textContent = 'SELECTED MODE · 2 OF 5';
-        tt.innerHTML = '2v2 <em>TEAM</em>';
-        dd.textContent = 'Black vs Silver team battle · team elimination';
-      } else {
-        sum.style.setProperty('--accent', '#38bdf8');
-        lab.textContent = 'SELECTED MODE · 1 OF 5';
-        tt.innerHTML = '1v1 <em>DUEL</em>';
-        dd.textContent = 'Classic 1 vs 1 arena battle · last ball standing';
-      }
-    }
-    if (pips) {
-      var kids = pips.querySelectorAll('i');
-      var pipIx = S.mode === '2v2' ? 1 : S.mode === 'ffa' ? 2 : S.mode === 'raid' ? 3 : S.mode === '1k' ? 4 : 0;
-      for (var p = 0; p < kids.length; p++) kids[p].className = (pipIx === p) ? 'on' : '';
-    }
     var chip = document.getElementById('modeChip');
     if (chip) chip.textContent = S.mode === 'ffa' ? 'FFA' : S.mode === 'raid' ? 'RAID' : S.mode === '1k' ? '1K' : S.mode;
   }
@@ -19993,7 +19955,8 @@
 
     // Phase 1 — the app lands on the MODE SELECT screen (before fighter select)
     document.getElementById('btnModes').addEventListener('click', function () { showModeScreen(); }, false);
-    document.getElementById('btnModeNext').addEventListener('click', function () { unlockAudio(); enterMode(S.mode); }, false);
+    var btnModeNext = document.getElementById('btnModeNext');   // v23.6.1 — removed from the SELECT MODE screen; guard old cached markup
+    if (btnModeNext) btnModeNext.addEventListener('click', function () { unlockAudio(); enterMode(S.mode); }, false);
     document.getElementById('btnMuteM').addEventListener('click', function () { unlockAudio(); setMuted(!S.muted); if (!S.muted) playSfx('tick'); }, false);
     var mcards = document.querySelectorAll('#modeSel .mstile');
     for (var mc = 0; mc < mcards.length; mc++) {
