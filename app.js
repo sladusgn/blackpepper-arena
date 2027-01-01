@@ -17079,7 +17079,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.6.1';   // v23.6.1 — MODE SELECT cleanup (no summary bar / next button)
+  var APP_VER = 'v23.6.2';   // v23.6.2 — 1.5x 1K DUMMY + 1K bottom row shows the 1v1 stat card
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -17230,55 +17230,185 @@
 
   // v23.0.0 (A안) — 1v1: two mirrored slim cards (174px tall @1080×1920).
   // Line 1: ULT name + % / ACTIVE · gauge 8px · Line 2: ONE big stat (84px).
-  // ---- v23.6.0 · 1K CHALLENGE bottom slim card -----------------------------
-  // ONE wide slab that keeps the v23.5.11 safe area (left = AR.x, right edge
-  // AR.x + AR.s - CARD_RIN, so the Reels right-hand buttons stay clear):
-  //   DAMAGE  xxx / 1000      DPS  xx.xx      + a thin progress rail
+  // ---- v23.6.2 · 1K CHALLENGE bottom row (damage-per-second read-out removed)
+  // The 1v1 two-slim-card row, keeping the v23.5.11 right safe area (the row
+  // still ends CARD_RIN = 60d short of the arena's right edge):
+  //   left  — the challenger's ordinary 1v1 card, drawn by drawFighterCard1v1():
+  //           ULT name + %/ACTIVE, gauge, and the ONE live stat (liveStat(0))
+  //   right — the accumulated damage: DAMAGE label + big "xxx" with "/ 1000"
+  //           and the progress gauge. No damage-per-second read-out is drawn.
   function drawCards1k() {
     if (!S.st || !S.st.b) return;
-    var x = AR.x, w = AR.s - CARD_RIN, y = CARD.y, h = 96, pad = 16;
+    drawFighterCard1v1(0, AR.x);
+    var x = AR.x + AR.s - CARD_RIN - CARD_W, w = CARD_W, h = CARD.h, y = CARD.y, pad = 12;
     var pal = U[0] || palOf(S.L), col = pal.main;
-    var dmg = Math.max(0, Math.min(1000, S.st.dmg1k || 0));
-    var tEl = S.st.over ? (S.st.tEnd || S.st.t) : Math.max(S.st.t, 1 / 60);
-    var dps = dmg / Math.max(0.05, tEl);
+    var raw = Math.max(0, Math.min(1000, S.st.dmg1k || 0));
+    var dmgTxt = String(Math.floor(raw));
+    var full = raw >= 999.999;
     ctx.save();
-    ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(255,255,255,.028)';
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = hexA(col, 0.45);
+    ctx.strokeStyle = hexA(col, full ? 0.85 : 0.45);
     ctx.lineWidth = 1;
     ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     ctx.fillStyle = col;
-    ctx.fillRect(x, y, 2.5, h);
-    // left block — accumulated damage
-    ctx.textAlign = 'left';
-    ctx.font = '800 13px "JetBrains Mono",monospace';
-    ctx.fillStyle = '#8F9CB5';
-    ctx.fillText('DAMAGE', x + pad, y + 26);
-    var numTxt = String(Math.floor(dmg));
-    ctx.font = '800 50px ' + CARD_FONT;
-    ctx.fillStyle = col;
-    ctx.fillText(numTxt, x + pad, y + 76);
-    var nw = ctx.measureText(numTxt).width;
-    ctx.font = '800 24px "JetBrains Mono",monospace';
-    ctx.fillStyle = '#8F9CB5';
-    ctx.fillText('/ 1000', x + pad + nw + 8, y + 75);
-    // right block — DPS (damage per second)
+    ctx.fillRect(x + w - 2, y, 2, h);              // right-edge rail, like the 1v1 side-1 card
+
     ctx.textAlign = 'right';
-    var rx = x + w - pad;
-    ctx.font = '800 13px "JetBrains Mono",monospace';
-    ctx.fillStyle = '#8F9CB5';
-    ctx.fillText('DPS', rx, y + 26);
-    ctx.font = '800 44px ' + CARD_FONT;
-    ctx.fillStyle = pal.bright;
-    ctx.fillText(dps.toFixed(2), rx, y + 76);
-    // thin progress rail inside the slab bottom
-    var bx = x + pad, bw = w - pad * 2, ry2 = y + h - 11;
+    ctx.textBaseline = 'alphabetic';
+    var edge = x + w - pad;
+    // line 1 — DAMAGE label (mono 13.33px, the same type as the 1v1 ULT line)
+    ctx.font = '700 13.33px "JetBrains Mono",monospace';
+    ctx.fillStyle = full ? pal.bright : '#B3BFD6';
+    ctx.fillText('DAMAGE', edge, y + 27.3);
+
+    // gauge — progress toward 1,000, fills from the right end like 1v1 side 1
+    var gx = x + pad, gw = w - pad * 2, gy = y + 36, gh = 5.33;
     ctx.fillStyle = 'rgba(255,255,255,.09)';
-    ctx.fillRect(bx, ry2, bw, 4);
+    ctx.fillRect(gx, gy, gw, gh);
+    var fillW = gw * (raw / 1000);
+    ctx.fillStyle = full ? pal.bright : hexA(col, 0.92);
+    ctx.fillRect(gx + gw - fillW, gy, fillW, gh);
+    if (full) {
+      ctx.globalAlpha = 0.14 + 0.14 * Math.sin(S.now * 10);
+      ctx.fillStyle = pal.bright;
+      ctx.fillRect(gx + gw - fillW, gy - 1, fillW, gh + 2);
+      ctx.globalAlpha = 1;
+    }
+
+    // line 2 — the accumulated damage, big: "xxx" then the small "/ 1000"
+    // (56px value + 17.33px suffix, the 1v1 stat line's sizes). The number
+    // pulses when it changes, exactly like the 1v1 stat it sits beside.
+    var key = 'DMG' + dmgTxt;
+    if (S.cardKey[1] !== null && S.cardKey[1] !== key) S.cardPulse[1] = 1;
+    S.cardKey[1] = key;
+    var pulse = S.cardPulse[1] || 0;
+    var vsize = 56 + pulse * 2.5, ssize = 17.33, gap = 9;
+    var sufTxt = '/ 1000';
+    ctx.font = '800 ' + ssize.toFixed(2) + 'px "JetBrains Mono",monospace';
+    var sw = ctx.measureText(sufTxt).width;
+    var room = w - pad * 2 - sw - gap;
+    ctx.font = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
+    var nw = ctx.measureText(dmgTxt).width;
+    if (nw > room && room > 1) vsize = Math.max(14, vsize * (room / nw) * 0.99);
+    var baseY = y + 93.3;
+    ctx.font = '800 ' + ssize.toFixed(2) + 'px "JetBrains Mono",monospace';
+    ctx.fillStyle = '#8F9CB5';
+    ctx.fillText(sufTxt, edge, baseY);
+    ctx.font = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
     ctx.fillStyle = col;
-    ctx.fillRect(bx, ry2, bw * (dmg / 1000), 4);
+    ctx.fillText(dmgTxt, edge - sw - gap, baseY);
     ctx.restore();
+  }
+
+  // v23.6.2 — ONE 1v1 fighter slim card (side 0 at the left edge, side 1
+  // ending CARD_RIN short of the right edge). The body is the v23.6.1
+  // drawCards() loop body, moved unchanged; 1K CHALLENGE reuses it for the
+  // challenger's card so the 1K row shows the ordinary 1v1 stat card.
+  function drawFighterCard1v1(side, x) {
+    var w = CARD_W, h = CARD.h, y = CARD.y, pad = 12;    // v23.5.11 — 268d, right edge inset 60d
+    var b = S.st.b[side], ch = b.ch;
+    var pal = U[side];
+    var col = pal.main;
+    var ko = b.hp <= 0;
+    var uf = Math.max(0, Math.min(1, b.ult || 0));
+    var casting = b.ultAct > 0;
+    var ready = uf >= 0.999 || casting;
+    // the last stretch of the gauge: 90 %+ pulses the border + gauge
+    var tense = !ko && !casting && uf >= 0.90;
+    var tp = tense ? 0.5 + 0.5 * Math.sin(S.now * 15) : 0;
+
+    // slab: flat fill, 1px character border, 2d (3px) side rail
+    ctx.fillStyle = 'rgba(255,255,255,.028)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = tense ? hexA(pal.bright, (0.55 + 0.45 * tp).toFixed(3)) : hexA(col, 0.45);
+    ctx.lineWidth = tense ? 1 + 0.5 * tp : 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    ctx.fillStyle = col;
+    ctx.fillRect(side === 0 ? x : x + w - 2, y, 2, h);
+
+    ctx.textAlign = side === 0 ? 'left' : 'right';
+    ctx.textBaseline = 'alphabetic';
+    var edge = side === 0 ? x + pad : x + w - pad;
+
+    // line 1 — ULT name + % / ACTIVE (JetBrains Mono 20px @1080)
+    var ultName = ch.ultName || ch.en;
+    var ultTxt = ultName + ' ' + (casting ? 'ACTIVE' : (ready ? 'READY' : Math.floor(uf * 100) + '%'));
+    var ufs = 13.33;
+    ctx.font = '700 ' + ufs.toFixed(2) + 'px "JetBrains Mono",monospace';
+    while (ufs > 9 && ctx.measureText(ultTxt).width > w - pad * 2) {
+      ufs -= 0.5;
+      ctx.font = '700 ' + ufs.toFixed(2) + 'px "JetBrains Mono",monospace';
+    }
+    ctx.fillStyle = casting ? '#ffb703' : (ready ? pal.bright : '#B3BFD6');
+    ctx.fillText(ultTxt, edge, y + 27.3);
+
+    // gauge — 8px (5.33 design px)
+    var gx = x + pad, gw = w - pad * 2, gy = y + 36, gh = 5.33;
+    ctx.fillStyle = 'rgba(255,255,255,.09)';
+    ctx.fillRect(gx, gy, gw, gh);
+    var fillW = gw * (casting ? 1 : uf);
+    ctx.fillStyle = ready ? pal.bright : hexA(col, 0.92);
+    if (side === 0) ctx.fillRect(gx, gy, fillW, gh);
+    else ctx.fillRect(gx + gw - fillW, gy, fillW, gh);
+    if (ready && !ko) {
+      ctx.globalAlpha = 0.14 + 0.14 * Math.sin(S.now * 10);
+      ctx.fillStyle = pal.bright;
+      if (side === 0) ctx.fillRect(gx, gy - 1, fillW, gh + 2);
+      else ctx.fillRect(gx + gw - fillW, gy - 1, fillW, gh + 2);
+      ctx.globalAlpha = 1;
+    } else if (tense) {
+      ctx.globalAlpha = 0.45 + 0.55 * tp;
+      ctx.fillStyle = pal.bright;
+      if (side === 0) ctx.fillRect(gx, gy - 0.5, fillW, gh + 1);
+      else ctx.fillRect(gx + gw - fillW, gy - 0.5, fillW, gh + 1);
+      ctx.globalAlpha = 0.05 + 0.08 * tp;
+      if (side === 0) ctx.fillRect(gx, gy - 3, fillW, gh + 6);
+      else ctx.fillRect(gx + gw - fillW, gy - 3, fillW, gh + 6);
+      ctx.globalAlpha = 1;
+    }
+
+    // line 2 — ONE representative stat, huge (84px @1080 / 17.3d label)
+    var o = liveStat(side);
+    // the card pulses when the number it brags about moves
+    var key = o.key || (o.lab + '|' + o.val + '|' + o.unit);
+    if (S.cardKey[side] !== null && S.cardKey[side] !== key) S.cardPulse[side] = 1;
+    S.cardKey[side] = key;
+    var pulse = S.cardPulse[side] || 0;
+    var vt = o.val + (o.unit || '');
+    var vsize = 56 + pulse * 2.5, lsize = 17.33, gap = 9;
+    var maxW = w - pad * 2;
+    var lw, vw, pass2;
+    for (pass2 = 0; pass2 < 6; pass2++) {
+      ctx.font = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
+      lw = ctx.measureText(o.lab).width;
+      ctx.font = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
+      vw = ctx.measureText(vt).width;
+      if (lw + gap + vw <= maxW) break;
+      var room = maxW - lw - gap - 0.5;
+      if (room <= 1) { vsize = 14; break; }
+      vsize = Math.max(14, vsize * (room / vw) * 0.99);
+    }
+    var baseY = y + 93.3;
+    ctx.globalAlpha = ko ? 0.45 : 1;
+    var fLab = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
+    var fVal = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
+    if (side === 0) {
+      ctx.textAlign = 'left';
+      ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
+      ctx.fillText(o.lab, edge, baseY - 2);
+      ctx.font = fVal; ctx.fillStyle = col;
+      ctx.fillText(vt, edge + lw + gap, baseY);
+    } else {
+      var vleft = edge - vw;
+      ctx.textAlign = 'left';
+      ctx.font = fVal; ctx.fillStyle = col;
+      ctx.fillText(vt, vleft, baseY);
+      ctx.textAlign = 'right';
+      ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
+      ctx.fillText(o.lab, vleft - gap, baseY - 2);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawCards() {
@@ -17286,112 +17416,8 @@
     if (S.st.multi) { drawCardsM(); return; }
     if (S.st.mode === '2v2') { drawCards2(); return; }
     if (S.st.mode === '1k') { drawCards1k(); return; }
-    var w = CARD_W, h = CARD.h, y = CARD.y, pad = 12;    // v23.5.11 — 268d, right edge inset 60d
-
     for (var side = 0; side < nSide(); side++) {
-      var b = S.st.b[side], ch = b.ch;
-      var x = side === 0 ? AR.x : AR.x + AR.s - CARD_RIN - w;
-      var pal = U[side];
-      var col = pal.main;
-      var ko = b.hp <= 0;
-      var uf = Math.max(0, Math.min(1, b.ult || 0));
-      var casting = b.ultAct > 0;
-      var ready = uf >= 0.999 || casting;
-      // the last stretch of the gauge: 90 %+ pulses the border + gauge
-      var tense = !ko && !casting && uf >= 0.90;
-      var tp = tense ? 0.5 + 0.5 * Math.sin(S.now * 15) : 0;
-
-      // slab: flat fill, 1px character border, 2d (3px) side rail
-      ctx.fillStyle = 'rgba(255,255,255,.028)';
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = tense ? hexA(pal.bright, (0.55 + 0.45 * tp).toFixed(3)) : hexA(col, 0.45);
-      ctx.lineWidth = tense ? 1 + 0.5 * tp : 1;
-      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-      ctx.fillStyle = col;
-      ctx.fillRect(side === 0 ? x : x + w - 2, y, 2, h);
-
-      ctx.textAlign = side === 0 ? 'left' : 'right';
-      ctx.textBaseline = 'alphabetic';
-      var edge = side === 0 ? x + pad : x + w - pad;
-
-      // line 1 — ULT name + % / ACTIVE (JetBrains Mono 20px @1080)
-      var ultName = ch.ultName || ch.en;
-      var ultTxt = ultName + ' ' + (casting ? 'ACTIVE' : (ready ? 'READY' : Math.floor(uf * 100) + '%'));
-      var ufs = 13.33;
-      ctx.font = '700 ' + ufs.toFixed(2) + 'px "JetBrains Mono",monospace';
-      while (ufs > 9 && ctx.measureText(ultTxt).width > w - pad * 2) {
-        ufs -= 0.5;
-        ctx.font = '700 ' + ufs.toFixed(2) + 'px "JetBrains Mono",monospace';
-      }
-      ctx.fillStyle = casting ? '#ffb703' : (ready ? pal.bright : '#B3BFD6');
-      ctx.fillText(ultTxt, edge, y + 27.3);
-
-      // gauge — 8px (5.33 design px)
-      var gx = x + pad, gw = w - pad * 2, gy = y + 36, gh = 5.33;
-      ctx.fillStyle = 'rgba(255,255,255,.09)';
-      ctx.fillRect(gx, gy, gw, gh);
-      var fillW = gw * (casting ? 1 : uf);
-      ctx.fillStyle = ready ? pal.bright : hexA(col, 0.92);
-      if (side === 0) ctx.fillRect(gx, gy, fillW, gh);
-      else ctx.fillRect(gx + gw - fillW, gy, fillW, gh);
-      if (ready && !ko) {
-        ctx.globalAlpha = 0.14 + 0.14 * Math.sin(S.now * 10);
-        ctx.fillStyle = pal.bright;
-        if (side === 0) ctx.fillRect(gx, gy - 1, fillW, gh + 2);
-        else ctx.fillRect(gx + gw - fillW, gy - 1, fillW, gh + 2);
-        ctx.globalAlpha = 1;
-      } else if (tense) {
-        ctx.globalAlpha = 0.45 + 0.55 * tp;
-        ctx.fillStyle = pal.bright;
-        if (side === 0) ctx.fillRect(gx, gy - 0.5, fillW, gh + 1);
-        else ctx.fillRect(gx + gw - fillW, gy - 0.5, fillW, gh + 1);
-        ctx.globalAlpha = 0.05 + 0.08 * tp;
-        if (side === 0) ctx.fillRect(gx, gy - 3, fillW, gh + 6);
-        else ctx.fillRect(gx + gw - fillW, gy - 3, fillW, gh + 6);
-        ctx.globalAlpha = 1;
-      }
-
-      // line 2 — ONE representative stat, huge (84px @1080 / 17.3d label)
-      var o = liveStat(side);
-      // the card pulses when the number it brags about moves
-      var key = o.key || (o.lab + '|' + o.val + '|' + o.unit);
-      if (S.cardKey[side] !== null && S.cardKey[side] !== key) S.cardPulse[side] = 1;
-      S.cardKey[side] = key;
-      var pulse = S.cardPulse[side] || 0;
-      var vt = o.val + (o.unit || '');
-      var vsize = 56 + pulse * 2.5, lsize = 17.33, gap = 9;
-      var maxW = w - pad * 2;
-      var lw, vw, pass2;
-      for (pass2 = 0; pass2 < 6; pass2++) {
-        ctx.font = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
-        lw = ctx.measureText(o.lab).width;
-        ctx.font = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
-        vw = ctx.measureText(vt).width;
-        if (lw + gap + vw <= maxW) break;
-        var room = maxW - lw - gap - 0.5;
-        if (room <= 1) { vsize = 14; break; }
-        vsize = Math.max(14, vsize * (room / vw) * 0.99);
-      }
-      var baseY = y + 93.3;
-      ctx.globalAlpha = ko ? 0.45 : 1;
-      var fLab = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
-      var fVal = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
-      if (side === 0) {
-        ctx.textAlign = 'left';
-        ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
-        ctx.fillText(o.lab, edge, baseY - 2);
-        ctx.font = fVal; ctx.fillStyle = col;
-        ctx.fillText(vt, edge + lw + gap, baseY);
-      } else {
-        var vleft = edge - vw;
-        ctx.textAlign = 'left';
-        ctx.font = fVal; ctx.fillStyle = col;
-        ctx.fillText(vt, vleft, baseY);
-        ctx.textAlign = 'right';
-        ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
-        ctx.fillText(o.lab, vleft - gap, baseY - 2);
-      }
-      ctx.globalAlpha = 1;
+      drawFighterCard1v1(side, side === 0 ? AR.x : AR.x + AR.s - CARD_RIN - CARD_W);
     }
   }
 

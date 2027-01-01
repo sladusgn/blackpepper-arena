@@ -1758,6 +1758,8 @@
      white sandbag in the middle of the arena: HP 1,000, no attack of any kind
      (no weapon, no contact, no ultimate), slow zero-gravity drift + wall
      bounce (v23.6.1: moonOff(dummy) — it floats across the whole arena).
+     v23.6.2: 1.5x body (r 9.6 -> 14.4) — the collision circle and the
+     drawn ball both grow; its wall-bounce lane is x/y 14.4 .. W-14.4.
      The mode has its own create1k() state (st.mode
      '1k', maxT 60.0 s, st.dmg1k = exact damage dealt to the dummy) and reuses
      the UNTOUCHED 1v1 step() physics — every 1v1/2v2/FFA/RAID path never sees
@@ -1766,7 +1768,7 @@
   var K_DUMMY_HP = 1000;     // the sandbag's whole bar
   var DUMMY_CH = {
     id: 'dummy', en: 'DUMMY', ko: '샌드백', icon: '⚪',
-    r: 9.6,                  // big white ball (~30 % of the 65-u floor)
+    r: 14.4,                 // v23.6.2 — 1.5x (was 9.6): big white ball, 28.8 u across (~44 % of the 65-u floor)
     speed: 11,               // slow bob (roster 47-66): bounces around the whole arena
     pw: 0,                   // declares no damage anywhere
     // no omega (no weapon swing), no contactDmg, no ultDur -> every offensive
@@ -2185,7 +2187,11 @@
     };
     var rng = st.rng;
     var A = bodyOf(0, P), B = bodyOf(1, DUMMY_CH);
-    A.x = W * 0.22; A.y = W * 0.5 + (rng() - 0.5) * W * 0.08;
+    // v23.6.2 — the 1.5x DUMMY (r 14.4) reaches W*0.5 - 14.4 on the left, so the
+    // challenger opens in the middle of the free lane between the left wall and
+    // the ball: equal margin to the wall and to the DUMMY for every roster
+    // radius (>= 4.0 u clear on both sides, no opening overlap).
+    A.x = (W * 0.5 - DUMMY_CH.r) * 0.5; A.y = W * 0.5 + (rng() - 0.5) * W * 0.08;
     B.x = W * 0.5; B.y = W * 0.5;                    // the dummy starts dead centre
     B.hp = K_DUMMY_HP; B.maxHp = K_DUMMY_HP;
     // the challenger's opening launch: the 1v1 create() rule (fully random
