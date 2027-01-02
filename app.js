@@ -895,7 +895,9 @@
   var POOL_N = { hit_sword: 3, hit_dagger: 4, hit_hammer: 3, hit_spear: 3,
                  hit_speedy: 3, hit_clone: 3, hit_thorn: 3, hit_shooter: 3,
                  hit_claw: 3, hit_vampire: 3, hit_berserker: 3,
-                 shot: 2, crit: 1, tick: 1, go: 1, win: 1, whoosh_hammer: 2, whoosh_berserker: 3,
+                 // 🥚 v23.7.1: go 1 -> 3 — the SNAKE->DRAGON awakening rings its rising chord as
+                 // three 'go' chirps at once (rate 1.00 / 1.26 / 1.50 on Web Audio)
+                 shot: 2, crit: 1, tick: 1, go: 3, win: 1, whoosh_hammer: 2, whoosh_berserker: 3,
                  wall_bounce: 4,
                  ult_charge: 2, ult_sword: 2, ult_dagger: 2, ult_hammer: 2,
                  ult_spear: 2, ult_speedy: 2, ult_clone: 2, ult_thorn: 2,
@@ -2212,9 +2214,10 @@
     // fighter (`ringshred`) or on a CLONE cell (`chip` with w/c saturn)
     if (k === 'ringshred') return null;
     // 🥚 EGG — breath ticks and poison ticks are status ticks (no one-shot clip);
-    // a snake bite (contact, c='egg') rings the roster's claw bite take
+    // v23.7.1 — a SNAKE bite (contact, c='egg') rings the SPIDER boss's own fang
+    // crunch (boss_bite), the very clip the boss bite plays on a body
     if (k === 'eggbreath' || k === 'eggpoison') return null;
-    if (k === 'contact' && c === 'egg') return 'hit_claw';
+    if (k === 'contact' && c === 'egg') return 'boss_bite';
     if (k === 'chip' && (e.w === 'saturn' || e.c === 'ringshred')) return null;
     // ⏳ CHRONOS — a hand landing on a CLONE cell (`chip`, c = hand kind,
     // w = 'chronos'): minute hand → chronosmn, hour hand → chronoshr
@@ -2264,6 +2267,9 @@
     if (k === 'clone') return 'hit_clone';             // swarm body contact
     if (k === 'reflect') return 'hit_thorn';           // spikes sent it back
     if (k === 'chip' && e.w === 'spider') return 'boss_bite'; // 🕷️ bite on a cell
+    // 🥚🐍 v23.7.1 — SNAKE bite on a swarm cell: the same boss fang crunch
+    // (breath / poison on a cell stay silent)
+    if (k === 'chip' && e.w === 'egg') return e.c === 'contact' ? 'boss_bite' : null;
     if (k === 'chip' && e.w) return WEAPON_SFX[e.w] || ('hit_' + e.w);   // whose blow bit the cell
     if (k === 'chip' && WEAPON_SFX[c]) return WEAPON_SFX[c];   // weapon chip on a clone
     if (k === 'chip' && (c === 'speedy' || c === 'thorn')) return 'hit_' + c;  // an ability bit the clone
@@ -4315,6 +4321,8 @@
         else if (e.c === 'ringshred' || e.w === 'saturn') { /* 🪐 SATURN's ring tick: its cut mark comes from the `satring` event */ }
         else if (e.d > 0) chipFeel(e);
         if (e.w === 'spider' && e.d > 0) bossBiteFx(e);   // 🕷️ bite on a cell
+        // 🥚🐍 v23.7.1 — SNAKE bite on a swarm cell: the spider boss's jaws (cell-anchored)
+        if (e.w === 'egg' && e.c === 'contact' && e.d > 0) bossBiteFx(e);
       } else if (e.k === 'reflect') {
         reflectStrike(e);
       } else if (e.k === 'drain') {
@@ -5005,19 +5013,13 @@
         if (S.freeze < 0.03) S.freeze = 0.03;
         if (S.now - (S.ibPickSnd || -9) > 0.15) { S.ibPickSnd = S.now; playSfx('whoosh_hammer', { x: e.x, y: e.y }); }
       } else if (e.k === 'eggevo') {
-        // 🥚 evolution: the egg hatches / the snake becomes a dragon
-        var eb = S.st && S.st.b ? S.st.b[e.s] : null;
-        if (eb) {
-          ring(eb.x, eb.y, e.stage >= 3 ? '#7EDFC9' : '#EAF5A8', e.stage >= 3 ? 5.4 : 4.2);
-          ring(eb.x, eb.y, '#FFF7D6', 2.0);
-          spark(wx(eb.x), wy(eb.y), 18, e.stage >= 3 ? '#7EDFC9' : '#F4EEDC', 150);
-        }
-      } else if (e.k === 'eggbite') {
-        // 🥚 snake bite: a small lime ring at the fangs (the hit-feel is the `contact` event)
-        ring(e.x, e.y, '#8FD596', 2.2);
-        spark(wx(e.x), wy(e.y), 7, '#B6F0A8', 80);
+        // 🥚 v23.7.1 — evolution: EGG -> SNAKE hatches / SNAKE -> DRAGON awakens.
+        // The cartoon burst (shell shards / crystal shards, rings, flash, pop)
+        // and the stage sound are eggEvoBurst() in the EGG block below.
+        eggEvoBurst(e);
       } else if (e.k === 'eggbreath') {
         // 🥚 one fire-breath tick: a small hot spark at the point it bit
+        // v23.7.1 — the sample-#02 gold (#FDE047, eggFlameCols()[2])
         spark(wx(e.x), wy(e.y), 5, eggFlameCols()[2], 70);
       } else if (e.k === 'eggpoison') {
         spark(wx(e.x), wy(e.y), 4, '#A3E635', 55);
@@ -5034,6 +5036,8 @@
         else if (e.d > 0) hitFeel(e, false);
         if (e.k === 'clone') surgeBoost(e);
         if (e.k === 'contact' && e.c === 'spider' && e.d > 0) bossBiteFx(e);   // 🕷️ fangs on the victim
+        // 🥚🐍 v23.7.1 — SNAKE bite (2단계 평타): the spider boss's jaws on the bitten victim
+        if (e.k === 'contact' && e.c === 'egg' && e.d > 0) bossBiteFx(e);
       }
     }
     ev.length = 0;
@@ -5070,6 +5074,7 @@
     for (var bd0 = 0; bd0 < nSide(); bd0++) bloodDrainClear(bd0);      // 🩸 a new match, a clean bar
     S.cardKey = [null, null]; S.cardPulse = [0, 0];
     S.flash = 0;
+    eggEvos.length = 0; evoSfxQ.length = 0;      // 🥚 v23.7.1 — no old evolution burst survives a new match
     S.acc = 0; S.freeze = 0; S.sk.amp = 0; S.sk.f = 0; S.sk.ft = 0;
     S.boomArm = false;
     S.chipT = -9; microT = -9;
@@ -5142,6 +5147,10 @@
 
   function update(dt) {
     S.now += dt;
+    // 🥚 v23.7.1 — evolution sound layers waiting on their beat (eggEvoSfx)
+    for (var _evq = evoSfxQ.length - 1; _evq >= 0; _evq--) {
+      if (S.now >= evoSfxQ[_evq].t) { var _evs = evoSfxQ.splice(_evq, 1)[0]; playSfx(_evs.n, _evs.at, _evs.r); }
+    }
     vampSndStep();                       // 🧛 close a held clip the moment its move ends
     toroSndStep();                       // 🐂 the bull's charge clip ends with toroOn
     rkSlamSndStep();                     // ♜ the CROSS SLAM take ends at 2.00 s (1.80 + 0.20 fade) or on death/end/reset
@@ -5728,6 +5737,7 @@
       drawClones();
       drawBodies();
       drawBossFx();     // 🕷️ web binds over the bodies
+      drawBiteJaws();   // 🕷️ spider boss fangs + 🥚🐍 SNAKE bite jaws (any mode)
       drawGSFront();         // ⚔️ the swinging blade, over the bodies
       drawHookFront();       // ⛓️ the chain scythe, over the bodies (it lands on them)
       drawChronosFront();    // ⏳ CHRONOS: its two clock hands + centre hub over the body
@@ -5766,6 +5776,7 @@
     drawParticles();
     drawPaint();
     drawImpacts();
+    drawEggEvoFx();      // 🥚 v23.7.1 — evolution burst (hatch / awakening), arena-clipped
     drawCuts();
     drawExcal();
     drawGoldTint();
@@ -10043,11 +10054,13 @@
     var cols = eggFlameCols();
     ctx.save();
     ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
-    eggFlame(mx, my, aim, r, rangeW * unitPx + r * 0.25, cols, 1.3 + side * 2.1);
+    // v23.7.1 — egg sample #02: mouth width ×1.05 (cone length unchanged)
+    eggFlame(mx, my, aim, r * 1.05, rangeW * unitPx + r * 0.25, cols, 1.3 + side * 2.1);
     ctx.restore();
   }
-  // #04 crystal emerald dragon — emerald fire (outer -> core)
-  function eggFlameCols() { return ['#0B6B4A', '#1FB57C', '#7CFFC4', '#EAFFF6']; }
+  // v23.7.1 — fire breath palette = egg sample #02 (hot orange fire, outer -> core).
+  // The #04 crystal emerald body art keeps its own emerald colors (unchanged).
+  function eggFlameCols() { return ['#DC3A14', '#F97316', '#FDE047', '#FFFDF5']; }
   function eggFlame(cx, cy, ang, r, len, cols, seedK) {
     var t = S.now;
     ctx.save();
@@ -10078,6 +10091,329 @@
       ctx.fill();
     }
     ctx.restore();
+  }
+
+  /* ---- 🥚 v23.7.1 — EVOLUTION BURST (eggevo): hatch & awakening ----------
+     Page-side only: reads the `eggevo` event (s, stage) and the body's live
+     position; touches no engine value. One list of active bursts, drawn in the
+     arena-isolated offscreen layer (drawClippedToArena) AND under a plain
+     ctx.rect(AR) clip, so nothing can spill past the mat (iPhone GPU included).
+       stage 2 (EGG -> SNAKE, hatch)   : 8 ivory shell shards scatter, 2 lime /
+                                         jade shockwave rings, bright core flash
+                                         + 4-point star, glow, pop scale
+       stage 3 (SNAKE -> DRAGON, wake) : emerald + gold double shockwave rings,
+                                         crystal shards + sample-#02 embers,
+                                         upward light pillar + rays, glow
+                                         flash + star, pop scale
+     Sound: eggEvoSfx — layers of clips already on the page, scheduled on the
+     S.now queue evoSfxQ and played through playSfx (mute-safe, logged). ---- */
+  var eggEvos = [];
+  var evoSfxQ = [];
+  function eggEvoPop(t) {           // short pop: 0.55 -> 1.32 (0.09 s) -> 1.00 (0.34 s)
+    if (t < 0.09) return 0.55 + 0.77 * (1 - Math.pow(1 - t / 0.09, 2));
+    if (t < 0.34) { var p = (t - 0.09) / 0.25; return 1.32 - 0.32 * (p * p * (3 - 2 * p)); }
+    return 1.0;
+  }
+  function eggEvoEase(k) { k = Math.max(0, Math.min(1, k)); return 1 - Math.pow(1 - k, 3); }
+
+  // 🥚 v23.7.1 — EVOLUTION SOUND: layered from clips already on the page (no new
+  // file, no external link). Every layer goes through playSfx(), so S.muted
+  // silences it, the pool / VOL limits apply, and the S.sounds log the MP4
+  // render reads gets the same notes on the same clock (S.now).
+  //   1->2 (hatch)  : shell crack -> bright rising chirp ('go') -> rising chime
+  //   2->3 (awaken) : low boom burst + shared rising zip (ult_charge) -> a C-E-G
+  //                   rising chord (the 'go' chirp bent by rate 1.00 / 1.26 /
+  //                   1.50 on Web Audio; the iPhone <audio> pool cannot bend
+  //                   pitch, so there it rings the single chirp) -> chime
+  function eggEvoSfx(stage, at) {
+    var t0 = S.now;
+    function later(dt, n, r) { evoSfxQ.push({ t: t0 + dt, n: n, at: at, r: r }); }
+    if (stage >= 3) {
+      later(0.00, 'boom', 1.0);
+      later(0.00, 'ult_charge', 1.0);
+      if (!AUD.on || AUD.eng === 'webaudio') {
+        later(0.28, 'go', 1.00);
+        later(0.28, 'go', 1.26);
+        later(0.28, 'go', 1.50);
+      } else {
+        later(0.28, 'go', 1.0);
+      }
+      later(0.31, 'gambler_dice_mid', 1.18);
+    } else {
+      later(0.00, 'crack', 1.0);
+      later(0.05, 'go', 1.0);
+      later(0.16, 'gambler_dice_mid', 1.0);
+    }
+  }
+
+  function eggEvoBurst(e) {
+    var st = S.st;
+    var eb = st && st.b ? st.b[e.s] : null;
+    if (!eb) return;
+    var stage = e.stage >= 3 ? 3 : 2;
+    eggEvos.push({ side: e.s, stage: stage, x: eb.x, y: eb.y, t0: S.now,
+                   seed: (Math.floor(S.now * 53) % 997) + stage * 17 });
+    if (eggEvos.length > 4) eggEvos.shift();
+    var hx = wx(eb.x), hy = wy(eb.y);
+    // 짧은 팝 스케일 강조 — the camera pops in on the evolving body
+    zoomPunch(hx, hy, stage >= 3 ? ZP_ULT : ZP_HEAVY);
+    fineShake(stage >= 3 ? 3.0 : 1.9);
+    if (stage >= 3) {
+      spark(hx, hy, 22, '#FDE047', 230);
+      spark(hx, hy, 12, '#7CFFC4', 200);
+    } else {
+      spark(hx, hy, 16, '#F4EEDC', 190);
+      spark(hx, hy, 10, '#B6F0A8', 150);
+    }
+    eggEvoSfx(stage, { x: eb.x, y: eb.y });
+  }
+
+  function eggEvoRingDraw(x, y, rad, col, lw, alpha) {
+    if (!(alpha > 0.004) || !(rad > 0)) return;
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = Math.max(1, lw);
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  function eggEvoStarDraw(x, y, R, rin, rot, col, alpha) {
+    if (!(alpha > 0.004) || !(R > 0)) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    for (var i = 0; i < 8; i++) {
+      var a = rot + i * Math.PI / 4;
+      var rr = (i % 2 === 0) ? R : rin;
+      var px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  // one flat cartoony shard: jagged eggshell flake (kind 4) or crystal diamond (kind 3), ink-rimmed
+  function eggEvoShardDraw(px, py, size, rot, kind, tone, alpha) {
+    if (!(alpha > 0.004)) return;
+    ctx.save();
+    ctx.translate(px, py); ctx.rotate(rot);
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.beginPath();
+    if (kind === 3) {
+      ctx.moveTo(size * 1.25, 0); ctx.lineTo(0, size * 0.62);
+      ctx.lineTo(-size * 1.05, 0); ctx.lineTo(0, -size * 0.62);
+    } else {
+      ctx.moveTo(size, -size * 0.22); ctx.lineTo(size * 0.28, -size * 0.86);
+      ctx.lineTo(-size * 0.72, -size * 0.52); ctx.lineTo(-size, size * 0.30);
+      ctx.lineTo(size * 0.18, size * 0.90); ctx.lineTo(size * 0.86, size * 0.42);
+    }
+    ctx.closePath();
+    ctx.fillStyle = tone; ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = RIM; ctx.lineWidth = Math.max(1.8, size * 0.20); ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---- stage 2 burst: EGG -> SNAKE (hatch) --------------------------------
+  function drawEggEvoHatch(x, y, r, age, seed) {
+    var pop = eggEvoPop(age);
+    // ① glow flash (ivory core -> lime -> jade halo)
+    var gk = age / 0.30;
+    if (gk < 1) {
+      var gr = r * (1.6 + 2.6 * eggEvoEase(gk)) * (0.9 + 0.1 * pop);
+      var ga = Math.pow(1 - gk, 1.4);
+      var gg = ctx.createRadialGradient(x, y, 0, x, y, gr);
+      gg.addColorStop(0, 'rgba(255,253,240,' + (0.92 * ga).toFixed(3) + ')');
+      gg.addColorStop(0.38, 'rgba(234,245,168,' + (0.55 * ga).toFixed(3) + ')');
+      gg.addColorStop(0.72, 'rgba(155,232,176,' + (0.28 * ga).toFixed(3) + ')');
+      gg.addColorStop(1, 'rgba(155,232,176,0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.arc(x, y, gr, 0, Math.PI * 2); ctx.fill();
+    }
+    // ② bright core flash + 4-point star, pop-scaled
+    var fk = age / 0.24;
+    if (fk < 1) {
+      var fa = Math.pow(1 - fk, 1.5);
+      eggEvoStarDraw(x, y, r * 3.1 * pop * (0.55 + 0.45 * (1 - fk)), r * 0.34 * pop, Math.PI / 4, '#FFFBE8', 0.95 * fa);
+      eggEvoStarDraw(x, y, r * 2.2 * pop * (0.6 + 0.4 * (1 - fk)), r * 0.30 * pop, 0, '#EAF5A8', 0.95 * fa);
+      var fgr = r * 1.02 * pop;
+      var fg = ctx.createRadialGradient(x, y, 0, x, y, fgr);
+      fg.addColorStop(0, 'rgba(255,255,250,' + (0.98 * fa).toFixed(3) + ')');
+      fg.addColorStop(0.5, 'rgba(255,247,214,' + (0.85 * fa).toFixed(3) + ')');
+      fg.addColorStop(1, 'rgba(255,247,214,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, y, fgr, 0, Math.PI * 2); ctx.fill();
+    }
+    // ③ two shockwave rings: lime leads, jade trails by 0.06 s
+    var k1 = age / 0.46;
+    if (k1 < 1) eggEvoRingDraw(x, y, r * (1.15 + 3.6 * eggEvoEase(k1)), '#B6F0A8', 1.4 + 6.5 * (1 - k1), Math.pow(1 - k1, 1.4) * 0.95);
+    var k2 = (age - 0.06) / 0.44;
+    if (k2 >= 0 && k2 < 1) eggEvoRingDraw(x, y, r * (0.95 + 2.9 * eggEvoEase(k2)), '#2C9B8C', 1.2 + 5.2 * (1 - k2), Math.pow(1 - k2, 1.4) * 0.9);
+    // ④ 8 ivory eggshell shards thrown outward, gravity pulls them down
+    var shLife = 0.78;
+    if (age < shLife) {
+      var sa = age < shLife * 0.62 ? 1 : Math.max(0, 1 - (age - shLife * 0.62) / (shLife * 0.38));
+      var tones = ['#F5EEDA', '#EFE7D2', '#FFFCF0', '#CDBE98'];
+      for (var i = 0; i < 8; i++) {
+        var q = seed * 0.73 + i * 5.13;
+        var ang = (i / 8) * Math.PI * 2 + (awHash(q) - 0.5) * 0.62;
+        var spd = r * (5.4 + 3.8 * awHash(q + 1.7));
+        var rad0 = r * (0.85 + 0.45 * awHash(q + 2.9));
+        var px = x + Math.cos(ang) * (rad0 + spd * age);
+        var py = y + Math.sin(ang) * (rad0 + spd * age) - r * 1.1 * age + 0.5 * r * 13.0 * age * age;
+        var sz = r * (0.30 + 0.20 * awHash(q + 4.1));
+        var rot = awHash(q + 5.3) * Math.PI * 2 + (awHash(q + 6.7) - 0.5) * 10.0 * age;
+        eggEvoShardDraw(px, py, sz, rot, 4, tones[i % 4], sa);
+      }
+    }
+  }
+
+  // ---- stage 3 burst: SNAKE -> DRAGON (awakening) -------------------------
+  function drawEggEvoDragon(x, y, r, age, seed) {
+    var pop = eggEvoPop(age);
+    // ① glow flash — emerald rim + gold core
+    var gk = age / 0.50;
+    if (gk < 1) {
+      var gr = r * (2.0 + 4.6 * eggEvoEase(gk));
+      var ga = Math.pow(1 - gk, 1.3);
+      var gg = ctx.createRadialGradient(x, y, 0, x, y, gr);
+      gg.addColorStop(0, 'rgba(255,253,235,' + (0.95 * ga).toFixed(3) + ')');
+      gg.addColorStop(0.30, 'rgba(253,224,71,' + (0.62 * ga).toFixed(3) + ')');
+      gg.addColorStop(0.62, 'rgba(44,155,140,' + (0.42 * ga).toFixed(3) + ')');
+      gg.addColorStop(1, 'rgba(44,155,140,0)');
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, gr, 0, Math.PI * 2); ctx.fill();
+    }
+    // ② upward light pillar (gold-emerald outer beam + white-gold core)
+    var pk = age / 0.52;
+    if (pk < 1) {
+      var pa = Math.pow(1 - pk, 1.25);
+      var ph = r * (3.2 + 6.4 * eggEvoEase(age / 0.40));
+      var pw = r * 1.55 * pop;
+      var pg = ctx.createLinearGradient(0, y, 0, y - ph);
+      pg.addColorStop(0, 'rgba(255,253,240,' + (0.95 * pa).toFixed(3) + ')');
+      pg.addColorStop(0.30, 'rgba(253,224,71,' + (0.80 * pa).toFixed(3) + ')');
+      pg.addColorStop(0.68, 'rgba(124,255,196,' + (0.50 * pa).toFixed(3) + ')');
+      pg.addColorStop(1, 'rgba(44,155,140,0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.moveTo(x - pw * 0.55, y + r * 0.35);
+      ctx.lineTo(x - pw * 0.14, y - ph);
+      ctx.lineTo(x + pw * 0.14, y - ph);
+      ctx.lineTo(x + pw * 0.55, y + r * 0.35);
+      ctx.closePath(); ctx.fill();
+      var pg2 = ctx.createLinearGradient(0, y, 0, y - ph * 0.72);
+      pg2.addColorStop(0, 'rgba(255,255,250,' + (0.95 * pa).toFixed(3) + ')');
+      pg2.addColorStop(1, 'rgba(253,224,71,0)');
+      ctx.fillStyle = pg2;
+      ctx.beginPath();
+      ctx.moveTo(x - pw * 0.24, y + r * 0.2);
+      ctx.lineTo(x - pw * 0.06, y - ph * 0.72);
+      ctx.lineTo(x + pw * 0.06, y - ph * 0.72);
+      ctx.lineTo(x + pw * 0.24, y + r * 0.2);
+      ctx.closePath(); ctx.fill();
+    }
+    // ③ 8 radial rays (emerald / gold alternating), slowly turning
+    var rk = age / 0.55;
+    if (rk < 1) {
+      var ra = Math.pow(1 - rk, 1.6) * 0.9;
+      var rlen = r * (1.7 + 4.6 * eggEvoEase(rk)) * (0.9 + 0.1 * pop);
+      for (var ri = 0; ri < 8; ri++) {
+        var ra0 = ri * Math.PI / 4 + seed * 0.37 + rk * 0.28;
+        var half = 0.075 + 0.03 * awHash(seed + ri * 2.3);
+        var r0 = r * 0.72;
+        ctx.globalAlpha = Math.min(1, ra * (ri % 2 ? 0.75 : 0.95));
+        ctx.fillStyle = ri % 2 ? '#7CFFC4' : '#FDE047';
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(ra0 - half) * r0, y + Math.sin(ra0 - half) * r0);
+        ctx.lineTo(x + Math.cos(ra0) * rlen, y + Math.sin(ra0) * rlen);
+        ctx.lineTo(x + Math.cos(ra0 + half) * r0, y + Math.sin(ra0 + half) * r0);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    // ④ emerald + gold double shockwave rings (+ a thin ivory echo)
+    var k1 = age / 0.64;
+    if (k1 < 1) eggEvoRingDraw(x, y, r * (1.35 + 6.3 * eggEvoEase(k1)), '#2C9B8C', 2.2 + 8.0 * (1 - k1), Math.pow(1 - k1, 1.35) * 0.95);
+    var k2 = (age - 0.08) / 0.60;
+    if (k2 >= 0 && k2 < 1) eggEvoRingDraw(x, y, r * (1.0 + 4.8 * eggEvoEase(k2)), '#FDE047', 2.0 + 7.0 * (1 - k2), Math.pow(1 - k2, 1.35) * 0.95);
+    var k3 = (age - 0.16) / 0.54;
+    if (k3 >= 0 && k3 < 1) eggEvoRingDraw(x, y, r * (0.8 + 3.3 * eggEvoEase(k3)), '#FFFDF5', 1.4 + 3.2 * (1 - k3), Math.pow(1 - k3, 1.5) * 0.85);
+    // ⑤ crystal shards (emerald) + sample-#02 embers (orange-gold, buoyant)
+    var sLife = 0.92;
+    if (age < sLife) {
+      var sa = age < sLife * 0.6 ? 1 : Math.max(0, 1 - (age - sLife * 0.6) / (sLife * 0.4));
+      var tones = ['#7CFFC4', '#1FA57E', '#EAFFF6', '#34D399'];
+      for (var i = 0; i < 11; i++) {
+        var q = seed * 0.91 + i * 4.37;
+        var ang = (i / 11) * Math.PI * 2 + (awHash(q) - 0.5) * 0.5 - Math.PI / 2;
+        var spd = r * (6.6 + 4.4 * awHash(q + 1.3));
+        var rad0 = r * (0.9 + 0.5 * awHash(q + 2.1));
+        var px = x + Math.cos(ang) * (rad0 + spd * age);
+        var py = y + Math.sin(ang) * (rad0 + spd * age) + 0.5 * r * 7.6 * age * age;
+        var sz = r * (0.24 + 0.19 * awHash(q + 3.7));
+        var rot = awHash(q + 4.9) * Math.PI * 2 + (awHash(q + 6.1) - 0.5) * 13.0 * age;
+        eggEvoShardDraw(px, py, sz, rot, 3, tones[i % 4], sa);
+      }
+      var eLife = 0.80;
+      if (age < eLife) {
+        var ea = age < eLife * 0.5 ? 1 : Math.max(0, 1 - (age - eLife * 0.5) / (eLife * 0.5));
+        var emc = ['#FDE047', '#F97316', '#DC3A14', '#FFFDF5'];
+        ctx.lineCap = 'round';
+        for (var j = 0; j < 18; j++) {
+          var q2 = seed * 1.37 + 50 + j * 3.11;
+          var a2 = -Math.PI / 2 + (awHash(q2) - 0.5) * Math.PI * 1.7;
+          var v2 = r * (4.2 + 5.6 * awHash(q2 + 0.9));
+          var life = eLife * (0.55 + 0.45 * awHash(q2 + 2.3));
+          if (age > life) continue;
+          var drag = 1 - 0.42 * (age / eLife);
+          var ex = x + Math.cos(a2) * v2 * age * drag;
+          var ey = y + Math.sin(a2) * v2 * age * drag - r * 3.6 * age * age;   // hot embers float UP
+          var vx = Math.cos(a2) * v2, vy = Math.sin(a2) * v2 - r * 7.2 * age;
+          var tl = 0.030 + 0.016 * awHash(q2 + 3.9);
+          ctx.globalAlpha = Math.min(1, ea * (1 - age / life) * 1.15);
+          ctx.strokeStyle = emc[j % 4];
+          ctx.lineWidth = Math.max(1.6, r * (0.075 + 0.06 * awHash(q2 + 5.1)));
+          ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - vx * tl, ey - vy * tl); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+    // ⑥ core flash + gold star (pop-scaled) on top
+    var fk = age / 0.26;
+    if (fk < 1) {
+      var fa = Math.pow(1 - fk, 1.5);
+      eggEvoStarDraw(x, y, r * 3.6 * pop * (0.55 + 0.45 * (1 - fk)), r * 0.30 * pop, seed * 0.2, '#FFFBE6', 0.95 * fa);
+      eggEvoStarDraw(x, y, r * 2.4 * pop * (0.6 + 0.4 * (1 - fk)), r * 0.26 * pop, seed * 0.2 + Math.PI / 4, '#FDE047', 0.95 * fa);
+      var fgr = r * 1.08 * pop;
+      var fg = ctx.createRadialGradient(x, y, 0, x, y, fgr);
+      fg.addColorStop(0, 'rgba(255,255,250,' + (0.98 * fa).toFixed(3) + ')');
+      fg.addColorStop(0.48, 'rgba(255,236,150,' + (0.88 * fa).toFixed(3) + ')');
+      fg.addColorStop(1, 'rgba(253,224,71,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, y, fgr, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawEggEvoFxLayer() {
+    var st = S.st;
+    if (!st) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    for (var i = eggEvos.length - 1; i >= 0; i--) {
+      var ev = eggEvos[i];
+      var age = S.now - ev.t0;
+      var dur = ev.stage >= 3 ? 1.06 : 0.82;
+      if (age < 0) continue;
+      if (age > dur) { eggEvos.splice(i, 1); continue; }
+      var eb = st.b[ev.side];
+      if (!eb) continue;
+      var x = wx(eb.x), y = wy(eb.y);
+      var r = (eb.r || 4.2) * unitPx;
+      if (ev.stage >= 3) drawEggEvoDragon(x, y, r, age, ev.seed);
+      else drawEggEvoHatch(x, y, r, age, ev.seed);
+    }
+    ctx.restore();
+  }
+  function drawEggEvoFx() {
+    if (!S.st || !eggEvos.length) return;
+    drawClippedToArena(drawEggEvoFxLayer);
   }
 
   // ---- stage 2 / stage 3 drawing entry points (single confirmed look, #04) ----
@@ -17782,7 +18118,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.7.0';   // v23.7.0 — EGG (21st fighter): 3-stage evolution (EGG -> SNAKE -> DRAGON, #04 look) + 21-fighter balance patch (all 21 within 45-55%)
+  var APP_VER = 'v23.7.1';   // v23.7.1 — EGG fx/sound: SNAKE bite = spider boss bite (bossBiteFx jaws + boss_bite), DRAGON breath = egg sample #02 hot orange fire
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -20931,7 +21267,9 @@
   var bossBites = [];
   function bossBiteFx(e) {
     var st = S.st;
-    if (!st || !st.boss) return;
+    if (!st) return;
+    // v23.7.1 — the jaws are shared with the EGG SNAKE bite, which also fights
+    // in 1v1 / 2v2 / FFA where there is no boss (the boss itself did not change)
     bossBites.push({ v: e.v, x: e.x, y: e.y, t0: S.now,
                      cell: e.k === 'chip' });
     if (bossBites.length > 12) bossBites.shift();
@@ -21967,7 +22305,17 @@
         ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
       }
     }
-    drawBossBites();   // 🕷️ fangs snapping shut on the bitten victim
+    ctx.restore();
+  }
+  // v23.7.1 — the SPIDER boss's fang jaws (drawBossBites), now drawn for every
+  // mode and every RAID boss kind: the boss bite and the EGG SNAKE bite share
+  // one queue. Same arena clip, same place in the frame draw order.
+  function drawBiteJaws() {
+    var st = S.st;
+    if (!st || !bossBites.length) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    drawBossBites();
     ctx.restore();
   }
   /* ---- v23.1.0 — 🕷️ RAID top HUD (09:28 확정 스펙): party names are a
