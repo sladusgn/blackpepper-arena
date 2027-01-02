@@ -11128,7 +11128,22 @@
   }
 
 
-  /* ---- 🥚 EGG bottom card (1v1): STAGE · ATK · POISON/BREATH · EVO gauge ---- */
+  /* ---- 🥚 EGG bottom card (1v1) — v23.7.6: the same slim grammar as every
+     other fighter's 1v1 card: ONE top line · gauge bar · ONE big stat.
+       1단계 EGG    : 진화 게이지만 — 큰 숫자 `xx%` (라벨 없음)
+       2단계 SNAKE  : 독 데미지만 — POISON x.x (독 1스택 1틱 = ATK x poisonMul x mul)
+       3단계 DRAGON : 브레스 데미지만 — BREATH x.x (1타 = ATK x breathMul x mul)
+     STAGE n/3 · 이름 · ATK 는 뺐다 — 진화 단계는 본체와 상단 HUD 이름이 말한다. */
+  function eggCardStat(b, ch, mul) {
+    var stage = b.eggStage || 1;
+    var e = ch.egg || {};
+    var eggA = (b.eggAtk === undefined ? 0 : b.eggAtk) * mul;
+    if (stage >= 3) return { lab: 'BREATH', val: fmtDmg(eggA * (e.breathMul || 0)) };
+    if (stage === 2) return { lab: 'POISON', val: fmtDmg(eggA * (e.poisonMul || 0)) };
+    var uf0 = Math.max(0, Math.min(1, b.ult || 0));
+    return { lab: '', val: Math.floor(uf0 * 100) + '%' };
+  }
+
   function drawEggCard(side, x, y, w, h, pad, pal, col, b, ch, ko) {
     var uf = Math.max(0, Math.min(1, b.ult || 0));
     var stage = b.eggStage || 1;
@@ -11145,20 +11160,17 @@
     ctx.fillStyle = col;
     ctx.fillRect(isR ? x + w - 2 : x, y, 2, h);
     ctx.textBaseline = 'alphabetic';
-    var edgeL = x + pad, edgeR = x + w - pad;
-    // line 1 — STAGE n/3 · EGG/SNAKE/DRAGON (outer side) + EVO % (inner side)
-    var sname = stage >= 3 ? 'DRAGON' : (stage === 2 ? 'SNAKE' : 'EGG');
-    var l1L = 'STAGE ' + stage + '/3 · ' + sname;
-    var l1R = stage >= 3 ? 'EVO MAX' : ('EVO ' + Math.floor(uf * 100) + '%');
-    ctx.font = '700 12.0px "JetBrains Mono",monospace';
-    ctx.fillStyle = pal.bright || pal.main;
-    ctx.textAlign = 'left';
-    ctx.fillText(l1L, edgeL, y + 22.5);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = stage >= 3 ? '#FFE9A8' : (ready ? pal.bright : '#B3BFD6');
-    ctx.fillText(l1R, edgeR, y + 22.5);
+    var edge = isR ? x + w - pad : x + pad;      // outer edge — the same anchor every 1v1 card hugs
+
+    // line 1 — EVOLVE xx% / EVOLVE MAX (same font, baseline and place as ULT name + %)
+    var l1 = stage >= 3 ? 'EVOLVE MAX' : ('EVOLVE ' + Math.floor(uf * 100) + '%');
+    ctx.font = '700 13.33px "JetBrains Mono",monospace';
+    ctx.textAlign = isR ? 'right' : 'left';
+    ctx.fillStyle = stage >= 3 ? '#FFE9A8' : ((ready || tense) ? pal.bright : '#B3BFD6');
+    ctx.fillText(l1, edge, y + 27.3);
+
     // EVO gauge — 5.33 design px (8 px @1080), fills from the side rail inward
-    var gx = x + pad, gw = w - pad * 2, gy = y + 30, gh = 5.33;
+    var gx = x + pad, gw = w - pad * 2, gy = y + 36, gh = 5.33;
     ctx.fillStyle = 'rgba(255,255,255,.09)';
     ctx.fillRect(gx, gy, gw, gh);
     var evf = stage >= 3 ? 1 : uf;
@@ -11173,62 +11185,54 @@
       else ctx.fillRect(gx + gw - fillW, gy - 1, fillW, gh + 2);
       ctx.globalAlpha = 1;
     }
-    // line 2 — ATK (big) + POISON ×N / BREATH dmg
+
+    // line 2 — ONE big stat (same 56px value / 17.33px label grammar as drawCards)
     var mul = (E.STATS.globalDmg || 1) * (b.pw === undefined ? 1 : b.pw);
-    var atkTxt = fmtDmg((b.eggAtk || 0) * mul);
-    var foe = foeBody(side);
-    var pn = (foe && foe.eggPois) ? (foe.eggPois.n || 0) : 0;
-    var e = ch.egg || {};
-    var rightLab, rightVal;
-    if (stage >= 3) {
-      rightLab = 'BREATH';
-      rightVal = fmtDmg((b.eggAtk || 0) * (e.breathMul || 0) * mul);
-    } else {
-      rightLab = 'POISON';
-      rightVal = '×' + pn;
+    var o = eggCardStat(b, ch, mul);
+    var vt = o.val;
+    var vsize = 56, lsize = 17.33, gap = 9;
+    var maxW = w - pad * 2;
+    var lw, vw, pass2;
+    for (pass2 = 0; pass2 < 6; pass2++) {
+      ctx.font = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
+      lw = o.lab ? ctx.measureText(o.lab).width : 0;
+      ctx.font = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
+      vw = ctx.measureText(vt).width;
+      if (lw + (lw ? gap : 0) + vw <= maxW) break;
+      var room = maxW - lw - (lw ? gap : 0) - 0.5;
+      if (room <= 1) { vsize = 14; break; }
+      vsize = Math.max(14, vsize * (room / vw) * 0.99);
     }
+    var baseY = y + 93.3;
     ctx.globalAlpha = ko ? 0.45 : 1;
-    var baseY = y + 88;
-    var lLab = 'ATK';
-    ctx.font = '800 15.0px "JetBrains Mono",monospace';
-    var lw = ctx.measureText(lLab).width;
-    ctx.font = '800 44px ' + CARD_FONT;
-    var vw = ctx.measureText(atkTxt).width;
-    ctx.font = '800 15.0px "JetBrains Mono",monospace';
-    var rlw = ctx.measureText(rightLab).width;
-    ctx.font = '800 36px ' + CARD_FONT;
-    var rvw = ctx.measureText(rightVal).width;
-    var gap = 7, midGap = 10;
-    var total = lw + gap + vw + midGap + rlw + gap + rvw;
-    var room = w - pad * 2;
-    if (total > room) {
-      // shrink both values to fit the 298d slab (4-digit odds are rare)
-      var sc = Math.max(0.62, (room - lw - rlw - gap * 2 - midGap) / Math.max(1, vw + rvw));
-      ctx.font = '800 ' + (44 * sc).toFixed(1) + 'px ' + CARD_FONT;
-      vw = ctx.measureText(atkTxt).width;
-      ctx.font = '800 ' + (36 * sc).toFixed(1) + 'px ' + CARD_FONT;
-      rvw = ctx.measureText(rightVal).width;
+    var fLab = '800 ' + lsize.toFixed(2) + 'px "JetBrains Mono",monospace';
+    var fVal = '800 ' + vsize.toFixed(1) + 'px ' + CARD_FONT;
+    if (!isR) {
+      ctx.textAlign = 'left';
+      if (lw) {
+        ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
+        ctx.fillText(o.lab, edge, baseY - 2);
+        ctx.font = fVal; ctx.fillStyle = col;
+        ctx.fillText(vt, edge + lw + gap, baseY);
+      } else {
+        ctx.font = fVal; ctx.fillStyle = col;
+        ctx.fillText(vt, edge, baseY);
+      }
+    } else {
+      if (lw) {
+        var vleft = edge - vw;
+        ctx.textAlign = 'left';
+        ctx.font = fVal; ctx.fillStyle = col;
+        ctx.fillText(vt, vleft, baseY);
+        ctx.textAlign = 'right';
+        ctx.font = fLab; ctx.fillStyle = '#8F9CB5';
+        ctx.fillText(o.lab, vleft - gap, baseY - 2);
+      } else {
+        ctx.textAlign = 'right';
+        ctx.font = fVal; ctx.fillStyle = col;
+        ctx.fillText(vt, edge, baseY);
+      }
     }
-    ctx.textAlign = 'left';
-    ctx.font = '800 15.0px "JetBrains Mono",monospace';
-    ctx.fillStyle = '#8F9CB5';
-    ctx.fillText(lLab, edgeL, baseY - 2);
-    var aSize = 44;
-    ctx.font = '800 ' + aSize + 'px ' + CARD_FONT;
-    var aw = ctx.measureText(atkTxt).width;
-    ctx.fillStyle = col;
-    ctx.fillText(atkTxt, edgeL + lw + gap, baseY);
-    // right group right-aligned at the inner edge
-    var rvx = edgeR - rvw;
-    ctx.font = '800 36px ' + CARD_FONT;
-    rvx = edgeR - ctx.measureText(rightVal).width;
-    ctx.textAlign = 'left';
-    ctx.fillStyle = (stage === 2 && pn > 0) ? '#B7F59A' : (stage >= 3 ? '#FFE9A8' : '#8F9CB5');
-    ctx.fillText(rightVal, rvx, baseY - 1);
-    ctx.font = '800 15.0px "JetBrains Mono",monospace';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#8F9CB5';
-    ctx.fillText(rightLab, rvx - gap, baseY - 2);
     ctx.globalAlpha = 1;
   }
 
@@ -18521,7 +18525,8 @@
   //   HOOK RANGE (number only, no 'u') · GAMBLER DMG (??? / live dice dmg) ·
   //   MATADOR DMG · ROOK DMG · SATURN RING DPS (v23.6.4 HIT GROW) · CHRONOS HOUR DMG (v23.4.0) ·
   //   IRONBALL THROW DMG (v23.4.0) · v23.5.0: CLAW POISON DMG · BOMBER BOMB DMG ·
-  //   GAMBLER JACKPOT % · SPEAR THRUST DMG · SHOOTER LASER DMG
+  //   GAMBLER JACKPOT % · SPEAR THRUST DMG · SHOOTER LASER DMG ·
+  //   v23.7.6 EGG: 알=EVOLVE % · 뱀=POISON · 용=BREATH
   function liveStat(side) {
     var b = S.st.b[side], ch = b.ch;
     // exactly what hurt() will multiply by: the fixed global scale and this
@@ -18531,14 +18536,22 @@
     // blow the engine will land (one rule: the number says what happens next)
     var castUlt = b.ultAct > 0 && ch.ultDmg;
     if (ch.id === 'egg') {
-      // 🥚 ATK (raw x globalDmg x pw) / DRAGON shows its per-hit BREATH value
+      // 🥚 v23.7.6 — slim cards follow the 1v1 EGG card rule: EGG = evolution gauge %
+      // only · SNAKE = poison damage only (1 stack, 1 tick = ATK x poisonMul) ·
+      // DRAGON = breath damage only (1 hit = ATK x breathMul). ATK is gone.
       var eggA = (b.eggAtk === undefined ? 0 : b.eggAtk) * mul;
-      if ((b.eggStage || 1) >= 3) {
-        var eggE = ch.egg || {};
+      var eggE = ch.egg || {};
+      var eggS = b.eggStage || 1;
+      if (eggS >= 3) {
         var eggB = eggA * (eggE.breathMul || 0);
         return { lab: 'BREATH', val: fmtDmg(eggB), unit: '', key: 'BR' + fmtDmg(eggB) };
       }
-      return { lab: 'ATK', val: fmtDmg(eggA), unit: '', key: 'ATK' + fmtDmg(eggA) + '_' + (b.eggStage || 1) };
+      if (eggS === 2) {
+        var eggP = eggA * (eggE.poisonMul || 0);
+        return { lab: 'POISON', val: fmtDmg(eggP), unit: '', key: 'POISON' + fmtDmg(eggP) };
+      }
+      var eggEvo = Math.floor(Math.max(0, Math.min(1, b.ult || 0)) * 100) + '%';
+      return { lab: '', val: eggEvo, unit: '', key: 'EVO' + eggEvo };
     }
     if (ch.id === 'spider') {
       var bcfg = (S.st.boss && S.st.boss.cfg) || {};
@@ -18791,7 +18804,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.7.5';   // v23.7.5 — EGG DRAGON: egg_breath fire-thrower loop + breath tick shove/shake + flame splash / heat ring / victim heat rim
+  var APP_VER = 'v23.7.6';   // v23.7.6 — EGG bottom card simplified: EGG = EVOLVE % only / SNAKE = POISON dmg only / DRAGON = BREATH dmg only (STAGE·ATK removed; slim cards same rule)
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -18854,8 +18867,12 @@
     var uf = Math.max(0, Math.min(1, b.ult || 0));
     var casting = b.ultAct > 0;
     var ready = uf >= 0.999 || casting;
-    var ultTxt = casting ? (ch.ultName || 'ULT') + ' ACTIVE'
-                         : (ch.ultName || 'ULT') + ' ' + Math.round(uf * 100) + '%';
+    // 🥚 v23.7.6 — EGG has no ultimate: the same gauge is its EVOLVE gauge
+    var eggSlim = ch.id === 'egg';
+    var eggStg = eggSlim ? (b.eggStage || 1) : 0;
+    var ultTxt = eggSlim ? (eggStg >= 3 ? 'EVOLVE MAX' : 'EVOLVE ' + Math.floor(uf * 100) + '%')
+                         : (casting ? (ch.ultName || 'ULT') + ' ACTIVE'
+                                    : (ch.ultName || 'ULT') + ' ' + Math.round(uf * 100) + '%');
     // fit name + ULT text into the slab (narrow 6P slabs shrink by measure)
     var nfs = 17, ufs = 10;
     var maxW = w - pad * 2;
@@ -18892,7 +18909,7 @@
     // row 2 — ONE representative stat (40px value / 19px label @1080)
     var o = liveStat(i);
     var vt = o.val + (o.unit || '');
-    var vfs = 26.67, lfs = 12.67, vgap = 6;
+    var vfs = 26.67, lfs = 12.67, vgap = o.lab ? 6 : 0;      // v23.7.6 — no label (EGG %): value sits on the edge
     var vw, lw, pass2;
     for (pass2 = 0; pass2 < 4; pass2++) {
       ctx.font = '800 ' + lfs.toFixed(1) + 'px ' + CARD_FONT;
@@ -18954,7 +18971,7 @@
       var pal = U[side];
       var col = pal.main;
       var ko = b.hp <= 0;
-      // 🥚 EGG — 전용 카드: STAGE · ATK · POISON/BREATH · EVO 게이지
+      // 🥚 EGG — 전용 카드 (v23.7.6): EVOLVE xx% · 게이지 · 알=게이지% / 뱀=POISON / 용=BREATH 한 수치
       if (ch.id === 'egg') { drawEggCard(side, x, y, w, h, pad, pal, col, b, ch, ko); continue; }
       var uf = Math.max(0, Math.min(1, b.ult || 0));
       var casting = b.ultAct > 0;
