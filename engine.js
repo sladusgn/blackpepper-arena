@@ -986,7 +986,7 @@
     // comes in small taps (speedy, dagger, thorn) and loses to the heavy
     // close-range burst/sustain trio (berserker, claw, vampire) — the same
     // shape sword/claw/vampire show against berserker and sword against speedy.
-    { id: 'boxer', en: 'BOXER', ko: '복서', icon: '🥊', r: 4.6, speed: 57, pw: 1.0600,   // v23.6.9: v23.6.7 value restored (stun restored; v23.6.8's 1.12 reverted)
+    { id: 'boxer', en: 'BOXER', ko: '복서', icon: '🥊', r: 4.6, speed: 57, pw: 1.1080,   // v23.7.0: 1.0600 -> 1.1080 (EGG super armor blanks the stun; 21-fighter 3-block 43.08% -> 50.08%)
       punchReach: 8.5, comboKeep: 2.0, growDmg: 0.010,
       // 🥊 the FINISHER's two own numbers (2026-12-16, the user: 「4타가 뭔가
       // 타격이 먼저 들어가고 모션이 나와」): `punchWind` is the COCK the 4th
@@ -1778,6 +1778,34 @@
         chainR: 0.4,                            // v23.3.2: 사슬 링 반폭(그리기 0.3875 u) — 사슬 접촉 회수 판정 d ≤ 몸 r + pickupPad + chainR (6.6 u)
         chaseBoost: 1.20                        // v3: WEAPON OUT(rest) 이속 ×1.20 유지 — 방향은 자기 진행 방향 그대로(추격 없음)
       } },
+
+    // 🥚 EGG — 3단계 진화형 (21번째 전사, v23.7.0 정식 통합 — #04 확정 외형).
+    //   omega / shape 없음 — 무기 회전 없이 eggTick() 이 직접 판정한다.
+    //   1단계 EGG   : 무공격 · 스타트 위치 완전 고정 · 슈퍼아머(스턴/끌기/필살기캔슬 면역).
+    //                 표준 필살기 게이지(시간 + 피격)로 진화 게이지가 차면 부화.
+    //   2단계 SNAKE : 탄성 이동. 머리 접촉 물기 = ATK x 1.0 직격 + 독 스택 +1.
+    //                 독 틱 = 스택 수 x ATK x poisonMul (poisonTick 마다), 스택별 poisonDur.
+    //                 물기 적중마다 ATK += hitGrow.
+    //   3단계 DRAGON: 탄성 이동. 상시 불 브레스(breathTick 주기, 적 방향 콘 판정)
+    //                 = ATK x breathMul, 적중마다 ATK += breathGrow. 게이지는 max 유지.
+    //   ATK 는 raw — 모든 피해는 hurt() 가 globalDmg x pw 를 곱한다 (기존 캐릭터와 동일).
+    //   수치는 3블록 21인 풀리그(25,200판) 45~55% 기준으로 조율했다(REPORT.md).
+    { id: 'egg', en: 'EGG', ko: '알', icon: '🥚', r: 4.2, speed: 54, pw: 1.0,
+      egg: {
+        hp: 100,            // 최대 HP (bodyOf)
+        baseAtk: 3.63,       // 시작 ATK (raw)
+        hitGrow: 0.075,      // 물기 적중 1회당 ATK 상승
+        breathGrow: 0.0095,  // 브레스 적중 1회당 ATK 상승
+        poisonMul: 0.16,    // 독 1스택 1틱 = ATK x poisonMul (raw)
+        poisonDur: 4.0,     // 독 스택 1개의 지속 시간 (s) — 스택별 도트
+        poisonTick: 0.5,    // 독 틱 주기 (s)
+        biteCd: 0.55,       // 물기 중복 히트 쿨다운 (s)
+        breathMul: 0.45,    // 브레스 1타 = ATK x breathMul (raw)
+        breathTick: 0.08,   // 브레스 발사 주기 (s) — 0.07~0.10
+        breathRange: 20.0,  // 브레스 사거리 (u, 중심 거리 + 적 r)
+        breathArc: 0.50,    // 브레스 판정 반각 (rad)
+        evoCharge: 1.38     // 진화 게이지 충전 배율 (표준 게이지 채널에 곱)
+      } },
   ];
 
   var BYID = {};
@@ -1879,7 +1907,7 @@
       side: side, team: side, idx: side, slot: 0, ch: ch, id: ch.id, pw: ch.pw,
       x: 0, y: 0, vx: 0, vy: 0, kvx: 0, kvy: 0,
       r: ch.r + (ch.spikeBase || 0),
-      hp: 100, maxHp: 100,
+      hp: (ch.egg && ch.egg.hp) || 100, maxHp: (ch.egg && ch.egg.hp) || 100,
       base: ch.speed, spdBoost: 1, spdJit: 1,
       ang: 0, wep: { ang: 0, angVel: ch.omega || 0, last: -9 },
       lastContact: -9, lastContactCl: -9,
@@ -2071,6 +2099,18 @@
       jackP: (ch && ch.id === 'gambler') ? (1 / 6) : 0,
       spUltDmg: (ch && ch.id === 'spear') ? ch.ultDmg : 0,
       shUltDmg: (ch && ch.id === 'shooter') ? ch.ultDmg : 0,
+      // 🥚 EGG — 3단계 진화 상태(다른 전사에게는 전부 무해한 기본값).
+      // eggStage 1 알 / 2 뱀 / 3 용. eggAtk 는 현재 ATK(raw, Hit Grow 로 상승).
+      // eggSx/Sy 는 1단계 고정 좌표. eggDeal/eggTime 은 단계별 실측(DPS)용 누적,
+      // eggTrail 은 2·3단계 몸통(분절·리본) 을 그리기 위한 머리 궤적(월드 좌표 평탄화,
+      // 오래된 점 → 최신 점). eggPois 는 독에 걸린 피격자 쪽에 붙는 스택 목록.
+      eggInit: false, eggStage: (ch && ch.id === 'egg') ? 1 : 0,
+      eggAtk: (ch && ch.egg) ? ch.egg.baseAtk : 0,
+      eggSx: undefined, eggSy: undefined, eggAim: 0, eggBreathT: 0,
+      eggEvo1T: -1, eggEvo2T: -1, eggHpLossEgg: 0,
+      eggDeal: null, eggTime: null, eggTrail: null,
+      eggBiteN: 0, eggBreathN: 0, eggBreathHit: 0, eggPoisonN: 0,
+      eggPois: null,
       killed: false
     };
   }
@@ -3265,6 +3305,8 @@
     // HOOK's grab / anchor slam give it the blow only — no plant, no reel, no
     // stun, no launch.
     if (b.id === 'rook' && b.rkDashOn) return true;
+    // 🥚 EGG 1단계 — 알은 스턴·끌어당김·필살기 캔슬에 면역(슈퍼아머). 피해만 받는다.
+    if (b.id === 'egg' && b.eggStage < 2) return true;
     return false;
   }
 
@@ -3608,6 +3650,9 @@
     var d = Math.sqrt(d2), nx, ny;
     if (d < 1e-6) { nx = 1; ny = 0; d = 0; } else { nx = dx / d; ny = dy / d; }
     var ov = (m - d) + 0.02;
+    // 🥚 EGG 1단계 — 고정 알은 분리에서 절대 밀리지 않는다: 상대가 전부 가져간다.
+    if (A.id === 'egg' && A.eggStage < 2) { wa = 0; if (!(B.id === 'egg' && B.eggStage < 2)) wb = 1; }
+    else if (B.id === 'egg' && B.eggStage < 2) { wb = 0; wa = 1; }
     A.x -= nx * ov * wa; A.y -= ny * ov * wa;
     B.x += nx * ov * wb; B.y += ny * ov * wb;
     // wa / wb double as the inverse masses: 0.5 / 0.5 is the equal-mass bounce
@@ -3736,6 +3781,8 @@
     // the blow still pays its damage (hurt() is not gated by this). The dash
     // ends only on the far wall (rookDashWall).
     if (b.id === 'rook' && b.rkDashOn) return true;
+    // 🥚 EGG 1단계 — 넉백·런치·밀어내기 완전 면역 (스타트 위치 고정)
+    if (b.id === 'egg' && b.eggStage < 2) return true;
     if (b.id !== 'spear') return false;
     return b.ultAct > 0 && b.ultT >= ((b.ch && b.ch.ultWind) || 0);
   }
@@ -3819,6 +3866,15 @@
   // Movement is split into sub-steps whose length is under half a radius, so a
   // fighter that has grown its speed can never tunnel through a wall.
   function moveBody(st, b, dt) {
+    // 🥚 EGG 1단계 — 알은 스타트 위치에 완전 고정: 속도·넉백·중력·호핑 없음.
+    // (2·3단계 뱀/용은 평범한 탄성 이동을 그대로 쓴다)
+    if (b.id === 'egg' && b.eggStage < 2) {
+      b.vx = 0; b.vy = 0; b.kvx = 0; b.kvy = 0; b.kHold = 0;
+      if (b.eggSx !== undefined) { b.x = b.eggSx; b.y = b.eggSy; }
+      if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 6.4);
+      if (b.hitGlow > 0) b.hitGlow = Math.max(0, b.hitGlow - dt * 2.6);
+      return;
+    }
     // a body CLAMPED by an ability is HELD: it does not move, it is not pushed
     // by a wall or a neighbour, and its own clamp cannot spin it back up. No
     // cast in this build holds a body (the vampire's ultimate is a fired ray,
@@ -3973,6 +4029,31 @@
     // the throw carries it straight over the caster's own shoulder, so the two
     // balls must not shove each other while that flight lasts
     if (A.pin || B.pin) return;
+    // 🥚 EGG 1단계 — 알은 고정 벽: 상대가 분리와 반발을 전부 가져가고 알은 꿈쩍도 하지
+    // 않는다 (RAID 고정 보스와 같은 규칙). 접촉 능력(상대의 램·가시·복서 등)은 양방향
+    // 으로 그대로 발동한다.
+    var eggFixA = (A.id === 'egg' && A.eggStage < 2);
+    var eggFixB = (B.id === 'egg' && B.eggStage < 2);
+    if (eggFixA || eggFixB) {
+      var eFix = eggFixA ? A : B, eOth = eggFixA ? B : A;
+      var edx = eOth.x - eFix.x, edy = eOth.y - eFix.y;
+      var eMin = eFix.r + eOth.r, ed2 = edx * edx + edy * edy;
+      if (ed2 > eMin * eMin) return;
+      var ed = Math.sqrt(ed2), enx, eny;
+      if (ed < 1e-6) { enx = 0; eny = -1; } else { enx = edx / ed; eny = edy / ed; }
+      eOth.x = eFix.x + enx * (eMin + 0.02);
+      eOth.y = eFix.y + eny * (eMin + 0.02);
+      clampInside(eOth);
+      var evn = eOth.vx * enx + eOth.vy * eny;
+      if (evn < 0) {
+        eOth.vx -= (1 + STATS.bodyRest) * evn * enx;
+        eOth.vy -= (1 + STATS.bodyRest) * evn * eny;
+      }
+      keepSpeedySpeed(eOth);
+      if ((st.order & 1) === 0) { contact(st, A, B); contact(st, B, A); }
+      else { contact(st, B, A); contact(st, A, B); }
+      return;
+    }
     // 🔺 RAID PYRAMID — the fixed boss is a wall: the other body takes the
     // whole separation and the whole elastic bounce, the pyramid takes
     // neither. Contact abilities still fire both ways (a speedy ram hurts
@@ -4070,6 +4151,34 @@
   // swarm's own cooldown.
   function contact(st, a, o) {
     var ch = a.ch, amt, cd;
+    // 🥚 EGG — 2단계 뱀의 머리 접촉 물기: ATK x 1.0 직격 + 독 스택 +1, 적중 시 ATK += hitGrow.
+    // 1단계 알은 접촉 공격 없음, 3단계 용은 브레스만 쓴다(둘 다 여기서 끝).
+    if (a.id === 'egg') {
+      if (a.eggStage !== 2 || !(a.hp > 0) || a.stunT > 0) return;
+      if (!o || !(o.hp > 0) || o.dead) return;
+      var ech = a.ch.egg || {};
+      var bcd = ech.biteCd === undefined ? 0.55 : ech.biteCd;
+      if (a.lt - a.lastContact < bcd) return;
+      if (ghosted(o)) return;
+      a.lastContact = a.lt;
+      var bdx = o.x - a.x, bdy = o.y - a.y, bd = len2(bdx, bdy) || 1;
+      var bpx = a.x + bdx / bd * a.r, bpy = a.y + bdy / bd * a.r;
+      var atk0 = a.eggAtk;
+      var hp0b = o.hp;
+      if (o.id === 'clone') {
+        hurtCell(st, o, atk0 * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw), bpx, bpy, a.side, 'contact', 'egg');
+      } else {
+        hurt(st, a, o, atk0, bpx, bpy, 'contact', false);
+      }
+      var bookedB = Math.max(0, hp0b - Math.max(0, o.hp));
+      if (a.eggDeal) a.eggDeal[2] += bookedB;
+      a.eggAtk += (ech.hitGrow || 0);
+      a.eggBiteN = (a.eggBiteN || 0) + 1;
+      eggAddPoison(a, o, 1);
+      pushEv(st, { k: 'eggbite', x: bpx, y: bpy, s: a.side, v: o.side, a: Math.atan2(bdy, bdx),
+                   n: (o.eggPois && o.eggPois.n) || 1, d: bookedB });
+      return;
+    }
     // ⛓️ HOOK — THE BODY RAM (2026-12-18 v3, the user: 「그리고 몸통박치기 할때
     // 망치평타처럼 날아가게 해줘」 / 「경직도 빡세게 넣고」). The chain hand's own
     // body is a blunt weapon: a touch LAUNCHES the other body the way a hammer
@@ -8861,6 +8970,11 @@
     // ⚫ IRONBALL — the gauge IS its rotation counter (20 % a turn): the damage
     // channels never feed it, so every other caller is refused here
     if (b.ch && b.ch.ultKind === 'ironball') return;
+    // 🥚 EGG — 표준 게이지 채널(피해를 준/받은 양)에 진화 전용 배율 evoCharge 를
+    // 곱한다. 3단계(용)에 도달하면 게이지는 max 로 비활성.
+    if (b.ch && b.ch.egg && b.eggStage < 3) {
+      amt *= (b.ch.egg.evoCharge === undefined ? 1 : b.ch.egg.evoCharge);
+    }
     if (b.ultAct > 0) return;               // nothing banks during a cast
     if (b.ult >= 1) return;
     // 🪐 SATURN v14 — the ULT SPD multiplier is gone: every fighter, SATURN
@@ -9543,6 +9657,255 @@
     if (a.ultAct <= 0) endUlt(st, a);
   }
 
+  /* ================================================================== 🥚 EGG
+     The 21st fighter (v23.7.0 official integration).
+     Every entry point answers on its first line for a body that is not an egg,
+     so the 20-character roster runs the identical build.
+
+       STAGE 1 · EGG    — no weapon, no attack, pinned at its spawn spot
+         (x = eggSx, y = eggSy; velocity, knock, gravity and hop never move it).
+         Super armor: superArmor()/knockImmune()/the fixed collider refuse
+         stun, pull, grab, launch and knockback; hurt() still takes the blows.
+         The standard ultimate gauge (passive ultRate + damage dealt/taken via
+         chargeUlt, scaled by ch.egg.evoCharge) fills; at 100 % it hatches.
+       STAGE 2 · SNAKE  — ordinary elastic mover. The head contact bites for
+         ATK x 1.0 raw and adds 1 poison stack (contact()). Each stack is its
+         own DoT: it lasts poisonDur seconds and every poisonTick the victim
+         takes stacks x ATK x poisonMul. A landed bite raises ATK by hitGrow.
+       STAGE 3 · DRAGON — ordinary elastic mover. Always-on fire breath toward
+         the foe every breathTick seconds: in the forward cone (breathRange /
+         breathArc) the target takes ATK x breathMul, and every landed breath
+         raises ATK by breathGrow. The gauge stays at max (inactive).
+     ------------------------------------------------------------------------ */
+  function eggEnsure(a) {
+    if (a.eggInit) return;
+    var ch = a.ch, e = ch.egg || {};
+    a.eggInit = true;
+    if (!(a.eggStage >= 1)) a.eggStage = 1;
+    if (a.eggSx === undefined) { a.eggSx = a.x; a.eggSy = a.y; }
+    if (!(a.eggAtk > 0)) a.eggAtk = e.baseAtk || 0;
+    a.eggDeal = [0, 0, 0, 0];
+    a.eggTime = [0, 0, 0, 0];
+    a.eggTrail = [];
+    a.eggEvo1T = -1; a.eggEvo2T = -1; a.eggHpLossEgg = 0;
+    a.eggBreathT = 0; a.eggAim = 0;
+    a.eggBiteN = 0; a.eggBreathN = 0; a.eggBreathHit = 0; a.eggPoisonN = 0;
+  }
+
+  // one poison stack list sitting on the VICTIM (each stack its own clock)
+  function eggAddPoison(a, ent, k) {
+    if (!ent || ent.dead || !(ent.hp > 0)) return 0;
+    var e = a.ch.egg || {};
+    var dur = e.poisonDur === undefined ? 4.0 : e.poisonDur;
+    if (!ent.eggPois) ent.eggPois = { stacks: [], n: 0, t: 0, src: a.side };
+    if (ent.eggPois.src !== a.side) { ent.eggPois.stacks.length = 0; ent.eggPois.t = 0; ent.eggPois.src = a.side; }
+    for (var i = 0; i < k; i++) ent.eggPois.stacks.push({ t: dur });
+    ent.eggPois.n = ent.eggPois.stacks.length;
+    return ent.eggPois.n;
+  }
+
+  // one poison tick on one victim: direct status damage (like the roster's venom,
+  // it is not a strike — no barrier spend, no thorn reflect, no hit-stop)
+  function eggDeal(st, a, ent, raw, kind, stacks) {
+    if (!ent || ent.dead || !(ent.hp > 0)) return 0;
+    if (ent.barrier) return 0;
+    var d = raw * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw) * dmgScale(st);
+    if (ent.ch && ent.ch.frail) d *= ent.ch.frail;
+    if (!(d > 0) || !isFinite(d)) return 0;
+    var hp0 = ent.hp;
+    ent.hp -= d;
+    ent.flash = Math.max(ent.flash || 0, 0.45);
+    if (ent.hp <= 0) {
+      if (ent.id === 'clone') { pushEv(st, { k: 'pop', x: ent.x, y: ent.y, s: ent.side, d: 0 }); ent.hp = Math.min(ent.hp, 0); }
+    }
+    chargeUlt(st, a.side, d * STATS.ultGain);
+    chargeUlt(st, ent.side, d * STATS.ultTake);
+    var booked = Math.max(0, hp0 - Math.max(0, ent.hp));
+    pushEv(st, { k: kind, x: ent.x, y: ent.y, d: d, s: a.side, v: ent.side, c: 'egg', n: stacks || 0 });
+    return booked;
+  }
+
+  function eggPoisonOn(st, a, ent, dt) {
+    if (!ent || ent.dead || !(ent.hp > 0)) return 0;
+    var p = ent.eggPois;
+    if (!p || !p.stacks || !p.stacks.length) return 0;
+    if (p.src !== a.side) return 0;
+    var e = a.ch.egg || {}, i;
+    for (i = p.stacks.length - 1; i >= 0; i--) {
+      p.stacks[i].t -= dt;
+      if (p.stacks[i].t <= 0) p.stacks.splice(i, 1);
+    }
+    p.n = p.stacks.length;
+    if (!p.n) return 0;
+    var tick = e.poisonTick === undefined ? 0.5 : e.poisonTick;
+    p.t += dt;
+    var dealt = 0, guard = 0;
+    while (p.t + 1e-9 >= tick && guard < 8) {
+      p.t -= tick; guard++;
+      var raw = p.n * a.eggAtk * (e.poisonMul || 0);
+      if (raw > 0 && isFinite(raw)) {
+        var b = eggDeal(st, a, ent, raw, 'eggpoison', p.n);
+        dealt += b;
+        if (b > 0) a.eggPoisonN = (a.eggPoisonN || 0) + 1;
+      }
+    }
+    return dealt;
+  }
+
+  function eggPoisonTick(st, a, o, dt) {
+    if (!a.eggTime) return;
+    var got = eggPoisonOn(st, a, o, dt), i;
+    if (st.fighters.length > 2) {
+      for (i = 0; i < st.fighters.length; i++) {
+        var f = st.fighters[i];
+        if (f === a || f === o || f.team === a.team) continue;
+        got += eggPoisonOn(st, a, f, dt);
+      }
+    }
+    for (i = 0; i < st.clones.length; i++) {
+      var c = st.clones[i];
+      if (c.side === a.side || c === o || c.dead || !(c.hp > 0)) continue;
+      got += eggPoisonOn(st, a, c, dt);
+    }
+    if (got > 0) a.eggDeal[2] += got;
+  }
+
+  // forward cone test for the dragon's breath: the target's CENTRE angle within
+  // breathArc and its centre distance within breathRange + target.r
+  function eggInCone(a, v, range, arc) {
+    var dx = v.x - a.x, dy = v.y - a.y;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (d > range + v.r) return false;
+    var da = Math.atan2(dy, dx) - a.eggAim;
+    while (da > Math.PI) da -= TAU;
+    while (da < -Math.PI) da += TAU;
+    if (Math.abs(da) <= arc) return true;
+    if (d > 1e-6) {
+      // a wide body can still dip into the cone with its rim
+      var edge = Math.asin(Math.min(1, v.r / d));
+      if (Math.abs(da) <= arc + edge) return true;
+    }
+    return false;
+  }
+
+  function eggBreathHitOne(st, a, v, raw, aim) {
+    if (!v || v.dead || !(v.hp > 0) || ghosted(v)) return 0;
+    var e = a.ch.egg || {};
+    var hx = v.x - Math.cos(aim) * Math.min(v.r * 0.5, 2.4);
+    var hy = v.y - Math.sin(aim) * Math.min(v.r * 0.5, 2.4);
+    var hp0 = v.hp;
+    if (v.id === 'clone') {
+      hurtCell(st, v, raw * STATS.globalDmg * (a.pw === undefined ? 1 : a.pw), hx, hy, a.side, 'eggbreath', 'egg');
+    } else {
+      hurt(st, a, v, raw, hx, hy, 'eggbreath', false);
+    }
+    var booked = Math.max(0, hp0 - Math.max(0, v.hp));
+    if (a.eggDeal) a.eggDeal[3] += booked;
+    a.eggAtk += (e.breathGrow || 0);
+    a.eggBreathHit = (a.eggBreathHit || 0) + 1;
+    return booked;
+  }
+
+  function eggBreathTick(st, a, o, dt) {
+    var e = a.ch.egg || {};
+    var period = e.breathTick === undefined ? 0.08 : e.breathTick;
+    a.eggBreathT += dt;
+    if (a.eggBreathT + 1e-9 < period) return;
+    var guard = 0;
+    while (a.eggBreathT + 1e-9 >= period && guard < 6) { a.eggBreathT -= period; guard++; }
+    if (a.eggBreathT > period) a.eggBreathT = 0;
+    var raw = a.eggAtk * (e.breathMul || 0);
+    if (!(raw > 0) || !isFinite(raw)) return;
+    var range = e.breathRange === undefined ? 26 : e.breathRange;
+    var arc = e.breathArc === undefined ? 0.50 : e.breathArc;
+    var aim = a.eggAim, i, did = 0;
+    a.eggBreathN = (a.eggBreathN || 0) + 1;
+    if (o && eggInCone(a, o, range, arc)) did += eggBreathHitOne(st, a, o, raw, aim);
+    if (st.fighters.length > 2) {
+      for (i = 0; i < st.fighters.length; i++) {
+        var f = st.fighters[i];
+        if (f === a || f === o || f.team === a.team || !(f.hp > 0)) continue;
+        if (eggInCone(a, f, range, arc)) did += eggBreathHitOne(st, a, f, raw, aim);
+      }
+    }
+    for (i = 0; i < st.clones.length; i++) {
+      var c = st.clones[i];
+      if (c.side === a.side || c === o || c.dead || !(c.hp > 0)) continue;
+      if (eggInCone(a, c, range, arc)) did += eggBreathHitOne(st, a, c, raw, aim);
+    }
+    return did;
+  }
+
+  function eggTrailPush(a) {
+    if (!a.eggTrail) a.eggTrail = [];
+    var tr = a.eggTrail;
+    var n = tr.length;
+    if (n < 2) { tr.push(a.x, a.y); return; }
+    var lx = tr[n - 2], ly = tr[n - 1];
+    var dx = a.x - lx, dy = a.y - ly;
+    if (dx * dx + dy * dy > 0.25) {
+      tr.push(a.x, a.y);
+      if (tr.length > 96) tr.splice(0, tr.length - 96);
+    }
+  }
+
+  function eggEvolve(st, a, o, to) {
+    var e = a.ch.egg || {};
+    a.eggStage = to;
+    if (to === 2) {
+      a.eggEvo1T = st.t;
+      a.eggHpLossEgg = Math.max(0, a.maxHp - Math.max(0, a.hp));
+      a.ult = 0;
+      var ang = o ? Math.atan2(o.y - a.y, o.x - a.x) : 0;
+      a.vx = Math.cos(ang) * a.base; a.vy = Math.sin(ang) * a.base;
+      a.kvx = 0; a.kvy = 0; a.kHold = 0;
+      // seed the trail behind the head so the 4-part body starts coiled on the egg spot
+      a.eggTrail = [];
+      for (var i = 15; i >= 0; i--) a.eggTrail.push(a.eggSx - Math.cos(ang) * i * 0.6, a.eggSy - Math.sin(ang) * i * 0.6);
+      a.eggTrail.push(a.eggSx, a.eggSy);
+    } else if (to === 3) {
+      a.eggEvo2T = st.t;
+      a.ult = 1;
+      a.eggTrail.push(a.x, a.y);
+      a.eggBreathT = (e.breathTick === undefined ? 0.08 : e.breathTick);   // breathe on the hatch frame
+    }
+    pushEv(st, { k: 'eggevo', x: a.x, y: a.y, s: a.side, c: 'egg', stage: to, d: 0 });
+  }
+
+  function eggTick(st, a, o, dt) {
+    var ch = a.ch;
+    if (!ch || ch.id !== 'egg') return;
+    if (!(a.hp > 0)) return;
+    eggEnsure(a);
+    var e = ch.egg || {};
+    var evo = e.evoCharge === undefined ? 1 : e.evoCharge;
+    var stage = a.eggStage || 1;
+    if (stage === 1) {
+      // pinned at spawn: no movement, no speed, no knockback, super armor
+      a.x = a.eggSx; a.y = a.eggSy;
+      a.vx = 0; a.vy = 0; a.kvx = 0; a.kvy = 0; a.kHold = 0;
+      a.stunT = 0; a.rookStunT = 0;
+      a.eggTime[1] += dt;
+      if (a.ult < 1) a.ult = Math.min(1, a.ult + STATS.ultRate * dt * evo);
+      if (a.ult >= 1) eggEvolve(st, a, o, 2);
+      return;
+    }
+    if (o) a.eggAim = Math.atan2(o.y - a.y, o.x - a.x);
+    eggTrailPush(a);
+    if (stage === 2) {
+      a.eggTime[2] += dt;
+      if (a.ult < 1) a.ult = Math.min(1, a.ult + STATS.ultRate * dt * evo);
+      eggPoisonTick(st, a, o, dt);
+      if (a.ult >= 1) eggEvolve(st, a, o, 3);
+      return;
+    }
+    if (stage === 3) {
+      a.eggTime[3] += dt;
+      a.ult = 1;                                     // gauge max / inactive
+      eggBreathTick(st, a, o, dt);
+    }
+  }
+
   /* ------------------------------------------------------------------ step */
 
   /* ============================================================ 2v2 STEP ====
@@ -9633,6 +9996,7 @@
     if (multi) promoteAllMulti(st);
     for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) chronosTick(st, a, o, dt * (a.ts || 1)); }
     for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) ironballTick(st, a, o, dt * (a.ts || 1)); }
+    for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) eggTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
     for (k = 0; k < N; k++) { a = F[(start + k) % N]; o = foeOf(st, a); if (o && (!multi || a.hp > 0)) bombTick(st, a, o, dt * (a.ts || 1)); }
     if (multi) promoteAllMulti(st);
@@ -9801,6 +10165,10 @@
     // ⚫ the ironball's hammer throw (a no-op for every other fighter)
     ironballTick(st, first, second, dt * (first.ts || 1));
     ironballTick(st, second, first, dt * (second.ts || 1));
+
+    // 🥚 the egg's evolution gauge / snake poison / dragon breath (no-op for every other fighter)
+    eggTick(st, first, second, dt * (first.ts || 1));
+    eggTick(st, second, first, dt * (second.ts || 1));
 
     // 💣 the bomber's throw clock: one C4 pack a `bombCd` (the blaster's
     // fireTick in a heavier hand, on the same alternating order)
@@ -11765,6 +12133,7 @@
   var API = {
     W: W, H: H, DT: DT,
     STATS: STATS, CHARS: CHARS, BYID: BYID,
+    eggTick: eggTick, eggAddPoison: eggAddPoison,
     charOf: charOf, create: create, step: step, simulate: simulate, coastWinner: coastWinner,
     foeOf: foeOf, teamHp: teamHp, teamAlive: teamAlive,
     createMulti: createMulti, stepMulti: stepMulti, simulateMulti: simulateMulti,

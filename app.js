@@ -116,6 +116,9 @@
     // 클레이 오렌지-레드 바디. 검은 철구(#07080B~#6B7686)와 확실히 갈리도록 밝은
     // 난색을 쓰고, 로스터의 크림슨(HAMMER)/오렌지(SHOOTER)/골드(SPEAR)와도 구분된다
     ironball: { main:'#B56048', bright:'#E18C6A', dark:'#622E1E', rgb:'181,96,72' },    // 트랙 클레이 (매트) · 20번째
+    // 🥚 EGG — 21번째 (v23.7.0): #04 확정 외형 — 아이보리 알 → 헥사곤 뱀 → 크리스탈 에메랄드 용.
+    // HUD 강조색은 아이보리-골드 (알의 껍질빛). 몸 색은 egg 드로잉 코드가 단계별로 직접 칠한다.
+    egg:     { main:'#EAD9A6', bright:'#FFF4D0', dark:'#7A6A3A', rgb:'234,217,166' },    // 아이보리 골드 · 21번째
     // 🕷️ SPIDER BOSS (RAID 전용, 로스터 아님) — 검보라: main #3A2B57 / bright #7159A8 / dark #150E28
     spider:  { main:'#3A2B57', bright:'#7159A8', dark:'#150E28', rgb:'58,43,87' },
     // 🔺 PYRAMID BOSS (RAID 전용, 로스터 아님) — 지폐의 탁한 금: main #8A7A4A /
@@ -184,6 +187,8 @@
     chronos: { a:'#E2E8F0', b:'#94A3B8', c:'#1E293B', hot:'#F8FAFC', rgb:'226,232,240' },
     // ⚫ HAMMER THROW — 먼지/모래빛 충격광: 밝은 모래 a(#F5E7D3), 클레이 b(#C98B5E), 짙은 흙 c(#3B2418), 흰 hot
     ironball: { a:'#F5E7D3', b:'#C98B5E', c:'#3B2418', hot:'#FFFFFF', rgb:'245,231,211' },
+    // 🥚 EGG — 진화의 빛: 뱀 라임-제이드 a(#9BE8B0), 용 비취 b(#2C9B8C), 깊은 청록 c(#0F3F3A)
+    egg:     { a:'#9BE8B0', b:'#2C9B8C', c:'#0F3F3A', hot:'#F2FFF8', rgb:'155,232,176' },
     spider: { a:'#B9A6E8', b:'#7159A8', c:'#150E28', hot:'#F3EFFF', rgb:'185,166,232' },
     pyramid:{ a:'#FDE68A', b:'#FACC15', c:'#3D3319', hot:'#FFFBEB', rgb:'250,204,21' },
     hollowmoon:{ a:'#A5F3FC', b:'#22D3EE', c:'#164E63', hot:'#ECFEFF', rgb:'165,243,252' },
@@ -237,6 +242,7 @@
     // ⏳ CHRONOS v4 — 아이보리 문자판 바디에 맞춘 쿨 실버 HUD(#CBD5E1) + 아이보리 포인트(#F4F1EA)
     chronos: { main:'#CBD5E1', bright:'#F4F1EA', dark:'#334155', rgb:'203,213,225' },
     ironball: { main:'#E89A78', bright:'#FFD9C4', dark:'#5E2413', rgb:'232,154,120' },
+    egg: { main:'#EAD9A6', bright:'#FFF4D0', dark:'#7A6A3A', rgb:'234,217,166' },
     spider: { main:'#8B74C9', bright:'#B9A6E8', dark:'#150E28', rgb:'139,116,201' },
     pyramid:{ main:'#C9B26A', bright:'#E8D9A8', dark:'#3D3319', rgb:'201,178,106' },
     hollowmoon:{ main:'#B8C2D4', bright:'#E8EEF8', dark:'#2B303C', rgb:'184,194,212' },
@@ -2205,6 +2211,10 @@
     // held hum loop (satSndStep): the tick itself rings no one-shot clip, on a
     // fighter (`ringshred`) or on a CLONE cell (`chip` with w/c saturn)
     if (k === 'ringshred') return null;
+    // 🥚 EGG — breath ticks and poison ticks are status ticks (no one-shot clip);
+    // a snake bite (contact, c='egg') rings the roster's claw bite take
+    if (k === 'eggbreath' || k === 'eggpoison') return null;
+    if (k === 'contact' && c === 'egg') return 'hit_claw';
     if (k === 'chip' && (e.w === 'saturn' || e.c === 'ringshred')) return null;
     // ⏳ CHRONOS — a hand landing on a CLONE cell (`chip`, c = hand kind,
     // w = 'chronos'): minute hand → chronosmn, hour hand → chronoshr
@@ -4994,6 +5004,23 @@
         spark(wx(e.x), wy(e.y), 10, '#E9D8BC', 120);
         if (S.freeze < 0.03) S.freeze = 0.03;
         if (S.now - (S.ibPickSnd || -9) > 0.15) { S.ibPickSnd = S.now; playSfx('whoosh_hammer', { x: e.x, y: e.y }); }
+      } else if (e.k === 'eggevo') {
+        // 🥚 evolution: the egg hatches / the snake becomes a dragon
+        var eb = S.st && S.st.b ? S.st.b[e.s] : null;
+        if (eb) {
+          ring(eb.x, eb.y, e.stage >= 3 ? '#7EDFC9' : '#EAF5A8', e.stage >= 3 ? 5.4 : 4.2);
+          ring(eb.x, eb.y, '#FFF7D6', 2.0);
+          spark(wx(eb.x), wy(eb.y), 18, e.stage >= 3 ? '#7EDFC9' : '#F4EEDC', 150);
+        }
+      } else if (e.k === 'eggbite') {
+        // 🥚 snake bite: a small lime ring at the fangs (the hit-feel is the `contact` event)
+        ring(e.x, e.y, '#8FD596', 2.2);
+        spark(wx(e.x), wy(e.y), 7, '#B6F0A8', 80);
+      } else if (e.k === 'eggbreath') {
+        // 🥚 one fire-breath tick: a small hot spark at the point it bit
+        spark(wx(e.x), wy(e.y), 5, eggFlameCols()[2], 70);
+      } else if (e.k === 'eggpoison') {
+        spark(wx(e.x), wy(e.y), 4, '#A3E635', 55);
       } else if (e.k === 'ram' || e.k === 'contact' || e.k === 'clone' ||
                  e.k === 'sword' || e.k === 'dagger' || e.k === 'hammer' ||
                  e.k === 'spear' || e.k === 'bullet' || e.k === 'reflect' ||
@@ -5705,6 +5732,7 @@
       drawHookFront();       // ⛓️ the chain scythe, over the bodies (it lands on them)
       drawChronosFront();    // ⏳ CHRONOS: its two clock hands + centre hub over the body
       drawIronballFront();   // ⚫ IRONBALL: the iron ball + chain over the bodies (CoM orbit)
+      drawEggFront();        // 🥚 EGG: dragon fire breath + venom stacks on victims
       drawToroBull();        // 🦬 EL TORO!'s bull, mid-charge (read off b.toroX/Y)
       drawBoxerArms();       // 🥊 the red gloves over the body (HP numbers land on top)
       drawBombs();           // 💣 the C4 packs: in flight, on a body, on a wall
@@ -9766,6 +9794,500 @@
     ctx.restore();
   }
 
+  /* ===================================================== 🥚 EGG — 21st FIGHTER
+     The page half of the 3-stage evolution fighter (v23.7.0 official build).
+     Reads only engine state: b.eggStage (1 알 / 2 뱀 / 3 용), b.eggAtk,
+     b.eggAim, b.eggTrail (world-coord flat trail, oldest -> newest), b.eggPois
+     (on the VICTIM), b.ult (evolution gauge).
+     One confirmed look (#04): stage 1 ivory egg -> stage 2 hexagon segment
+     snake -> stage 3 crystal emerald dragon (emerald breath).
+     Nothing here writes an engine value. */
+  function eggStageName(b) {
+    if (b && b.ch && b.ch.id === 'egg') {
+      var es = b.eggStage || 1;
+      return es >= 3 ? 'DRAGON' : (es === 2 ? 'SNAKE' : 'EGG');
+    }
+    return b && b.ch ? b.ch.en : '';
+  }
+  // the HUD's name for one side: an egg shows its CURRENT stage name
+  function hudName(ch, side) {
+    var hb = S.st && S.st.b ? S.st.b[side] : null;
+    if (ch && ch.id === 'egg' && hb && hb.ch && hb.ch.id === 'egg') return eggStageName(hb);
+    return ch ? ch.en : '';
+  }
+  var EGGP = {
+    egg:    { main:'#EFE7D2', bright:'#FFFCF0', dark:'#A99A72', rgb:'239,231,210' }
+  };
+
+  // ---- trail helpers (the engine's eggTrail is a flat world-coord list) ----
+  function eggTrailWorld(b) {
+    var tr = b.eggTrail, out = [], i;
+    if (tr && tr.length >= 2) {
+      for (i = 0; i < tr.length; i += 2) out.push([tr[i], tr[i + 1]]);
+    }
+    if (!out.length) out.push([b.x, b.y]);
+    var last = out[out.length - 1];
+    if (Math.abs(last[0] - b.x) + Math.abs(last[1] - b.y) > 1e-4) out.push([b.x, b.y]);
+    return out;
+  }
+  // world point at arc distance `dist` behind the head (walking the trail back)
+  function eggBackW(pts, dist) {
+    var n = pts.length;
+    if (n < 2) return [pts[0][0], pts[0][1]];
+    var cx = pts[n - 1][0], cy = pts[n - 1][1];
+    var rem = dist, i;
+    for (i = n - 2; i >= 0; i--) {
+      var px = pts[i][0], py = pts[i][1];
+      var dx = px - cx, dy = py - cy;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 1e-6) continue;
+      if (d >= rem) return [cx + dx / d * rem, cy + dy / d * rem];
+      rem -= d; cx = px; cy = py;
+    }
+    var j = 1;
+    while (j < n - 1 && Math.abs(pts[j][0] - pts[0][0]) + Math.abs(pts[j][1] - pts[0][1]) < 1e-4) j++;
+    var ex = pts[0][0] - pts[j][0], ey = pts[0][1] - pts[j][1];
+    var ed = Math.sqrt(ex * ex + ey * ey) || 1;
+    return [cx + ex / ed * rem, cy + ey / ed * rem];
+  }
+  // design-px points at world arc distances behind the head
+  function eggChainPx(b, dists, pts) {
+    pts = pts || eggTrailWorld(b);
+    var out = [];
+    for (var i = 0; i < dists.length; i++) {
+      var p = eggBackW(pts, dists[i]);
+      out.push([wx(p[0]), wy(p[1])]);
+    }
+    return out;
+  }
+
+  // the shared faces (faceDef / hit / dizzy / ult / KO) exactly as every ball wears
+  function eggSharedFace(x, y, rad, b, fangs) {
+    paintFace(x, y, rad * 0.96, b);
+    if (fangs) spiderFangs(x, y, rad * 0.96 * 1.10);
+  }
+  function eggHexPath(cx, cy, rad, rot) {
+    ctx.beginPath();
+    for (var i = 0; i < 6; i++) {
+      var a = (rot || 0) + i * Math.PI / 3;
+      var px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+  // ---- stage 1 · EGG (white/ivory egg, NO face; wobble + cracks near hatch) ----
+  function drawEggStage1(x, y, r, b, pal) {
+    var uf = Math.max(0, Math.min(1, b.ult || 0));
+    var wob = Math.sin(S.now * (7 + 9 * uf)) * (0.012 + 0.085 * uf * uf);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    // soft ground shadow
+    ctx.beginPath(); ctx.ellipse(x, y + r * 1.04, r * 0.90, r * 0.24, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(4,7,14,.42)'; ctx.fill();
+    ctx.translate(x, y + r * 0.62); ctx.rotate(wob); ctx.translate(-x, -(y + r * 0.62));
+    var ew = r * 0.90, eh = r * 1.12;
+    var eggPath = function () {
+      ctx.beginPath();
+      ctx.moveTo(x, y - eh);
+      ctx.bezierCurveTo(x + ew * 0.78, y - eh, x + ew, y - eh * 0.20, x + ew, y + eh * 0.18);
+      ctx.bezierCurveTo(x + ew, y + eh * 0.72, x + ew * 0.55, y + eh, x, y + eh);
+      ctx.bezierCurveTo(x - ew * 0.55, y + eh, x - ew, y + eh * 0.72, x - ew, y + eh * 0.18);
+      ctx.bezierCurveTo(x - ew, y - eh * 0.20, x - ew * 0.78, y - eh, x, y - eh);
+      ctx.closePath();
+    };
+    ctx.save();
+    eggPath(); ctx.clip();
+    ctx.fillStyle = EGGP.egg.main;
+    ctx.fillRect(x - ew - 4, y - eh - 4, ew * 2 + 8, eh * 2 + 8);
+    var lg = ctx.createLinearGradient(x - ew * 0.45, y - eh, x - ew * 0.10, y + eh * 0.30);
+    lg.addColorStop(0, 'rgba(255,253,244,.88)'); lg.addColorStop(0.62, 'rgba(255,253,244,0)');
+    ctx.fillStyle = lg; ctx.fillRect(x - ew - 4, y - eh - 4, ew * 2 + 8, eh * 2 + 8);
+    var sg = ctx.createLinearGradient(x, y + eh * 0.10, x, y + eh);
+    sg.addColorStop(0, 'rgba(169,154,114,0)'); sg.addColorStop(1, 'rgba(150,132,96,.86)');
+    ctx.fillStyle = sg; ctx.fillRect(x - ew - 4, y - eh - 4, ew * 2 + 8, eh * 2 + 8);
+    // faint warm speckles (matte, no face)
+    for (var sp = 0; sp < 7; sp++) {
+      var sx = x + (awHash(sp * 3.1) - 0.5) * ew * 1.3, sy = y + (awHash(sp * 7.7 + 2) - 0.56) * eh * 1.5;
+      ctx.beginPath(); ctx.arc(sx, sy, r * (0.045 + 0.03 * awHash(sp + 9)), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(190,172,128,.38)'; ctx.fill();
+    }
+    // hairline cracks spread as the gauge climbs past 40 %
+    var ck = Math.max(0, (uf - 0.40) / 0.60);
+    if (ck > 0) {
+      ctx.strokeStyle = '#2A2620'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      var segs = [[0.20, -0.96, 0.02, -0.58], [0.02, -0.58, 0.25, -0.30], [0.25, -0.30, 0.00, 0.02],
+                  [0.00, 0.02, 0.19, 0.34], [0.19, 0.34, -0.06, 0.62], [-0.06, 0.62, 0.10, 0.86]];
+      var show = ck * segs.length;
+      for (var ci = 0; ci < segs.length; ci++) {
+        var f = Math.min(1, Math.max(0, show - ci));
+        if (f <= 0) break;
+        var p = segs[ci];
+        ctx.lineWidth = Math.max(2.0, r * 0.058) * (ci === 0 ? 1.15 : 1);
+        ctx.beginPath();
+        ctx.moveTo(x + p[0] * r, y + p[1] * r);
+        ctx.lineTo(x + (p[0] + (p[2] - p[0]) * f) * r, y + (p[1] + (p[3] - p[1]) * f) * r);
+        ctx.stroke();
+      }
+      if (ck > 0.55) {
+        ctx.lineWidth = Math.max(1.6, r * 0.042);
+        var br = [[0.25, -0.30, 0.50, -0.40], [0.00, 0.02, -0.32, 0.14], [0.19, 0.34, 0.42, 0.46]];
+        for (var bi = 0; bi < br.length; bi++) {
+          var bf = Math.min(1, (ck - 0.55) / 0.45);
+          ctx.beginPath();
+          ctx.moveTo(x + br[bi][0] * r, y + br[bi][1] * r);
+          ctx.lineTo(x + (br[bi][0] + (br[bi][2] - br[bi][0]) * bf) * r, y + (br[bi][1] + (br[bi][3] - br[bi][1]) * bf) * r);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+    // ink rim (the sticker outline every ball wears)
+    eggPath(); ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 6.2; ctx.lineJoin = 'round'; ctx.stroke();
+    eggPath(); ctx.strokeStyle = RIM; ctx.lineWidth = Math.max(3.4, r * 0.125); ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.restore();
+    // evo gauge arc around the egg
+    eggEvoRing(x, y, r + 8.5, b, pal);
+  }
+
+  function eggEvoRing(x, y, rad, b, pal) {
+    if (!b || b.eggStage >= 3) return;
+    var uf = Math.max(0, Math.min(1, b.ult || 0));
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1.4; ctx.stroke();
+    if (uf > 0.02) {
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(x, y, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, uf));
+      ctx.strokeStyle = uf >= 0.999 ? '#FFF7D6' : hexA(pal.bright || '#9BE8B0', 0.9);
+      ctx.lineWidth = uf >= 0.999 ? 3.4 : 2.6;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---- the stage dispatcher (called from drawBodies) ----
+  function drawEggUnit(x, y, r, b, side, pal) {
+    var stage = b.eggStage || 1;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    if (stage < 2) {
+      drawEggStage1(x, y, r, b, pal);
+    } else if (stage === 2) {
+      drawEggSnake(x, y, r, b, side, pal);
+    } else {
+      drawEggDragon(x, y, r, b, side, pal);
+    }
+    ctx.restore();
+    // hit flash (only a light wash on the head area; the body art keeps its ink)
+    if (b.flash > 0.02 && stage >= 2) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, r * 0.92, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.24, b.flash * 0.34) + ')'; ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // ---- over-body layer: dragon fire breath + egg poison stacks on victims ----
+  function drawEggFront() {
+    if (!S.st) return;
+    var st = S.st, side;
+    // dragon flame first (under the poison pills)
+    for (side = 0; side < nSide(); side++) {
+      var b = st.b[side];
+      if (!b || !b.ch || b.ch.id !== 'egg' || !(b.hp > 0) || (b.eggStage || 1) < 3) continue;
+      drawEggBreathFlame(b, side);
+    }
+    for (var v = 0; v < nSide(); v++) {
+      var vb = st.b[v];
+      if (!vb || !vb.eggPois || !(vb.eggPois.n > 0) || !(vb.hp > 0)) continue;
+      var cx = wx(vb.x), cy = wy(vb.y), rr = vb.r * unitPx;
+      var pulse = 0.5 + 0.5 * Math.sin(S.now * 5.4 + v * 1.3);
+      var alive = vb.hp > 0;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+      if (alive) {
+        var gg = ctx.createRadialGradient(cx, cy, rr * 0.6, cx, cy, rr * 2.0);
+        gg.addColorStop(0, 'rgba(132,204,22,' + (0.12 + 0.08 * pulse).toFixed(3) + ')');
+        gg.addColorStop(1, 'rgba(74,222,128,0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.arc(cx, cy, rr * 2.0, 0, Math.PI * 2); ctx.fill();
+        // two venom rings (egg poison wears the roster's venom violet-lime)
+        ctx.beginPath(); ctx.arc(cx, cy, rr + 3.2, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(167,243,92,' + (0.42 + 0.30 * pulse).toFixed(3) + ')'; ctx.lineWidth = 2.0; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, rr + 7.2 + 2.0 * pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(168,85,247,' + (0.16 + 0.14 * pulse).toFixed(3) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
+        var nBub = 6;
+        for (var i = 0; i < nBub; i++) {
+          var ph = (S.now * 0.60 + i * 0.166) % 1;
+          var ba = i * 2.1 + S.now * 0.7 + Math.sin(S.now * 2.4 + i) * 0.35;
+          var br = rr * (0.92 + 0.10 * Math.sin(S.now * 3.1 + i * 2.2));
+          var bx = cx + Math.cos(ba) * br, by = cy + Math.sin(ba) * br - ph * (rr * 1.4 + 13);
+          var brad = (1.8 + 3.0 * (1 - ph));
+          ctx.beginPath(); ctx.arc(bx, by, brad, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(163,230,53,' + (0.66 * (1 - ph)).toFixed(3) + ')'; ctx.fill();
+          ctx.strokeStyle = 'rgba(216,180,254,' + (0.55 * (1 - ph)).toFixed(3) + ')'; ctx.lineWidth = 1.1; ctx.stroke();
+        }
+      }
+      ctx.restore();
+      drawPoisonPill(cx, cy, rr, vb.eggPois.n, 0);
+    }
+  }
+
+  // dragon fire breath — a continuous flickering cone from the mouth toward the foe
+  function drawEggBreathFlame(b, side) {
+    var e = b.ch.egg || {};
+    var rangeW = e.breathRange === undefined ? 20 : e.breathRange;
+    var aim = b.eggAim || 0;
+    var x = wx(b.x), y = wy(b.y), r = b.r * unitPx;
+    var mx = x + Math.cos(aim) * r * 0.70, my = y + Math.sin(aim) * r * 0.70;
+    var cols = eggFlameCols();
+    ctx.save();
+    ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
+    eggFlame(mx, my, aim, r, rangeW * unitPx + r * 0.25, cols, 1.3 + side * 2.1);
+    ctx.restore();
+  }
+  // #04 crystal emerald dragon — emerald fire (outer -> core)
+  function eggFlameCols() { return ['#0B6B4A', '#1FB57C', '#7CFFC4', '#EAFFF6']; }
+  function eggFlame(cx, cy, ang, r, len, cols, seedK) {
+    var t = S.now;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(ang);
+    var flick = 0.86 + 0.14 * Math.sin(t * 41 + seedK);
+    var L = len * flick;
+    function tongue(lenF, w0, wMid, wTip, col, a) {
+      ctx.beginPath();
+      ctx.moveTo(0, -w0);
+      ctx.bezierCurveTo(lenF * 0.30, -wMid * (1.0 + 0.10 * Math.sin(t * 33 + seedK)), lenF * 0.72, -wTip * 1.5, lenF, 0);
+      ctx.bezierCurveTo(lenF * 0.72, wTip * 1.5, lenF * 0.30, wMid * (1.0 - 0.08 * Math.sin(t * 29 + seedK)), 0, w0);
+      ctx.closePath();
+      ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fill();
+    }
+    tongue(L, r * 0.46, r * 0.78, r * 0.20, cols[0], 0.82);
+    tongue(L * 0.88, r * 0.36, r * 0.60, r * 0.16, cols[1], 0.90);
+    tongue(L * 0.68, r * 0.25, r * 0.40, r * 0.10, cols[2], 0.96);
+    tongue(L * 0.44, r * 0.14, r * 0.24, r * 0.06, cols[3], 1.0);
+    ctx.globalAlpha = 1;
+    for (var i = 0; i < 12; i++) {
+      var f = (i * 0.37 + ((t * 0.9) % 1) * 0.6) % 1;
+      var yy = Math.sin(i * 2.1 + t * 9) * r * 0.44 * f;
+      var ex = L * (0.18 + 0.82 * f), ey = yy + Math.sin(t * 17 + i) * 2.2;
+      var er = Math.max(1.4, r * 0.085 * (1 - f * 0.55));
+      ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2);
+      ctx.fillStyle = i % 3 === 0 ? cols[3] : (i % 3 === 1 ? cols[2] : cols[1]);
+      ctx.globalAlpha = 0.85 * (1 - f * 0.5);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // ---- stage 2 / stage 3 drawing entry points (single confirmed look, #04) ----
+  function drawEggSnake(x, y, r, b, side, pal) {
+    var pts = eggTrailWorld(b);
+    var aim = b.eggAim || 0;
+    eggHexSnake(x, y, r, b, pal, pts, aim);
+    eggEvoRing(x, y, r + 8.5, b, pal);
+  }
+  function drawEggDragon(x, y, r, b, side, pal) {
+    var pts = eggTrailWorld(b);
+    var aim = b.eggAim || 0;
+    eggCrystalDragon(x, y, r, b, pal, pts, aim);
+  }
+
+  /* ---- 🥚 EGG #04 확정 외형 — stage 2 헥사곤 체인 뱀 · stage 3 크리스탈 에메랄드 용.
+     One look only (confirmed for v23.7.0); reads the engine trail/state. ---- */
+  // #04 stage 2 — 헥사곤 분절 체인 뱀 (각진 6각형 마디 4개, 픽셀 눈·이빨)
+  function eggHexSnake(x, y, r, b, pal, pts, aim) {
+    var sp = { main:'#2E8B6F', bright:'#7CF0C4', dark:'#0F3A30', rgb:'46,139,111' };
+    var br = b.r;
+    var back = eggChainPx(b, [br * 1.55, br * 2.62, br * 3.60, br * 4.48], pts);
+    for (var i = 3; i >= 0; i--) {
+      var p = back[i], rad = r * (0.96 - 0.14 * i);
+      ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(aim + Math.PI / 6 + i * 0.15);
+      eggHexPath(0, 0, rad + 3.4, 0); ctx.fillStyle = RIM; ctx.fill();
+      eggHexPath(0, 0, rad, 0); ctx.fillStyle = sp.main; ctx.fill();
+      eggHexPath(0, 0, rad * 0.62, 0); ctx.fillStyle = 'rgba(124,240,196,.34)'; ctx.fill();
+      ctx.fillStyle = sp.dark; ctx.fillRect(-rad * 0.14, -rad * 0.14, rad * 0.28, rad * 0.28);
+      ctx.restore();
+    }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(aim + Math.PI / 6);
+    eggHexPath(0, 0, r * 1.04 + 3.6, 0); ctx.fillStyle = RIM; ctx.fill();
+    eggHexPath(0, 0, r * 1.04, 0); ctx.fillStyle = sp.main; ctx.fill();
+    eggHexPath(0, 0, r * 0.70, 0); ctx.fillStyle = 'rgba(124,240,196,.30)'; ctx.fill();
+    ctx.restore();
+    if (faceState(b) === 'def') {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(aim);
+      for (var s = -1; s <= 1; s += 2) {
+        var cx0 = r * 0.30, cy0 = s * r * 0.42;
+        ctx.fillStyle = RIM; ctx.fillRect(cx0 - r * 0.19, cy0 - r * 0.19, r * 0.38, r * 0.38);
+        ctx.fillStyle = '#9CFFE0'; ctx.fillRect(cx0 - r * 0.10, cy0 - r * 0.10, r * 0.20, r * 0.20);
+      }
+      ctx.fillStyle = RIM;
+      ctx.fillRect(r * 0.50, -r * 0.06, r * 0.44, r * 0.12);
+      for (var f = 0; f < 3; f++) ctx.fillRect(r * 0.52 + f * r * 0.16, -r * 0.06, r * 0.075, r * 0.20);
+      ctx.restore();
+    } else eggSharedFace(x, y, r, b, false);
+  }
+
+
+  // #04 stage 3 — 크리스탈 에메랄드 용 (각진 수정 조각 몸통 + 크리스탈 뿔 + 헥사고날 보석 머리)
+  function eggCrystalDragon(x, y, r, b, pal, pts, aim) {
+    var dp = { main:'#1FA57E', bright:'#7CFFC4', dark:'#0A4A38', rgb:'31,165,126' };
+    var br = b.r;
+    var back = eggChainPx(b, [br * 1.6, br * 2.65, br * 3.6, br * 4.45], pts);
+    function shard(ax, ay, bx, by, w, col) {
+      var dx = bx - ax, dy = by - ay, dl = Math.sqrt(dx * dx + dy * dy) || 1;
+      var nx = -dy / dl, ny = dx / dl;
+      ctx.beginPath();
+      ctx.moveTo(ax + nx * w, ay + ny * w * 0.4); ctx.lineTo(bx, by); ctx.lineTo(ax - nx * w, ay - ny * w * 0.4);
+      ctx.lineTo(ax - dx / dl * w * 1.4, ay - dy / dl * w * 1.4); ctx.closePath();
+      ctx.fillStyle = RIM; ctx.lineWidth = 5.6; ctx.strokeStyle = RIM; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fillStyle = col; ctx.fill();
+    }
+    for (var i = 3; i >= 0; i--) {
+      var p = back[i], q = (i === 0) ? [x, y] : back[i - 1];
+      var ang = Math.atan2(p[1] - q[1], p[0] - q[0]);
+      var rad = r * (0.86 - 0.12 * i);
+      ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(rad * 1.0, 0); ctx.lineTo(0, -rad * 0.70); ctx.lineTo(-rad * 1.05, 0); ctx.lineTo(0, rad * 0.70); ctx.closePath();
+      ctx.fillStyle = RIM; ctx.lineWidth = 6; ctx.strokeStyle = RIM; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(rad * 0.94, 0); ctx.lineTo(0, -rad * 0.64); ctx.lineTo(-rad * 0.98, 0); ctx.lineTo(0, rad * 0.64); ctx.closePath();
+      ctx.fillStyle = dp.main; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(rad * 0.94, 0); ctx.lineTo(0, -rad * 0.64); ctx.lineTo(-rad * 0.98, 0); ctx.closePath(); ctx.fillStyle = 'rgba(124,255,196,.42)'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(rad * 0.94, 0); ctx.lineTo(0, rad * 0.64); ctx.lineTo(-rad * 0.30, 0); ctx.closePath(); ctx.fillStyle = 'rgba(10,74,56,.35)'; ctx.fill();
+      ctx.restore();
+    }
+    for (var h = -1; h <= 1; h += 2) {
+      shard(x + Math.cos(aim + h * 1.1) * r * 0.65, y + Math.sin(aim + h * 1.1) * r * 0.65,
+            x + Math.cos(aim + h * 0.72) * r * 1.6 - Math.cos(aim) * r * 0.15, y + Math.sin(aim + h * 0.72) * r * 1.6 - Math.sin(aim) * r * 0.15,
+            r * 0.22, '#9CFFE0');
+      shard(x + Math.cos(aim + h * 1.32) * r * 0.80, y + Math.sin(aim + h * 1.32) * r * 0.80,
+            x + Math.cos(aim + h * 1.42) * r * 1.42 - Math.cos(aim) * r * 0.1, y + Math.sin(aim + h * 1.42) * r * 1.42 - Math.sin(aim) * r * 0.1,
+            r * 0.15, '#5BE3B0');
+    }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(aim + Math.PI / 6);
+    eggHexPath(0, 0, r * 1.02 + 3.8, 0); ctx.fillStyle = RIM; ctx.fill();
+    eggHexPath(0, 0, r * 1.02, 0); ctx.fillStyle = dp.main; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -r * 1.02); ctx.lineTo(r * 0.88, -r * 0.51); ctx.lineTo(r * 0.28, 0); ctx.lineTo(-r * 0.28, 0); ctx.lineTo(-r * 0.88, -r * 0.51); ctx.closePath();
+    ctx.fillStyle = 'rgba(124,255,196,.40)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(r * 0.88, r * 0.51); ctx.lineTo(0, r * 1.02); ctx.lineTo(-r * 0.28, 0); ctx.lineTo(r * 0.28, 0); ctx.closePath();
+    ctx.fillStyle = 'rgba(10,74,56,.34)'; ctx.fill();
+    ctx.restore();
+    if (faceState(b) === 'def') {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(aim);
+      for (var s = -1; s <= 1; s += 2) {
+        ctx.beginPath(); ctx.moveTo(r * 0.55, s * r * 0.50); ctx.lineTo(r * 0.06, s * r * 0.26); ctx.lineTo(r * 0.16, s * r * 0.46); ctx.closePath();
+        ctx.fillStyle = '#EAFFF6'; ctx.fill(); ctx.strokeStyle = RIM; ctx.lineWidth = Math.max(2.0, r * 0.055); ctx.lineJoin = 'round'; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(r * 0.72, 0); ctx.lineTo(r * 0.36, r * 0.20); ctx.lineTo(r * 0.36, -r * 0.20); ctx.closePath();
+      ctx.fillStyle = RIM; ctx.fill();
+      ctx.restore();
+    } else eggSharedFace(x, y, r * 0.86, b, false);
+  }
+
+
+  /* ---- 🥚 EGG bottom card (1v1): STAGE · ATK · POISON/BREATH · EVO gauge ---- */
+  function drawEggCard(side, x, y, w, h, pad, pal, col, b, ch, ko) {
+    var uf = Math.max(0, Math.min(1, b.ult || 0));
+    var stage = b.eggStage || 1;
+    var ready = uf >= 0.999;
+    var tense = !ko && stage < 3 && uf >= 0.90;
+    var tp = tense ? 0.5 + 0.5 * Math.sin(S.now * 15) : 0;
+    var isR = side === 1;
+    // slab (same flat grammar as drawCards: fill, 1px border, 2px side rail)
+    ctx.fillStyle = 'rgba(255,255,255,.028)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = tense ? hexA(pal.bright, (0.55 + 0.45 * tp).toFixed(3)) : hexA(col, 0.45);
+    ctx.lineWidth = tense ? 1 + 0.5 * tp : 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    ctx.fillStyle = col;
+    ctx.fillRect(isR ? x + w - 2 : x, y, 2, h);
+    ctx.textBaseline = 'alphabetic';
+    var edgeL = x + pad, edgeR = x + w - pad;
+    // line 1 — STAGE n/3 · EGG/SNAKE/DRAGON (outer side) + EVO % (inner side)
+    var sname = stage >= 3 ? 'DRAGON' : (stage === 2 ? 'SNAKE' : 'EGG');
+    var l1L = 'STAGE ' + stage + '/3 · ' + sname;
+    var l1R = stage >= 3 ? 'EVO MAX' : ('EVO ' + Math.floor(uf * 100) + '%');
+    ctx.font = '700 12.0px "JetBrains Mono",monospace';
+    ctx.fillStyle = pal.bright || pal.main;
+    ctx.textAlign = 'left';
+    ctx.fillText(l1L, edgeL, y + 22.5);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = stage >= 3 ? '#FFE9A8' : (ready ? pal.bright : '#B3BFD6');
+    ctx.fillText(l1R, edgeR, y + 22.5);
+    // EVO gauge — 5.33 design px (8 px @1080), fills from the side rail inward
+    var gx = x + pad, gw = w - pad * 2, gy = y + 30, gh = 5.33;
+    ctx.fillStyle = 'rgba(255,255,255,.09)';
+    ctx.fillRect(gx, gy, gw, gh);
+    var evf = stage >= 3 ? 1 : uf;
+    var fillW = gw * evf;
+    ctx.fillStyle = (ready || stage >= 3) ? pal.bright : hexA(col, 0.92);
+    if (!isR) ctx.fillRect(gx, gy, fillW, gh);
+    else ctx.fillRect(gx + gw - fillW, gy, fillW, gh);
+    if ((ready || stage >= 3) && !ko) {
+      ctx.globalAlpha = 0.14 + 0.14 * Math.sin(S.now * 10);
+      ctx.fillStyle = pal.bright;
+      if (!isR) ctx.fillRect(gx, gy - 1, fillW, gh + 2);
+      else ctx.fillRect(gx + gw - fillW, gy - 1, fillW, gh + 2);
+      ctx.globalAlpha = 1;
+    }
+    // line 2 — ATK (big) + POISON ×N / BREATH dmg
+    var mul = (E.STATS.globalDmg || 1) * (b.pw === undefined ? 1 : b.pw);
+    var atkTxt = fmtDmg((b.eggAtk || 0) * mul);
+    var foe = foeBody(side);
+    var pn = (foe && foe.eggPois) ? (foe.eggPois.n || 0) : 0;
+    var e = ch.egg || {};
+    var rightLab, rightVal;
+    if (stage >= 3) {
+      rightLab = 'BREATH';
+      rightVal = fmtDmg((b.eggAtk || 0) * (e.breathMul || 0) * mul);
+    } else {
+      rightLab = 'POISON';
+      rightVal = '×' + pn;
+    }
+    ctx.globalAlpha = ko ? 0.45 : 1;
+    var baseY = y + 88;
+    var lLab = 'ATK';
+    ctx.font = '800 15.0px "JetBrains Mono",monospace';
+    var lw = ctx.measureText(lLab).width;
+    ctx.font = '800 44px ' + CARD_FONT;
+    var vw = ctx.measureText(atkTxt).width;
+    ctx.font = '800 15.0px "JetBrains Mono",monospace';
+    var rlw = ctx.measureText(rightLab).width;
+    ctx.font = '800 36px ' + CARD_FONT;
+    var rvw = ctx.measureText(rightVal).width;
+    var gap = 7, midGap = 10;
+    var total = lw + gap + vw + midGap + rlw + gap + rvw;
+    var room = w - pad * 2;
+    if (total > room) {
+      // shrink both values to fit the 298d slab (4-digit odds are rare)
+      var sc = Math.max(0.62, (room - lw - rlw - gap * 2 - midGap) / Math.max(1, vw + rvw));
+      ctx.font = '800 ' + (44 * sc).toFixed(1) + 'px ' + CARD_FONT;
+      vw = ctx.measureText(atkTxt).width;
+      ctx.font = '800 ' + (36 * sc).toFixed(1) + 'px ' + CARD_FONT;
+      rvw = ctx.measureText(rightVal).width;
+    }
+    ctx.textAlign = 'left';
+    ctx.font = '800 15.0px "JetBrains Mono",monospace';
+    ctx.fillStyle = '#8F9CB5';
+    ctx.fillText(lLab, edgeL, baseY - 2);
+    var aSize = 44;
+    ctx.font = '800 ' + aSize + 'px ' + CARD_FONT;
+    var aw = ctx.measureText(atkTxt).width;
+    ctx.fillStyle = col;
+    ctx.fillText(atkTxt, edgeL + lw + gap, baseY);
+    // right group right-aligned at the inner edge
+    var rvx = edgeR - rvw;
+    ctx.font = '800 36px ' + CARD_FONT;
+    rvx = edgeR - ctx.measureText(rightVal).width;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = (stage === 2 && pn > 0) ? '#B7F59A' : (stage >= 3 ? '#FFE9A8' : '#8F9CB5');
+    ctx.fillText(rightVal, rvx, baseY - 1);
+    ctx.font = '800 15.0px "JetBrains Mono",monospace';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#8F9CB5';
+    ctx.fillText(rightLab, rvx - gap, baseY - 2);
+    ctx.globalAlpha = 1;
+  }
+
   function drawBodies() {
     for (var side = 0; side < nSide(); side++) {
       var b = S.st.b[side];
@@ -9810,6 +10332,13 @@
       // 🥊 the whole ball (spikes, face and rim with it) is drawn inside the
       // squash frame, so a blow on it presses the silhouette and nothing else
       var sq = squashBegin(S.hitrec[side], x, y);
+      // 🥚 EGG — 3단계 진화형 (알 → 뱀 → 용): 전용 드로잉 (얼굴·링·외형은 drawEggUnit)
+      if (b.ch.id === 'egg') {
+        drawEggUnit(x, y, r, b, side, pal);
+        if (sq) ctx.restore();
+        ctx.globalAlpha = 1;
+        continue;
+      }
 
       // ♜ ROOK — the 17th fighter is a SQUARE stone tower (1:1 side 2r) instead
       // of a ball (CH17 확정): 3-merlon crown 0.26h + body 1.74h = W 2h x H 2h,
@@ -16992,6 +17521,16 @@
     // during a cast the card speaks for the ultimate, because that IS the next
     // blow the engine will land (one rule: the number says what happens next)
     var castUlt = b.ultAct > 0 && ch.ultDmg;
+    if (ch.id === 'egg') {
+      // 🥚 ATK (raw x globalDmg x pw) / DRAGON shows its per-hit BREATH value
+      var eggA = (b.eggAtk === undefined ? 0 : b.eggAtk) * mul;
+      if ((b.eggStage || 1) >= 3) {
+        var eggE = ch.egg || {};
+        var eggB = eggA * (eggE.breathMul || 0);
+        return { lab: 'BREATH', val: fmtDmg(eggB), unit: '', key: 'BR' + fmtDmg(eggB) };
+      }
+      return { lab: 'ATK', val: fmtDmg(eggA), unit: '', key: 'ATK' + fmtDmg(eggA) + '_' + (b.eggStage || 1) };
+    }
     if (ch.id === 'spider') {
       var bcfg = (S.st.boss && S.st.boss.cfg) || {};
       var bite = (bcfg.biteDmg || 6) * ((S.st.boss && S.st.boss.phase >= 2) ? (bcfg.biteMul2 || 1.25) : 1);
@@ -17243,7 +17782,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.6.9';   // v23.6.9 — IRONBALL/HOOK/BOXER stun restored (no cast break); only ROOK CROSS SLAM stun cancels an ultimate
+  var APP_VER = 'v23.7.0';   // v23.7.0 — EGG (21st fighter): 3-stage evolution (EGG -> SNAKE -> DRAGON, #04 look) + 21-fighter balance patch (all 21 within 45-55%)
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -17406,6 +17945,8 @@
       var pal = U[side];
       var col = pal.main;
       var ko = b.hp <= 0;
+      // 🥚 EGG — 전용 카드: STAGE · ATK · POISON/BREATH · EVO 게이지
+      if (ch.id === 'egg') { drawEggCard(side, x, y, w, h, pad, pal, col, b, ch, ko); continue; }
       var uf = Math.max(0, Math.min(1, b.ult || 0));
       var casting = b.ultAct > 0;
       var ready = uf >= 0.999 || casting;
@@ -19209,10 +19750,12 @@
     if (S.st && S.st.multi) { drawHudM(); return; }
     if (S.st && S.st.mode === '2v2') { drawHud2(); return; }
     var L = charOf(S.L), R = charOf(S.R);
+    // 🥚 EGG — the top HUD shows the CURRENT stage name (EGG → SNAKE → DRAGON)
+    var lname = hudName(L, 0), rname = hudName(R, 1);
     ctx.textBaseline = 'alphabetic';
     var fs = HUD1_FS;
     ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
-    var lw = awWidth(L.icon, L.en), rw = awWidth(R.icon, R.en);
+    var lw = awWidth(L.icon, lname), rw = awWidth(R.icon, rname);
     var halfMax = AR.s / 2 - HUD1_CENTER_GAP;
     var widest = Math.max(lw, rw);
     if (widest > halfMax) {
@@ -19222,16 +19765,16 @@
       // trim again until each name really ends inside halfMax (floor HUD1_MIN_FS).
       for (var pass = 0; pass < 4 && fs > HUD1_MIN_FS; pass++) {
         ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
-        widest = Math.max(awWidth(L.icon, L.en), awWidth(R.icon, R.en));
+        widest = Math.max(awWidth(L.icon, lname), awWidth(R.icon, rname));
         if (widest <= halfMax) break;
         fs = Math.max(HUD1_MIN_FS, Math.floor((fs * halfMax / widest - 0.1) * 10) / 10);
       }
     }
     ctx.font = '800 ' + fs + 'px "Barlow Condensed","Pretendard",sans-serif';
     ctx.fillStyle = U[0].main;
-    awLabel(L.icon, L.en, AR.x, HUD1_BASE, 'left', false);
+    awLabel(L.icon, lname, AR.x, HUD1_BASE, 'left', false);
     ctx.fillStyle = U[1].main;
-    awLabel(R.icon, R.en, AR.x + AR.s, HUD1_BASE, 'right', true);
+    awLabel(R.icon, rname, AR.x + AR.s, HUD1_BASE, 'right', true);
   }
 
   // ---- v23.6.3 · TIME BOMB result card -------------------------------------
