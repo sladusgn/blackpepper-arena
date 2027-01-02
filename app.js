@@ -18808,7 +18808,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.7.7';   // v23.7.7 — EGG DRAGON breath range gate: breath (torch beam + egg_breath loop) fires only while a valid target is inside breathRange (b.eggBreathOn); out of range → beam off + 0.12 s sound fade
+  var APP_VER = 'v23.7.8';   // v23.7.8 — EGG poison stacks expire in time after SNAKE evolves to DRAGON (eggPoisonSweep outside eggTick stage 2); KO'd EGG clears its stacks at once; POISON pill badge follows eggPois.n
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;

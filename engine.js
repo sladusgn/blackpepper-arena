@@ -9682,6 +9682,9 @@
          ATK x 1.0 raw and adds 1 poison stack (contact()). Each stack is its
          own DoT: it lasts poisonDur seconds and every poisonTick the victim
          takes stacks x ATK x poisonMul. A landed bite raises ATK by hitGrow.
+         v23.7.8: every stack on a body keeps its own clock and expires in
+         time AFTER the snake evolves or is KO'd (eggPoisonSweep in step /
+         stepN — not inside eggTick's stage-2 branch any more).
        STAGE 3 · DRAGON — ordinary elastic mover. Fire breath toward the foe
          every breathTick seconds, ONLY while a valid hostile body is within
          breathRange (+ its r; + breathExitPad exit hysteresis once burning —
@@ -9764,22 +9767,44 @@
     return dealt;
   }
 
-  function eggPoisonTick(st, a, o, dt) {
-    if (!a.eggTime) return;
-    var got = eggPoisonOn(st, a, o, dt), i;
-    if (st.fighters.length > 2) {
-      for (i = 0; i < st.fighters.length; i++) {
-        var f = st.fighters[i];
-        if (f === a || f === o || f.team === a.team) continue;
-        got += eggPoisonOn(st, a, f, dt);
-      }
+  // 🥚 v23.7.8 — 독 스택 정리: 이 독 스택을 걸고 있는 몸들의 ent.eggPois 를 비운다
+  // (side 를 주면 그 side 의 EGG 가 건 스택만). 스택·개수·틱 타이머를 모두 0 으로.
+  function eggPoisonClear(st, side) {
+    var i, ent, p;
+    for (i = 0; i < st.b.length + st.clones.length; i++) {
+      ent = i < st.b.length ? st.b[i] : st.clones[i - st.b.length];
+      if (!ent || !ent.eggPois) continue;
+      p = ent.eggPois;
+      if (side !== undefined && p.src !== side) continue;
+      p.stacks.length = 0; p.n = 0; p.t = 0;
     }
-    for (i = 0; i < st.clones.length; i++) {
-      var c = st.clones[i];
-      if (c.side === a.side || c === o || c.dead || !(c.hp > 0)) continue;
-      got += eggPoisonOn(st, a, c, dt);
+  }
+
+  // 🥚 v23.7.8 — EGG 독 스택은 '독을 건 뱀'이 아니라 '맞은 몸'에 붙어 스스로의 시계로
+  // 만료된다(버그: 예전에는 eggTick stage 2 안에서만 eggPoisonTick 이 돌아서, SNAKE 가
+  // DRAGON 으로 진화하거나 KO 되면 stacks 의 t 가 멈추고 n 과 app.js POISON 배지가
+  // 판 끝까지 남았다). step()/stepN() 의 venomTick 바로 옆에서 모든 모드(1v1·2v2·FFA·
+  // RAID)가 매 스텝 한 번씩 훑는다: st.b 전사 + st.clones 셀 중 eggPois 를 가진 몸마다
+  // 출처 EGG(st.b[p.src]) 를 찾아 남은 시간만큼 정상 틱(eggPoisonOn)을 진행하므로
+  // DRAGON 진화 후에도 이미 걸린 스택은 남은 4.0 s 를 다 채우고 0 이 되어 깔끔히 사라진다.
+  //  · KO 된 EGG: CLAW venom 과 같은 관례 — 죽은 독니는 물지 않는다(도트 킬 방지).
+  //    남은 스택은 같은 스텝에 즉시 정리한다(배지 잔상 0; 0 피해로 시간만 흘려 보내는
+  //    '빈 독 배지'도 남기지 않는다).
+  //  · 맞은 몸이 이미 죽었으면 스택만 치운다(배지 조건 vb.hp > 0 와 무관하게 상태 정돈).
+  //  · 출처 EGG 의 local clock(a.ts)을 그대로 쓴다 — 예전 eggTick 호출의 dt 배율과 동일.
+  function eggPoisonSweep(st, dt) {
+    var i, ent, p, src, nb = st.b.length, nc = st.clones.length;
+    for (i = 0; i < nb + nc; i++) {
+      ent = i < nb ? st.b[i] : st.clones[i - nb];
+      if (!ent || !ent.eggPois) continue;
+      p = ent.eggPois;
+      if (!p.stacks || !p.stacks.length) { p.n = 0; continue; }
+      if (ent.dead || !(ent.hp > 0)) { p.stacks.length = 0; p.n = 0; p.t = 0; continue; }
+      src = st.b[p.src];
+      if (!src || !src.ch || src.ch.id !== 'egg' || !(src.hp > 0)) { p.stacks.length = 0; p.n = 0; p.t = 0; continue; }
+      var got = eggPoisonOn(st, src, ent, dt * (src.ts || 1));
+      if (got > 0 && src.eggDeal) src.eggDeal[2] += got;   // 독 피해 누적은 예전 eggPoisonTick 과 같은 자리(eggDeal[2])
     }
-    if (got > 0) a.eggDeal[2] += got;
   }
 
   // 🐉 v23.7.7 — 브레스 사거리 감지(커리쉴: 「브레스는 상시말고 범위에 들어올때만 쏘자」).
@@ -9950,7 +9975,7 @@
     if (stage === 2) {
       a.eggTime[2] += dt;
       if (a.ult < 1) a.ult = Math.min(1, a.ult + STATS.ultRate * dt * evo);
-      eggPoisonTick(st, a, o, dt);
+      // 🥚 v23.7.8 — 독 틱은 여기(stage 2)가 아니라 eggPoisonSweep 이 step/stepN 에서 진행한다
       if (a.ult >= 1) eggEvolve(st, a, o, 3);
       return;
     }
@@ -10006,6 +10031,7 @@
     a.surge = false; a.awake = false; a.diceOn = false;
     a.wvMode = 0;
     a.eggBreathOn = false; a.eggBreathT = 0;   // 🐉 v23.7.7 — a downed dragon stops breathing
+    if (a.ch && a.ch.id === 'egg') eggPoisonClear(st, a.side);   // 🥚 v23.7.8 — a downed snake's poison is cleared at once
     // ⚫ IRONBALL — a downed fighter's ball stops where it is (no more blows)
     if (a.id === 'ironball') { a.ibState = 'rest'; a.ibBvx = 0; a.ibBvy = 0; a.ibStage = 0; a.ult = 0;
       a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null;
@@ -10133,6 +10159,7 @@
     for (i = 0; i < N; i++) if (F[i].ultHeld) { F[i].vx = 0; F[i].vy = 0; }
     if (st.hkHold) hookPinSweep(st);
     venomTick(st, dt);
+    eggPoisonSweep(st, dt);   // 🥚 v23.7.8 — EGG 독 스택은 진화·KO 와 무관하게 남은 시간만큼 만료
     if (st.shake > 0) st.shake = Math.max(0, st.shake - dt * 3.5);
     for (i = 0; i < N; i++) {
       var pbf = F[i];
@@ -10165,7 +10192,7 @@
       else st.winner = st.rng() < 0.5 ? 0 : 1;
       pushEv(st, { k: 'timeout', x: 0, y: 0, s: st.winner, d: 0 });
     }
-    if (st.over) { for (i = 0; i < N; i++) F[i].eggBreathOn = false; }   // 🐉 v23.7.7 — the flame dies with the match
+    if (st.over) { for (i = 0; i < N; i++) F[i].eggBreathOn = false; eggPoisonClear(st); }   // 🐉 v23.7.7 flame · 🥚 v23.7.8 egg poison die with the match
   }
 
   function step(st, dt) {
@@ -10337,6 +10364,7 @@
     // and before the promotion/win checks below (so a poisoned cell that dies
     // is replaced in this very step)
     venomTick(st, dt);
+    eggPoisonSweep(st, dt);   // 🥚 v23.7.8 — EGG 독 스택은 진화·KO 와 무관하게 남은 시간만큼 만료
 
     if (st.shake > 0) st.shake = Math.max(0, st.shake - dt * 3.5);
 
@@ -10371,7 +10399,7 @@
       else st.winner = st.rng() < 0.5 ? 0 : 1;
       pushEv(st, { k: 'timeout', x: 0, y: 0, s: st.winner, d: 0 });
     }
-    if (st.over) { A.eggBreathOn = false; B.eggBreathOn = false; }   // 🐉 v23.7.7 — the flame dies with the match
+    if (st.over) { A.eggBreathOn = false; B.eggBreathOn = false; eggPoisonClear(st); }   // 🐉 v23.7.7 flame · 🥚 v23.7.8 egg poison die with the match
   }
 
   /* ========================================================================
@@ -10417,6 +10445,7 @@
       b.vx = 0; b.vy = 0; b.kvx = 0; b.kvy = 0; b.ultHeld = false;
       b.surge = false; b.rkDashOn = false; b.swT = -1;
       b.eggBreathOn = false; b.eggBreathT = 0;   // 🐉 v23.7.7 — an eliminated dragon stops breathing
+      if (b.ch && b.ch.id === 'egg') eggPoisonClear(st, b.side);   // 🥚 v23.7.8 — an eliminated snake's poison is cleared at once
       pushEv(st, { k: 'elim', x: b.x, y: b.y, s: b.side, c: b.id, d: 0 });
     }
   }
@@ -10437,6 +10466,7 @@
     st.hkHold = 0;
     st.over = true; st.tEnd = st.t;
     for (i = 0; i < st.b.length; i++) st.b[i].eggBreathOn = false;   // 🐉 v23.7.7 — the flame dies with the match
+    eggPoisonClear(st);   // 🥚 v23.7.8 — no egg poison stack outlives the match
     if (aliveTeams <= 1) {
       st.winnerTeam = lastTeam;
       st.winner = -1;
