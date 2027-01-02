@@ -5053,7 +5053,7 @@
         // heat shock ring + the victim's scorch/orange heat rim (eggBreathHitFx).
         eggBreathHitFx(e, false);
       } else if (e.k === 'eggpoison') {
-        spark(wx(e.x), wy(e.y), 4, '#A3E635', 55);
+        spark(wx(e.x), wy(e.y), 4, '#EF4444', 55);   // 🩸 v23.7.9 — SNAKE BLEED tick spark (crimson)
       } else if (e.k === 'ram' || e.k === 'contact' || e.k === 'clone' ||
                  e.k === 'sword' || e.k === 'dagger' || e.k === 'hammer' ||
                  e.k === 'spear' || e.k === 'bullet' || e.k === 'reflect' ||
@@ -10305,7 +10305,7 @@
     }
   }
 
-  // ---- over-body layer: dragon fire breath + egg poison stacks on victims ----
+  // ---- over-body layer: dragon fire breath + SNAKE BLEED stacks on victims (v23.7.9) ----
   function drawEggFront() {
     if (!S.st) return;
     var st = S.st, side;
@@ -10328,15 +10328,17 @@
       ctx.beginPath(); ctx.rect(AR.x, AR.y, AR.s, AR.s); ctx.clip();
       if (alive) {
         var gg = ctx.createRadialGradient(cx, cy, rr * 0.6, cx, cy, rr * 2.0);
-        gg.addColorStop(0, 'rgba(132,204,22,' + (0.12 + 0.08 * pulse).toFixed(3) + ')');
-        gg.addColorStop(1, 'rgba(74,222,128,0)');
+        // 🩸 v23.7.9 — SNAKE's stacks are BLEED: crimson aura + rings + blood-drop
+        // bubbles (#ef4444 hot ring · #dc2626 / #991b1b haze · #fecaca rim glint)
+        gg.addColorStop(0, 'rgba(220,38,38,' + (0.12 + 0.08 * pulse).toFixed(3) + ')');
+        gg.addColorStop(1, 'rgba(153,27,27,0)');
         ctx.fillStyle = gg;
         ctx.beginPath(); ctx.arc(cx, cy, rr * 2.0, 0, Math.PI * 2); ctx.fill();
-        // two venom rings (egg poison wears the roster's venom violet-lime)
+        // 🩸 v23.7.9 — two BLEED rings (crimson rim + outer crimson haze)
         ctx.beginPath(); ctx.arc(cx, cy, rr + 3.2, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(167,243,92,' + (0.42 + 0.30 * pulse).toFixed(3) + ')'; ctx.lineWidth = 2.0; ctx.stroke();
+        ctx.strokeStyle = 'rgba(239,68,68,' + (0.42 + 0.30 * pulse).toFixed(3) + ')'; ctx.lineWidth = 2.0; ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, cy, rr + 7.2 + 2.0 * pulse, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(168,85,247,' + (0.16 + 0.14 * pulse).toFixed(3) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.strokeStyle = 'rgba(220,38,38,' + (0.16 + 0.14 * pulse).toFixed(3) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
         var nBub = 6;
         for (var i = 0; i < nBub; i++) {
           var ph = (S.now * 0.60 + i * 0.166) % 1;
@@ -10345,12 +10347,20 @@
           var bx = cx + Math.cos(ba) * br, by = cy + Math.sin(ba) * br - ph * (rr * 1.4 + 13);
           var brad = (1.8 + 3.0 * (1 - ph));
           ctx.beginPath(); ctx.arc(bx, by, brad, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(163,230,53,' + (0.66 * (1 - ph)).toFixed(3) + ')'; ctx.fill();
-          ctx.strokeStyle = 'rgba(216,180,254,' + (0.55 * (1 - ph)).toFixed(3) + ')'; ctx.lineWidth = 1.1; ctx.stroke();
+          ctx.fillStyle = 'rgba(239,68,68,' + (0.66 * (1 - ph)).toFixed(3) + ')'; ctx.fill();
+          ctx.strokeStyle = 'rgba(254,202,202,' + (0.55 * (1 - ph)).toFixed(3) + ')'; ctx.lineWidth = 1.1; ctx.stroke();
+          // 🩸 v23.7.9 — a small cream glint so the bubble reads as a blood drop
+          ctx.beginPath();
+          ctx.arc(bx - brad * 0.28, by - brad * 0.30, brad * 0.34, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,228,225,' + (0.72 * (1 - ph)).toFixed(3) + ')'; ctx.fill();
         }
       }
       ctx.restore();
-      drawPoisonPill(cx, cy, rr, vb.eggPois.n, 0);
+      // 🩸 v23.7.9 — SNAKE's stacks are `BLEED ×N` (crimson). When CLAW's
+      // POISON also sits on this same body (2v2 / FFA / RAID), the two pills
+      // stack: POISON keeps the base spot and BLEED rides one pill + 4 px above.
+      var bothP = !!(st.venom && st.venom[v] && st.venom[v].n > 0 && vb.venom && vb.venom.stacks && vb.venom.stacks.length > 0);
+      drawPoisonPill(cx, cy, rr, vb.eggPois.n, 0, 'bleed', bothP);
     }
   }
 
@@ -11134,7 +11144,7 @@
   /* ---- 🥚 EGG bottom card (1v1) — v23.7.6: the same slim grammar as every
      other fighter's 1v1 card: ONE top line · gauge bar · ONE big stat.
        1단계 EGG    : 진화 게이지만 — 큰 숫자 `xx%` (라벨 없음)
-       2단계 SNAKE  : 독 데미지만 — POISON x.x (독 1스택 1틱 = ATK x poisonMul x mul)
+       2단계 SNAKE  : 출혈 데미지만 — BLEED x.x (v23.7.9 리브랜딩 · 1스택 1틱 = ATK x poisonMul x mul)
        3단계 DRAGON : 브레스 데미지만 — BREATH x.x (1타 = ATK x breathMul x mul)
      STAGE n/3 · 이름 · ATK 는 뺐다 — 진화 단계는 본체와 상단 HUD 이름이 말한다. */
   function eggCardStat(b, ch, mul) {
@@ -11142,7 +11152,7 @@
     var e = ch.egg || {};
     var eggA = (b.eggAtk === undefined ? 0 : b.eggAtk) * mul;
     if (stage >= 3) return { lab: 'BREATH', val: fmtDmg(eggA * (e.breathMul || 0)) };
-    if (stage === 2) return { lab: 'POISON', val: fmtDmg(eggA * (e.poisonMul || 0)) };
+    if (stage === 2) return { lab: 'BLEED', val: fmtDmg(eggA * (e.poisonMul || 0)) };
     var uf0 = Math.max(0, Math.min(1, b.ult || 0));
     return { lab: '', val: Math.floor(uf0 * 100) + '%' };
   }
@@ -17498,18 +17508,28 @@
              lunge: lunge, sweep: sweep, glow: glow, tense: tense, blade: CLAW_BLADE };
   }
 
-  // 🐾 ONE `POISON ×N` PILL — the count ONE BODY is carrying, hanging in the
-  // venom violet just above that body. The shipped pill is cut for a fighter
-  // (15 px type, 21 px tall, 26 px above the ball); a daughter cell scales the
-  // same shape to its own radius, so a swarm shows a pill over EVERY cell that
-  // carries stacks instead of one for the whole side. At a fighter's radius the
-  // numbers below are exactly the shipped pill, so a 1v1 never changed.
-  function drawPoisonPill(cx2, cy2, r2, n, pop) {
+  // 🐾🩸 ONE STATUS PILL — the count ONE BODY is carrying, hanging just above
+  // that body. Two looks share the geometry (v23.7.9):
+  //   · venom (default) — CLAW's `POISON ×N`, the shipped venom violet (unchanged)
+  //   · 'bleed'         — EGG SNAKE's `BLEED ×N`, crimson (dark crimson field,
+  //                        pale rose rim, cream text — reads on the dark arena)
+  // The shipped pill is cut for a fighter (15 px type, 21 px tall, 26 px above
+  // the ball); a daughter cell scales the same shape to its own radius, so a
+  // swarm shows a pill over EVERY cell that carries stacks instead of one for
+  // the whole side. At a fighter's radius the numbers below are exactly the
+  // shipped pill, so a 1v1 never changed.
+  // `both` is true when that same body carries BOTH statuses at once (CLAW
+  // venom + EGG SNAKE bleed, 2v2 / FFA / RAID): POISON keeps the base spot and
+  // BLEED rides one full pill + 4 px above it — the two boxes never overlap
+  // (gap 4 px, overlap 0 px). If the upper pill would leave the arena's top
+  // edge, both shift down together so the gap stays exactly 4 px.
+  function drawPoisonPill(cx2, cy2, r2, n, pop, kind, both) {
     // k = 1 on every shipped fighter (the smallest, SPEEDY, is 4.0 units), and
     // below 1 only for a body genuinely smaller than that
+    var bleed = kind === 'bleed';
     var k = Math.max(0.60, Math.min(1, r2 / (4.0 * unitPx)));
     var fs = 15 * k;
-    var txt = k >= 0.78 ? ('POISON ×' + n) : ('×' + n);
+    var txt = k >= 0.78 ? ((bleed ? 'BLEED ×' : 'POISON ×') + n) : ('×' + n);
     var phh = Math.max(13, 21 * k);
     ctx.save();
     ctx.font = '800 ' + (Math.round(fs * 10) / 10)
@@ -17520,18 +17540,27 @@
     var py = cy2 - r2 - Math.max(16, 26 * k);
     // never above the arena's top edge (and never into the stat cards below)
     py = Math.max(AR.y + 8, Math.min(AR.y + AR.s - phh - 40, py));
+    if (both) {
+      // 🩸 v23.7.9 — both statuses on one body: POISON lower (base spot),
+      // BLEED one full pill + 4 px above it; if the top edge would clip the
+      // upper pill, both drop together (same 4 px gap, 0 px overlap).
+      var pyLow = py, pyUp = pyLow - (phh + 4);
+      if (pyUp < AR.y + 8) { pyUp = AR.y + 8; pyLow = pyUp + phh + 4; }
+      py = bleed ? pyUp : pyLow;
+    }
     px = Math.max(AR.x + 4, Math.min(AR.x + AR.s - pw - 4, px));
     var sc = 1 + 0.18 * pop;
     ctx.translate(cx2, py + phh / 2);
     ctx.scale(sc, sc);
     ctx.translate(-cx2, -(py + phh / 2));
     awRR(px, py, pw, phh, Math.max(3, 6 * k));
-    ctx.fillStyle = 'rgba(59,7,100,.92)';
+    ctx.fillStyle = bleed ? 'rgba(127,29,29,.92)' : 'rgba(59,7,100,.92)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(192,132,252,' + (0.85 + 0.15 * pop).toFixed(3) + ')';
+    ctx.strokeStyle = bleed ? ('rgba(252,165,165,' + (0.80 + 0.20 * pop).toFixed(3) + ')')
+                            : ('rgba(192,132,252,' + (0.85 + 0.15 * pop).toFixed(3) + ')');
     ctx.lineWidth = 1.4;
     ctx.stroke();
-    ctx.fillStyle = '#F5E9FF';
+    ctx.fillStyle = bleed ? '#FFE4E1' : '#F5E9FF';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(txt, cx2, py + phh / 2 + 0.5);
@@ -17664,7 +17693,11 @@
         if (!pcb || pcb.dead || !(pcb.hp > 0)) continue;
         var pn = (pcb.venom && pcb.venom.stacks) ? pcb.venom.stacks.length : 0;
         if (!(pn > 0)) continue;
-        drawPoisonPill(wx(pcb.x), wy(pcb.y), pcb.r * unitPx, pn, pop);
+        // 🩸 v23.7.9 — when this same body also carries EGG SNAKE's bleed stacks
+        // (its BLEED pill is drawn on it too), POISON takes the lower of the
+        // two stacked spots so the pills never overlap (gap 4 px).
+        var bothV = !!(pcb.eggPois && pcb.eggPois.n > 0 && pcb.hp > 0 && pcb === S.st.b[s]);
+        drawPoisonPill(wx(pcb.x), wy(pcb.y), pcb.r * unitPx, pn, pop, 'venom', bothV);
       }
     }
     ctx.restore();
@@ -18530,7 +18563,7 @@
   //   MATADOR DMG · ROOK DMG · SATURN RING DPS (v23.6.4 HIT GROW) · CHRONOS HOUR DMG (v23.4.0) ·
   //   IRONBALL THROW DMG (v23.4.0) · v23.5.0: CLAW POISON DMG · BOMBER BOMB DMG ·
   //   GAMBLER JACKPOT % · SPEAR THRUST DMG · SHOOTER LASER DMG ·
-  //   v23.7.6 EGG: 알=EVOLVE % · 뱀=POISON · 용=BREATH
+  //   v23.7.6 EGG: 알=EVOLVE % · 뱀=BLEED(v23.7.9) · 용=BREATH
   function liveStat(side) {
     var b = S.st.b[side], ch = b.ch;
     // exactly what hurt() will multiply by: the fixed global scale and this
@@ -18541,8 +18574,9 @@
     var castUlt = b.ultAct > 0 && ch.ultDmg;
     if (ch.id === 'egg') {
       // 🥚 v23.7.6 — slim cards follow the 1v1 EGG card rule: EGG = evolution gauge %
-      // only · SNAKE = poison damage only (1 stack, 1 tick = ATK x poisonMul) ·
+      // only · SNAKE = bleed damage only (1 stack, 1 tick = ATK x poisonMul) ·
       // DRAGON = breath damage only (1 hit = ATK x breathMul). ATK is gone.
+      // 🩸 v23.7.9 — the SNAKE stat is labelled BLEED (was POISON).
       var eggA = (b.eggAtk === undefined ? 0 : b.eggAtk) * mul;
       var eggE = ch.egg || {};
       var eggS = b.eggStage || 1;
@@ -18552,7 +18586,7 @@
       }
       if (eggS === 2) {
         var eggP = eggA * (eggE.poisonMul || 0);
-        return { lab: 'POISON', val: fmtDmg(eggP), unit: '', key: 'POISON' + fmtDmg(eggP) };
+        return { lab: 'BLEED', val: fmtDmg(eggP), unit: '', key: 'BLEED' + fmtDmg(eggP) };
       }
       var eggEvo = Math.floor(Math.max(0, Math.min(1, b.ult || 0)) * 100) + '%';
       return { lab: '', val: eggEvo, unit: '', key: 'EVO' + eggEvo };
@@ -18808,7 +18842,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.7.8';   // v23.7.8 — EGG poison stacks expire in time after SNAKE evolves to DRAGON (eggPoisonSweep outside eggTick stage 2); KO'd EGG clears its stacks at once; POISON pill badge follows eggPois.n
+  var APP_VER = 'v23.7.9';   // v23.7.9 — RENDER ONLY: SNAKE stacks rebranded POISON -> BLEED (crimson pill/aura/particles + BLEED bottom-card stat); CLAW POISON untouched; when CLAW venom and SNAKE bleed sit on the same body the pills stack (POISON lower, BLEED pillH+4 px above, 0 px overlap)
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
