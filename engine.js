@@ -1806,6 +1806,7 @@
         breathShake: 0.018, // v23.7.5: 적중 틱마다 st.shake 미세 가산 (bloodTick 0.03 보다 약하게 — 카메라 쫀득한 흔들림)
         breathTick: 0.08,   // 브레스 발사 주기 (s) — 0.07~0.10
         breathRange: 20.0,  // 브레스 사거리 (u, 중심 거리 + 적 r)
+        breathExitPad: 1.5, // v23.7.7: 사거리 경계 히스테리시스(u) — 발사 중에는 breathRange + 1.5 + 적 r 까지 유지(1프레임 깜빡임 방지). 재진입 문턱은 breathRange + 적 r 그대로
         breathArc: 0.50,    // 브레스 판정 반각 (rad)
         evoCharge1: 1.38,   // v23.7.2: 1단계(알) 진화 게이지 배율 — 부화 ~12초 유지
         evoCharge2: 0.95    // v23.7.2: 2단계(뱀) 진화 게이지 배율 — 용 각성 21~22초
@@ -2110,7 +2111,7 @@
       // 오래된 점 → 최신 점). eggPois 는 독에 걸린 피격자 쪽에 붙는 스택 목록.
       eggInit: false, eggStage: (ch && ch.id === 'egg') ? 1 : 0,
       eggAtk: (ch && ch.egg) ? ch.egg.baseAtk : 0,
-      eggSx: undefined, eggSy: undefined, eggAim: 0, eggBreathT: 0,
+      eggSx: undefined, eggSy: undefined, eggAim: 0, eggBreathT: 0, eggBreathOn: false,
       eggEvo1T: -1, eggEvo2T: -1, eggHpLossEgg: 0,
       eggDeal: null, eggTime: null, eggTrail: null,
       eggBiteN: 0, eggBreathN: 0, eggBreathHit: 0, eggPoisonN: 0,
@@ -9681,10 +9682,12 @@
          ATK x 1.0 raw and adds 1 poison stack (contact()). Each stack is its
          own DoT: it lasts poisonDur seconds and every poisonTick the victim
          takes stacks x ATK x poisonMul. A landed bite raises ATK by hitGrow.
-       STAGE 3 · DRAGON — ordinary elastic mover. Always-on fire breath toward
-         the foe every breathTick seconds: in the forward cone (breathRange /
-         breathArc) the target takes ATK x breathMul, and every landed breath
-         raises ATK by breathGrow. The gauge stays at max (inactive).
+       STAGE 3 · DRAGON — ordinary elastic mover. Fire breath toward the foe
+         every breathTick seconds, ONLY while a valid hostile body is within
+         breathRange (+ its r; + breathExitPad exit hysteresis once burning —
+         v23.7.7, b.eggBreathOn): in the forward cone (breathRange / breathArc)
+         the target takes ATK x breathMul, and every landed breath raises ATK
+         by breathGrow. The gauge stays at max (inactive).
      ------------------------------------------------------------------------ */
   function eggEnsure(a) {
     if (a.eggInit) return;
@@ -9697,7 +9700,7 @@
     a.eggTime = [0, 0, 0, 0];
     a.eggTrail = [];
     a.eggEvo1T = -1; a.eggEvo2T = -1; a.eggHpLossEgg = 0;
-    a.eggBreathT = 0; a.eggAim = 0;
+    a.eggBreathT = 0; a.eggAim = 0; a.eggBreathOn = false;
     a.eggBiteN = 0; a.eggBreathN = 0; a.eggBreathHit = 0; a.eggPoisonN = 0;
   }
 
@@ -9777,6 +9780,37 @@
       got += eggPoisonOn(st, a, c, dt);
     }
     if (got > 0) a.eggDeal[2] += got;
+  }
+
+  // 🐉 v23.7.7 — 브레스 사거리 감지(커리쉴: 「브레스는 상시말고 범위에 들어올때만 쏘자」).
+  // 발사 게이트는 eggBreathTick 이 실제로 맞힐 수 있는 적 집합 — 상대 o, 2v2/FFA 의
+  // 다른 편 팀 전사, 적 CLONE 셀, RAID 보스 — 중 하나라도 중심 거리
+  // d <= breathRange + pad + 그 몸의 r 안에 있으면 true. 이 거리식은 eggInCone()
+  // 의 적중 거리 판정(d <= range + v.r)과 정확히 같은 식이고, pad 는 발사 중일
+  // 때만 붙는 짧은 exit 히스테리시스(breathExitPad)다. ghosted(복서 회피)처럼
+  // eggBreathHitOne 이 0 을 돌려주는 대상은 게이트에서도 제외한다.
+  function eggBreathNear(a, v, lim) {
+    if (!v || v === a || v.dead || !(v.hp > 0) || ghosted(v)) return false;
+    var rr = lim + (v.r || 0), dx = v.x - a.x, dy = v.y - a.y;
+    return dx * dx + dy * dy <= rr * rr;
+  }
+
+  function eggBreathInRange(st, a, o, range, pad) {
+    var lim = range + (pad || 0), i, v;
+    if (eggBreathNear(a, o, lim)) return true;
+    if (st.fighters.length > 2) {
+      for (i = 0; i < st.fighters.length; i++) {
+        v = st.fighters[i];
+        if (v === a || v === o || v.team === a.team) continue;
+        if (eggBreathNear(a, v, lim)) return true;
+      }
+    }
+    for (i = 0; i < st.clones.length; i++) {
+      v = st.clones[i];
+      if (v === o || v.side === a.side) continue;
+      if (eggBreathNear(a, v, lim)) return true;
+    }
+    return false;
   }
 
   // forward cone test for the dragon's breath: the target's CENTRE angle within
@@ -9923,7 +9957,22 @@
     if (stage === 3) {
       a.eggTime[3] += dt;
       a.ult = 1;                                     // gauge max / inactive
-      eggBreathTick(st, a, o, dt);
+      // 🐉 v23.7.7 — 상시 분사 → 사거리 안에 유효 타깃이 들어와 있을 때만 발사.
+      //   재진입 문턱 = breathRange + 대상 r (적중 판정과 같은 식)
+      //   발사 중 이탈 문턱 = + breathExitPad (1.5 u) — 경계 1프레임 깜빡임 방지
+      var brange = e.breathRange === undefined ? 26 : e.breathRange;
+      var bpad = a.eggBreathOn ? (e.breathExitPad === undefined ? 0 : e.breathExitPad) : 0;
+      if (eggBreathInRange(st, a, o, brange, bpad)) {
+        a.eggBreathOn = true;
+        eggBreathTick(st, a, o, dt);
+      } else {
+        a.eggBreathOn = false;
+        // 타이머 안전 정리: 범위 밖에서는 타이머가 흐르지 않는다(발사 중 이탈하면 남은
+        // 시간 그대로 멈춤 → 재진입 때 남은 만큼만 기다려 같은 리듬). 꽉 찬 타이머
+        // (용 부화 프레임에 범위 밖이었던 경우)만 버려서 재진입 즉발을 막는다.
+        var bper = e.breathTick === undefined ? 0.08 : e.breathTick;
+        if (!(a.eggBreathT >= 0) || a.eggBreathT >= bper) a.eggBreathT = 0;
+      }
     }
   }
 
@@ -9956,6 +10005,7 @@
     a.satPull = 0; a.satBurst = 0;
     a.surge = false; a.awake = false; a.diceOn = false;
     a.wvMode = 0;
+    a.eggBreathOn = false; a.eggBreathT = 0;   // 🐉 v23.7.7 — a downed dragon stops breathing
     // ⚫ IRONBALL — a downed fighter's ball stops where it is (no more blows)
     if (a.id === 'ironball') { a.ibState = 'rest'; a.ibBvx = 0; a.ibBvy = 0; a.ibStage = 0; a.ult = 0;
       a.ibReady = false; a.ibReadyT = 0; a.ibPrevErr = null;
@@ -10115,6 +10165,7 @@
       else st.winner = st.rng() < 0.5 ? 0 : 1;
       pushEv(st, { k: 'timeout', x: 0, y: 0, s: st.winner, d: 0 });
     }
+    if (st.over) { for (i = 0; i < N; i++) F[i].eggBreathOn = false; }   // 🐉 v23.7.7 — the flame dies with the match
   }
 
   function step(st, dt) {
@@ -10320,6 +10371,7 @@
       else st.winner = st.rng() < 0.5 ? 0 : 1;
       pushEv(st, { k: 'timeout', x: 0, y: 0, s: st.winner, d: 0 });
     }
+    if (st.over) { A.eggBreathOn = false; B.eggBreathOn = false; }   // 🐉 v23.7.7 — the flame dies with the match
   }
 
   /* ========================================================================
@@ -10364,6 +10416,7 @@
       b.barrier = false; b.pin = false; b.pinBy = -1; b.webT = 0;
       b.vx = 0; b.vy = 0; b.kvx = 0; b.kvy = 0; b.ultHeld = false;
       b.surge = false; b.rkDashOn = false; b.swT = -1;
+      b.eggBreathOn = false; b.eggBreathT = 0;   // 🐉 v23.7.7 — an eliminated dragon stops breathing
       pushEv(st, { k: 'elim', x: b.x, y: b.y, s: b.side, c: b.id, d: 0 });
     }
   }
@@ -10383,6 +10436,7 @@
     for (i = 0; i < st.clones.length; i++) st.clones[i].pin = false;
     st.hkHold = 0;
     st.over = true; st.tEnd = st.t;
+    for (i = 0; i < st.b.length; i++) st.b[i].eggBreathOn = false;   // 🐉 v23.7.7 — the flame dies with the match
     if (aliveTeams <= 1) {
       st.winnerTeam = lastTeam;
       st.winner = -1;

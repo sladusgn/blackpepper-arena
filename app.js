@@ -10310,9 +10310,12 @@
     if (!S.st) return;
     var st = S.st, side;
     // dragon flame first (under the poison pills)
+    // 🐉 v23.7.7 — the beam exists only while the engine's range gate is firing
+    // (b.eggBreathOn: a valid hostile body is inside breathRange). Out of range,
+    // KO, match end or reset → the flag is false → nothing is drawn.
     for (side = 0; side < nSide(); side++) {
       var b = st.b[side];
-      if (!b || !b.ch || b.ch.id !== 'egg' || !(b.hp > 0) || (b.eggStage || 1) < 3) continue;
+      if (!b || !b.ch || b.ch.id !== 'egg' || !(b.hp > 0) || (b.eggStage || 1) < 3 || !b.eggBreathOn) continue;
       drawEggBreathFlame(b, side);
     }
     for (var v = 0; v < nSide(); v++) {
@@ -14575,12 +14578,13 @@
   }
 
   // 🐉 v23.7.5 — every frame: the DRAGON fire-breath loop (egg_breath, 커리쉴 선택 1번).
-  //   · ON while a living EGG body is in stage 3 (DRAGON) and the fight runs —
-  //     the very state eggTick() breathes in (stage 3 always-on breath)
-  //   · OFF (0.12 s fade) the moment the dragon is KO'd / the match ends / a new
-  //     match resets / the page is muted — nothing is left ringing (stopHeldSfx
-  //     also closes it on the KO frame; a voice released by pauseAllSfx is
-  //     treated as dead by heldAlive and rebuilt when the fight is back)
+  //   · ON while a living EGG body is in stage 3 (DRAGON), the fight runs AND the
+  //     engine's range gate is firing — b.eggBreathOn (v23.7.7 range gate: a valid
+  //     hostile body is inside breathRange, 「브레스는 상시말고 범위에 들어올때만 쏘자」)
+  //   · OFF (0.12 s fade) the moment the dragon leaves range / is KO'd / the match
+  //     ends / a new match resets / the page is muted — nothing is left ringing
+  //     (stopHeldSfx also closes it on the KO frame; a voice released by
+  //     pauseAllSfx is treated as dead by heldAlive and rebuilt when the fight is back)
   //   · one held loop per side (a mirror / 2v2 / FFA can hold up to 4) and its
   //     gain follows the hits: ×EGG_BREATH_HITMUL while breath ticks are landing
   //     (S.eggBreathHitT set by eggBreathHitFx) — 은은한 상시 분사 → 적중 시 확
@@ -14616,7 +14620,7 @@
     var fighting = !!(S.st && !S.st.over && S.phase === 'fight');
     for (var s = 0; s < nSide(); s++) {
       var b = S.st && S.st.b ? S.st.b[s] : null;
-      var live = !!(fighting && b && b.ch && b.ch.id === 'egg' && b.hp > 0 && (b.eggStage || 1) >= 3);
+      var live = !!(fighting && b && b.ch && b.ch.id === 'egg' && b.hp > 0 && (b.eggStage || 1) >= 3 && b.eggBreathOn);
       var h = S.eggBreathSnd ? S.eggBreathSnd[s] : null;
       if (h && (!live || S.muted || !heldAlive(h))) {
         sfxStop(h, 0.12); S.eggBreathSnd[s] = null; h = null;
@@ -18804,7 +18808,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.7.6';   // v23.7.6 — EGG bottom card simplified: EGG = EVOLVE % only / SNAKE = POISON dmg only / DRAGON = BREATH dmg only (STAGE·ATK removed; slim cards same rule)
+  var APP_VER = 'v23.7.7';   // v23.7.7 — EGG DRAGON breath range gate: breath (torch beam + egg_breath loop) fires only while a valid target is inside breathRange (b.eggBreathOn); out of range → beam off + 0.12 s sound fade
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
