@@ -9874,10 +9874,290 @@
     return out;
   }
 
-  // the shared faces (faceDef / hit / dizzy / ult / KO) exactly as every ball wears
-  function eggSharedFace(x, y, rad, b, fangs) {
-    paintFace(x, y, rad * 0.96, b);
-    if (fangs) spiderFangs(x, y, rad * 0.96 * 1.10);
+  /* =====================================================================
+     🥚🐲 v23.7.3 — EGG ORIENTED FACES (SNAKE + DRAGON, every mood)
+
+     Bug fixed here (2027-01-02 「타격 넉백 당할때 얼굴이 어색해 정면으로
+     보여서」): before v23.7.3 the SNAKE / DRAGON head only drew its own face
+     while faceState(b) === 'def'. Every other mood — hit (0.30 s after a blow,
+     set by the flash spike), dizzy (kHold knock-back flight / stunT), ult, ko
+     — fell back to the shared egg face helper -> paintFace(), an UPRIGHT,
+     world-space face (x x + tongue, @ @, ...) at the body centre of a head
+     that is rotated by eggAim. The face therefore looked like it snapped to
+     the camera the instant a hit landed and stayed that way through the whole
+     knock-back launch.
+     From v23.7.3 every mood is drawn INSIDE the head frame
+     (translate(x,y) · rotate(aim)): the expression changes (pressed shut
+     jewel eyes > <, spinning jewel coils, X eyes, blazing eyes), the facing
+     never does — the head keeps pointing along eggAim (the engine keeps
+     eggAim locked on the opponent every tick; on KO it keeps the last value).
+     Page-side only: reads faceState / b.flash and writes nothing. */
+
+  // mirror a drawing across the head axis (±y = the two sides of the snout)
+  function eggFaceMirror(fn) {
+    for (var s = 1; s >= -1; s -= 2) { ctx.save(); ctx.scale(1, s); fn(); ctx.restore(); }
+  }
+  // inner red rim on the head hexagon while a blow lands / during the flight
+  function eggFaceHitRim(rad, w, alpha) {
+    if (!(alpha > 0.01)) return;
+    eggHexPath(0, 0, rad, Math.PI / 6);
+    ctx.strokeStyle = 'rgba(255,84,64,' + Math.min(0.80, alpha).toFixed(3) + ')';
+    ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  // spinning coil eye (dizzy) — ink outline + glowing coloured core
+  function eggFaceCoil(cx, cy, out, w, col) {
+    var n = 40, turns = 2.4, i, f, a, rad, px, py;
+    function path() {
+      ctx.beginPath();
+      for (i = 0; i <= n; i++) {
+        f = i / n; a = -Math.PI / 2 + f * turns * Math.PI * 2; rad = out * (1 - f * 0.86);
+        px = cx + Math.cos(a) * rad; py = cy + Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+    }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    path(); ctx.strokeStyle = RIM; ctx.lineWidth = w * 2.05; ctx.stroke();
+    ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = out * 0.9;
+    path(); ctx.strokeStyle = col; ctx.lineWidth = w * 0.95; ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------------------------------------------------------------- SNAKE */
+
+  // 🐍 stage-2 hexagon snake — pixel-art face, head-locked in every mood
+  function eggSnakeFace(x, y, r, b, aim) {
+    var mood = faceState(b);
+    var fl = Math.max(0, Math.min(1, b.flash || 0));
+    var s, f, cx0, cy0;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(aim);
+    if (mood === 'hit') {
+      // squeezed-shut pixel eyes: a '>' chevron of bright mint per eye
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+      for (s = -1; s <= 1; s += 2) {
+        ctx.beginPath();
+        ctx.moveTo(r * 0.08, s * r * 0.60); ctx.lineTo(r * 0.50, s * r * 0.42); ctx.lineTo(r * 0.08, s * r * 0.24);
+        ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.150; ctx.stroke();
+        ctx.strokeStyle = '#9CFFE0'; ctx.lineWidth = r * 0.065; ctx.stroke();
+      }
+      // open pixel maw with block teeth (top 3 / bottom 2)
+      ctx.fillStyle = RIM; ctx.fillRect(r * 0.44, -r * 0.17, r * 0.48, r * 0.34);
+      ctx.fillStyle = '#F4F6FF';
+      for (f = 0; f < 3; f++) ctx.fillRect(r * (0.48 + f * 0.145), -r * 0.14, r * 0.085, r * 0.11);
+      for (f = 0; f < 2; f++) ctx.fillRect(r * (0.555 + f * 0.145), r * 0.03, r * 0.085, r * 0.11);
+      eggFaceHitRim(r * 0.93, r * 0.14, 0.18 + 0.52 * fl);
+    } else if (mood === 'dizzy') {
+      // knocked back / stunned: spinning mint coil eyes in the head frame
+      for (s = -1; s <= 1; s += 2) eggFaceCoil(r * 0.30, s * r * 0.42, r * 0.205, r * 0.070, '#9CFFE0');
+      // wavy dazed mouth
+      ctx.beginPath(); ctx.moveTo(r * 0.46, 0);
+      ctx.lineTo(r * 0.56, -r * 0.10); ctx.lineTo(r * 0.66, r * 0.10); ctx.lineTo(r * 0.76, -r * 0.10); ctx.lineTo(r * 0.86, 0);
+      ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.085; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.stroke();
+      eggFaceHitRim(r * 0.93, r * 0.14, 0.10 + 0.38 * fl);
+    } else if (mood === 'ko') {
+      // out: pixel X eyes + small square mouth
+      ctx.lineCap = 'butt';
+      for (s = -1; s <= 1; s += 2) {
+        ctx.beginPath();
+        ctx.moveTo(r * 0.12, s * r * 0.60); ctx.lineTo(r * 0.48, s * r * 0.24);
+        ctx.moveTo(r * 0.48, s * r * 0.60); ctx.lineTo(r * 0.12, s * r * 0.24);
+        ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.150; ctx.stroke();
+        ctx.strokeStyle = '#9CFFE0'; ctx.lineWidth = r * 0.065; ctx.stroke();
+      }
+      ctx.fillStyle = RIM; ctx.fillRect(r * 0.56, -r * 0.09, r * 0.16, r * 0.18);
+    } else if (mood === 'ult') {
+      // blazing pixel eyes + angry brow wedges + open fang maw
+      for (s = -1; s <= 1; s += 2) {
+        cx0 = r * 0.30; cy0 = s * r * 0.42;
+        ctx.fillStyle = RIM; ctx.fillRect(cx0 - r * 0.21, cy0 - r * 0.21, r * 0.42, r * 0.42);
+        ctx.fillStyle = '#D8FFF2'; ctx.fillRect(cx0 - r * 0.13, cy0 - r * 0.13, r * 0.26, r * 0.26);
+        ctx.fillStyle = '#22D3EE'; ctx.fillRect(cx0 - r * 0.05, cy0 - r * 0.11, r * 0.10, r * 0.22);
+        ctx.fillStyle = RIM;
+        ctx.beginPath(); ctx.moveTo(r * 0.58, s * r * 0.70); ctx.lineTo(r * 0.06, s * r * 0.82); ctx.lineTo(r * 0.08, s * r * 0.70); ctx.lineTo(r * 0.52, s * r * 0.60); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = RIM; ctx.fillRect(r * 0.44, -r * 0.14, r * 0.48, r * 0.28);
+      ctx.fillStyle = '#F4F6FF';
+      for (f = 0; f < 3; f++) ctx.fillRect(r * (0.49 + f * 0.145), -r * 0.11, r * 0.075, r * 0.13);
+      eggFaceHitRim(r * 0.93, r * 0.12, 0.16 + 0.30 * fl);
+    } else {
+      // def — the confirmed #04 pixel face (unchanged from v23.7.0)
+      for (s = -1; s <= 1; s += 2) {
+        cx0 = r * 0.30; cy0 = s * r * 0.42;
+        ctx.fillStyle = RIM; ctx.fillRect(cx0 - r * 0.19, cy0 - r * 0.19, r * 0.38, r * 0.38);
+        ctx.fillStyle = '#9CFFE0'; ctx.fillRect(cx0 - r * 0.10, cy0 - r * 0.10, r * 0.20, r * 0.20);
+      }
+      ctx.fillStyle = RIM;
+      ctx.fillRect(r * 0.50, -r * 0.06, r * 0.44, r * 0.12);
+      for (f = 0; f < 3; f++) ctx.fillRect(r * 0.52 + f * r * 0.16, -r * 0.06, r * 0.075, r * 0.20);
+    }
+    ctx.restore();
+  }
+
+  /* --------------------------------------------------------------- DRAGON */
+
+  // forehead crystal diamond of #06 (gold-rimmed mint gem, soft glow)
+  function eggDragonJewelMark(r, dim) {
+    var a = dim === undefined ? 1 : dim;
+    ctx.save();
+    ctx.globalAlpha = ctx.globalAlpha * a;
+    ctx.save();
+    ctx.shadowColor = '#5EEAD4'; ctx.shadowBlur = r * 0.30;
+    ctx.beginPath(); ctx.moveTo(-r * 0.16, -r * 0.11); ctx.lineTo(-r * 0.06, 0); ctx.lineTo(-r * 0.16, r * 0.11); ctx.lineTo(-r * 0.26, 0);
+    ctx.closePath(); ctx.fillStyle = '#7CFFE6'; ctx.fill();
+    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(-r * 0.16, -r * 0.11); ctx.lineTo(-r * 0.06, 0); ctx.lineTo(-r * 0.16, r * 0.11); ctx.lineTo(-r * 0.26, 0);
+    ctx.closePath(); ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = r * 0.030; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r * 0.16, -r * 0.055); ctx.lineTo(-r * 0.115, 0); ctx.lineTo(-r * 0.16, r * 0.055); ctx.lineTo(-r * 0.205, 0);
+    ctx.closePath(); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.restore();
+  }
+
+  // #06 에메랄드 보석안 (JEWEL MYSTIC) — def: thin leaf eyes with a glowing
+  // mint→cyan crystal iris, crystal slit pupil, fine mint brow, forehead diamond
+  function eggDragonJewelDef(r) {
+    var lw = Math.max(2.2, r * 0.050);
+    eggDragonJewelMark(r, 1);
+    eggFaceMirror(function () {
+      // thin elegant eye
+      ctx.beginPath();
+      ctx.moveTo(r * 0.62, -r * 0.30);
+      ctx.quadraticCurveTo(r * 0.38, -r * 0.66, r * 0.06, -r * 0.50);
+      ctx.quadraticCurveTo(r * 0.36, -r * 0.40, r * 0.62, -r * 0.30);
+      ctx.closePath();
+      ctx.fillStyle = '#062B28'; ctx.fill();
+      ctx.strokeStyle = RIM; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke();
+      // glowing jewel iris (clipped to the eye)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(r * 0.62, -r * 0.30);
+      ctx.quadraticCurveTo(r * 0.38, -r * 0.66, r * 0.06, -r * 0.50);
+      ctx.quadraticCurveTo(r * 0.36, -r * 0.40, r * 0.62, -r * 0.30);
+      ctx.closePath(); ctx.clip();
+      ctx.shadowColor = '#5EEAD4'; ctx.shadowBlur = r * 0.40;
+      var g = ctx.createRadialGradient(r * 0.38, -r * 0.455, r * 0.01, r * 0.38, -r * 0.455, r * 0.115);
+      g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.35, '#A7F3D0'); g.addColorStop(0.75, '#22D3EE'); g.addColorStop(1, '#0E7490');
+      ctx.beginPath(); ctx.arc(r * 0.38, -r * 0.455, r * 0.105, 0, Math.PI * 2);
+      ctx.fillStyle = g; ctx.fill();
+      ctx.restore();
+      // crystal slit pupil
+      ctx.beginPath(); ctx.ellipse(r * 0.38, -r * 0.455, r * 0.028, r * 0.080, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ECFEFF'; ctx.fill();
+      // thin graceful brow
+      ctx.beginPath(); ctx.moveTo(r * 0.54, -r * 0.58); ctx.quadraticCurveTo(r * 0.34, -r * 0.76, r * 0.10, -r * 0.66);
+      ctx.strokeStyle = '#99F6E4'; ctx.lineWidth = r * 0.035; ctx.lineCap = 'round'; ctx.stroke();
+    });
+  }
+
+  // hit — the jewel eyes squeeze shut into a bright '>' crease, pinched brow,
+  // gritted fangs at the snout root, red rim flash riding the white hit flash
+  function eggDragonJewelHit(r, fl) {
+    var lw = Math.max(2.2, r * 0.050);
+    eggDragonJewelMark(r, fl > 0.45 ? 0.6 : 1);
+    eggFaceMirror(function () {
+      // squeezed-shut jewel eye: bold '>' crease pointing at the snout
+      ctx.beginPath();
+      ctx.moveTo(r * 0.02, -r * 0.64);
+      ctx.quadraticCurveTo(r * 0.36, -r * 0.52, r * 0.62, -r * 0.42);
+      ctx.quadraticCurveTo(r * 0.38, -r * 0.34, r * 0.08, -r * 0.22);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.155; ctx.stroke();
+      ctx.save(); ctx.shadowColor = '#5EEAD4'; ctx.shadowBlur = r * 0.26;
+      ctx.strokeStyle = '#7CFFE6'; ctx.lineWidth = r * 0.062; ctx.stroke();
+      ctx.restore();
+      // pinched brow above the crease
+      ctx.beginPath(); ctx.moveTo(r * 0.60, -r * 0.64); ctx.quadraticCurveTo(r * 0.34, -r * 0.82, r * 0.06, -r * 0.76);
+      ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.070; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.strokeStyle = '#99F6E4'; ctx.lineWidth = r * 0.030; ctx.stroke();
+    });
+    // gritted maw at the snout root (kept inside the flame root)
+    ctx.beginPath();
+    ctx.moveTo(r * 0.34, -r * 0.13); ctx.lineTo(r * 0.70, -r * 0.11);
+    ctx.lineTo(r * 0.70, r * 0.11); ctx.lineTo(r * 0.34, r * 0.13); ctx.closePath();
+    ctx.fillStyle = '#1B1430'; ctx.fill();
+    ctx.strokeStyle = RIM; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.fillStyle = '#F4F6FF';
+    for (var i = 0; i < 3; i++) {
+      var tx = r * (0.39 + i * 0.105);
+      ctx.beginPath(); ctx.moveTo(tx, -r * 0.115); ctx.lineTo(tx + r * 0.085, -r * 0.115); ctx.lineTo(tx + r * 0.042, -r * 0.005); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(tx + r * 0.02, r * 0.115); ctx.lineTo(tx + r * 0.105, r * 0.115); ctx.lineTo(tx + r * 0.062, r * 0.005); ctx.closePath(); ctx.fill();
+    }
+    // short red rim flash on the head hexagon (white flash: drawEggUnit wash)
+    eggFaceHitRim(r * 0.90, r * 0.14, 0.16 + 0.56 * fl);
+  }
+
+  // dizzy — knock-back flight / stun: spinning mint jewel coils + wavy mouth
+  function eggDragonJewelDizzy(r, fl) {
+    eggDragonJewelMark(r, 0.65);
+    eggFaceMirror(function () {
+      eggFaceCoil(r * 0.34, -r * 0.44, r * 0.205, r * 0.062, '#7CFFE6');
+      ctx.beginPath(); ctx.moveTo(r * 0.56, -r * 0.70); ctx.quadraticCurveTo(r * 0.34, -r * 0.84, r * 0.10, -r * 0.74);
+      ctx.strokeStyle = '#99F6E4'; ctx.lineWidth = r * 0.035; ctx.lineCap = 'round'; ctx.stroke();
+    });
+    // wavy dazed mouth
+    ctx.beginPath(); ctx.moveTo(r * 0.34, 0);
+    ctx.quadraticCurveTo(r * 0.42, -r * 0.12, r * 0.50, 0);
+    ctx.quadraticCurveTo(r * 0.58, r * 0.12, r * 0.66, 0);
+    ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.075; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+    eggFaceHitRim(r * 0.90, r * 0.14, 0.08 + 0.42 * fl);
+  }
+
+  // ko — dim crystal mark, X eyes (ink + dim mint), small round mouth
+  function eggDragonJewelKO(r) {
+    eggDragonJewelMark(r, 0.42);
+    eggFaceMirror(function () {
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(r * 0.14, -r * 0.60); ctx.lineTo(r * 0.54, -r * 0.26);
+      ctx.moveTo(r * 0.54, -r * 0.60); ctx.lineTo(r * 0.14, -r * 0.26);
+      ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.150; ctx.stroke();
+      ctx.strokeStyle = '#6EE7D2'; ctx.lineWidth = r * 0.055; ctx.stroke();
+    });
+    ctx.beginPath(); ctx.ellipse(r * 0.52, 0, r * 0.075, r * 0.085, 0, 0, Math.PI * 2);
+    ctx.fillStyle = RIM; ctx.fill();
+  }
+
+  // ult — blazing jewel eyes, gold-edged brow, open maw with fangs
+  function eggDragonJewelUlt(r) {
+    var lw = Math.max(2.2, r * 0.050);
+    eggDragonJewelMark(r, 1);
+    eggFaceMirror(function () {
+      ctx.save(); ctx.shadowColor = '#5EEAD4'; ctx.shadowBlur = r * 0.55;
+      ctx.beginPath(); ctx.moveTo(r * 0.64, -r * 0.28); ctx.quadraticCurveTo(r * 0.40, -r * 0.72, r * 0.02, -r * 0.52);
+      ctx.quadraticCurveTo(r * 0.34, -r * 0.40, r * 0.64, -r * 0.28); ctx.closePath();
+      ctx.fillStyle = '#5EEAD4'; ctx.fill(); ctx.restore();
+      ctx.strokeStyle = RIM; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(r * 0.38, -r * 0.47, r * 0.030, r * 0.086, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(r * 0.62, -r * 0.56); ctx.lineTo(r * 0.06, -r * 0.84);
+      ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.110; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = r * 0.045; ctx.stroke();
+    });
+    ctx.beginPath();
+    ctx.moveTo(r * 0.34, -r * 0.16); ctx.quadraticCurveTo(r * 0.52, -r * 0.30, r * 0.72, -r * 0.30);
+    ctx.lineTo(r * 0.72, r * 0.30); ctx.quadraticCurveTo(r * 0.52, r * 0.30, r * 0.34, r * 0.16);
+    ctx.quadraticCurveTo(r * 0.27, 0, r * 0.34, -r * 0.16); ctx.closePath();
+    ctx.fillStyle = '#1B1430'; ctx.fill(); ctx.strokeStyle = RIM; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke();
+    eggFaceMirror(function () {
+      ctx.beginPath(); ctx.moveTo(r * 0.44, -r * 0.22); ctx.lineTo(r * 0.54, -r * 0.27); ctx.lineTo(r * 0.56, -r * 0.13); ctx.closePath();
+      ctx.fillStyle = '#F4F6FF'; ctx.fill(); ctx.strokeStyle = RIM; ctx.lineWidth = lw * 0.7; ctx.stroke();
+    });
+  }
+
+  // 🐉 stage-3 crystal emerald dragon — #06 JEWEL MYSTIC face, head-locked in
+  // every mood (clipped to the head hexagon, rotated by aim)
+  function eggDragonFace(x, y, r, b, aim) {
+    var mood = faceState(b);
+    var fl = Math.max(0, Math.min(1, b.flash || 0));
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(aim);
+    ctx.save();
+    eggHexPath(0, 0, r * 0.995, Math.PI / 6); ctx.clip();   // stay inside the head hexagon
+    if (mood === 'hit') eggDragonJewelHit(r, fl);
+    else if (mood === 'dizzy') eggDragonJewelDizzy(r, fl);
+    else if (mood === 'ko') eggDragonJewelKO(r);
+    else if (mood === 'ult') eggDragonJewelUlt(r);
+    else eggDragonJewelDef(r);
+    ctx.restore();
+    ctx.restore();
   }
   function eggHexPath(cx, cy, rad, rot) {
     ctx.beginPath();
@@ -10437,18 +10717,9 @@
     eggHexPath(0, 0, r * 1.04, 0); ctx.fillStyle = sp.main; ctx.fill();
     eggHexPath(0, 0, r * 0.70, 0); ctx.fillStyle = 'rgba(124,240,196,.30)'; ctx.fill();
     ctx.restore();
-    if (faceState(b) === 'def') {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(aim);
-      for (var s = -1; s <= 1; s += 2) {
-        var cx0 = r * 0.30, cy0 = s * r * 0.42;
-        ctx.fillStyle = RIM; ctx.fillRect(cx0 - r * 0.19, cy0 - r * 0.19, r * 0.38, r * 0.38);
-        ctx.fillStyle = '#9CFFE0'; ctx.fillRect(cx0 - r * 0.10, cy0 - r * 0.10, r * 0.20, r * 0.20);
-      }
-      ctx.fillStyle = RIM;
-      ctx.fillRect(r * 0.50, -r * 0.06, r * 0.44, r * 0.12);
-      for (var f = 0; f < 3; f++) ctx.fillRect(r * 0.52 + f * r * 0.16, -r * 0.06, r * 0.075, r * 0.20);
-      ctx.restore();
-    } else eggSharedFace(x, y, r, b, false);
+    // v23.7.3 — head-locked snake face in every mood (def / hit / dizzy / ult / ko):
+    // the expression changes on a hit or a knock-back, the facing (aim) never does
+    eggSnakeFace(x, y, r, b, aim);
     eggSnakeTongue(x, y, r, aim);           // v23.7.2 — forked red tongue flick
   }
 
@@ -10623,16 +10894,10 @@
     ctx.beginPath(); ctx.moveTo(r * 0.88, r * 0.51); ctx.lineTo(0, r * 1.02); ctx.lineTo(-r * 0.28, 0); ctx.lineTo(r * 0.28, 0); ctx.closePath();
     ctx.fillStyle = 'rgba(10,74,56,.34)'; ctx.fill();
     ctx.restore();
-    if (faceState(b) === 'def') {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(aim);
-      for (var s = -1; s <= 1; s += 2) {
-        ctx.beginPath(); ctx.moveTo(r * 0.55, s * r * 0.50); ctx.lineTo(r * 0.06, s * r * 0.26); ctx.lineTo(r * 0.16, s * r * 0.46); ctx.closePath();
-        ctx.fillStyle = '#EAFFF6'; ctx.fill(); ctx.strokeStyle = RIM; ctx.lineWidth = Math.max(2.0, r * 0.055); ctx.lineJoin = 'round'; ctx.stroke();
-      }
-      ctx.beginPath(); ctx.moveTo(r * 0.72, 0); ctx.lineTo(r * 0.36, r * 0.20); ctx.lineTo(r * 0.36, -r * 0.20); ctx.closePath();
-      ctx.fillStyle = RIM; ctx.fill();
-      ctx.restore();
-    } else eggSharedFace(x, y, r * 0.86, b, false);
+    // v23.7.3 — #06 에메랄드 보석안 (JEWEL MYSTIC), head-locked in every mood
+    // (def / hit / dizzy / ult / ko): the expression changes on a hit or a
+    // knock-back, the facing (aim) never does
+    eggDragonFace(x, y, r, b, aim);
     eggDragonWhiskers(x, y, r, aim);        // v23.7.2 — long golden oriental whiskers
   }
 
@@ -18235,7 +18500,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.7.2';   // v23.7.2 — EGG: stage-split evolution gauge (SNAKE->DRAGON ~21-22s, evoCharge2 0.95) + balance (breathMul 0.51); DRAGON golden whiskers, SNAKE forked tongue, EGG/SNAKE bite jaws 0.62x, circular EVO ring removed
+  var APP_VER = 'v23.7.3';   // v23.7.3 — EGG: DRAGON face #06 에메랄드 보석안 (JEWEL MYSTIC); SNAKE/DRAGON faces stay head-locked (rotate aim) in hit/dizzy/ko/ult instead of snapping to the front
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
