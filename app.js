@@ -9931,13 +9931,17 @@
     var s, f, cx0, cy0;
     ctx.save(); ctx.translate(x, y); ctx.rotate(aim);
     if (mood === 'hit') {
-      // squeezed-shut pixel eyes: a '>' chevron of bright mint per eye
-      ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+      // v23.7.4 — hit eyes: bold cartoon-ink X X (one solid #0a0c10 pen, the same
+      // weight language as the shared x x face; no mint / no glow) drawn inside
+      // the head frame (rotate aim) — the head keeps facing along eggAim
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.118;
       for (s = -1; s <= 1; s += 2) {
+        cx0 = r * 0.30; cy0 = s * r * 0.43;
         ctx.beginPath();
-        ctx.moveTo(r * 0.08, s * r * 0.60); ctx.lineTo(r * 0.50, s * r * 0.42); ctx.lineTo(r * 0.08, s * r * 0.24);
-        ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.150; ctx.stroke();
-        ctx.strokeStyle = '#9CFFE0'; ctx.lineWidth = r * 0.065; ctx.stroke();
+        ctx.moveTo(cx0 - r * 0.165, cy0 - r * 0.165); ctx.lineTo(cx0 + r * 0.165, cy0 + r * 0.165);
+        ctx.moveTo(cx0 + r * 0.165, cy0 - r * 0.165); ctx.lineTo(cx0 - r * 0.165, cy0 + r * 0.165);
+        ctx.stroke();
       }
       // open pixel maw with block teeth (top 3 / bottom 2)
       ctx.fillStyle = RIM; ctx.fillRect(r * 0.44, -r * 0.17, r * 0.48, r * 0.34);
@@ -10047,26 +10051,25 @@
     });
   }
 
-  // hit — the jewel eyes squeeze shut into a bright '>' crease, pinched brow,
-  // gritted fangs at the snout root, red rim flash riding the white hit flash
+  // v23.7.4 hit — the jewel eyes are bold cartoon-ink X X (one solid #0a0c10
+  // pen, the same weight language as the shared x x face; no mint / no glow),
+  // a pinched ink brow, gritted fangs at the snout root, red rim flash riding
+  // the white hit flash — all inside the head frame (rotate aim)
   function eggDragonJewelHit(r, fl) {
     var lw = Math.max(2.2, r * 0.050);
     eggDragonJewelMark(r, fl > 0.45 ? 0.6 : 1);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.118;
     eggFaceMirror(function () {
-      // squeezed-shut jewel eye: bold '>' crease pointing at the snout
+      // bold X eye in the jewel socket (centre x 0.36, |y| 0.43)
       ctx.beginPath();
-      ctx.moveTo(r * 0.02, -r * 0.64);
-      ctx.quadraticCurveTo(r * 0.36, -r * 0.52, r * 0.62, -r * 0.42);
-      ctx.quadraticCurveTo(r * 0.38, -r * 0.34, r * 0.08, -r * 0.22);
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.155; ctx.stroke();
-      ctx.save(); ctx.shadowColor = '#5EEAD4'; ctx.shadowBlur = r * 0.26;
-      ctx.strokeStyle = '#7CFFE6'; ctx.lineWidth = r * 0.062; ctx.stroke();
-      ctx.restore();
-      // pinched brow above the crease
-      ctx.beginPath(); ctx.moveTo(r * 0.60, -r * 0.64); ctx.quadraticCurveTo(r * 0.34, -r * 0.82, r * 0.06, -r * 0.76);
-      ctx.strokeStyle = RIM; ctx.lineWidth = r * 0.070; ctx.lineCap = 'round'; ctx.stroke();
-      ctx.strokeStyle = '#99F6E4'; ctx.lineWidth = r * 0.030; ctx.stroke();
+      ctx.moveTo(r * 0.195, -r * 0.595); ctx.lineTo(r * 0.525, -r * 0.265);
+      ctx.moveTo(r * 0.525, -r * 0.595); ctx.lineTo(r * 0.195, -r * 0.265);
+      ctx.stroke();
+      // pinched brow above the eye — the same solid black pen
+      ctx.beginPath(); ctx.moveTo(r * 0.50, -r * 0.68); ctx.quadraticCurveTo(r * 0.34, -r * 0.82, r * 0.10, -r * 0.76);
+      ctx.lineWidth = r * 0.072; ctx.stroke();
+      ctx.lineWidth = r * 0.118;
     });
     // gritted maw at the snout root (kept inside the flame root)
     ctx.beginPath();
@@ -18500,7 +18503,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.7.3';   // v23.7.3 — EGG: DRAGON face #06 에메랄드 보석안 (JEWEL MYSTIC); SNAKE/DRAGON faces stay head-locked (rotate aim) in hit/dizzy/ko/ult instead of snapping to the front
+  var APP_VER = 'v23.7.4';   // v23.7.4 — EGG: SNAKE/DRAGON hit eyes -> bold cartoon-ink X X (solid #0a0c10, no mint/glow) inside the head frame (rotate aim)
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
