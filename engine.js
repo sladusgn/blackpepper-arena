@@ -1802,6 +1802,8 @@
         poisonTick: 0.5,    // 독 틱 주기 (s)
         biteCd: 0.55,       // 물기 중복 히트 쿨다운 (s)
         breathMul: 0.51,    // 브레스 1타 = ATK x breathMul (raw)
+        breathShove: 3.00,  // v23.7.5: 적중 틱마다 aim 방향 넉백(경직) KV impulse — bloodTick 6.0(레이저) 대비 약한 브레스용 값
+        breathShake: 0.018, // v23.7.5: 적중 틱마다 st.shake 미세 가산 (bloodTick 0.03 보다 약하게 — 카메라 쫀득한 흔들림)
         breathTick: 0.08,   // 브레스 발사 주기 (s) — 0.07~0.10
         breathRange: 20.0,  // 브레스 사거리 (u, 중심 거리 + 적 r)
         breathArc: 0.50,    // 브레스 판정 반각 (rad)
@@ -9808,6 +9810,16 @@
     }
     var booked = Math.max(0, hp0 - Math.max(0, v.hp));
     if (a.eggDeal) a.eggDeal[3] += booked;
+    // 🐉 v23.7.5 — 타격감: 적중 틱마다 뱀파이어 PIERCING BLOOD(bloodTick)처럼
+    // aim 방향으로 밀어내는 방향성 shove(경직/넉백)와 미세 카메라 흔들림
+    // (st.shake)을 준다. 피해가 실제로 들어간 틱(booked > 0 — 배리어·고스트는
+    // 0)만 — shove 는 knockImmune(슈퍼아머·돌진 등)을 스스로 거른다.
+    var bshove = e.breathShove === undefined ? 0 : e.breathShove;
+    if (booked > 0 && bshove > 0) {
+      shove(v, Math.cos(aim) * bshove, Math.sin(aim) * bshove);
+      var bshake = e.breathShake === undefined ? 0 : e.breathShake;
+      if (bshake > 0) st.shake = Math.min(1.2, st.shake + bshake);
+    }
     a.eggAtk += (e.breathGrow || 0);
     a.eggBreathHit = (a.eggBreathHit || 0) + 1;
     return booked;

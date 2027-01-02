@@ -491,6 +491,10 @@
     S.tfTickSndT = padSide(S.tfTickSndT, n, function () { return -9; });
     S.satRingSnd = padSide(S.satRingSnd, n, function () { return null; });
     S.satPullSnd = padSide(S.satPullSnd, n, function () { return null; });
+    S.eggBreathSnd = padSide(S.eggBreathSnd, n, function () { return null; });
+    S.eggBreathHitT = padSide(S.eggBreathHitT, n, function () { return -9; });
+    S.eggBreathVol = padSide(S.eggBreathVol, n, function () { return 1; });
+    S.eggHeatRim = padSide(S.eggHeatRim, n, function () { return -9; });
     S.dashLine = padSide(S.dashLine, n, function () { return null; });
     S.boxArm = padSide(S.boxArm, n, function () { return { ang: null, init: false }; });
     S.boxPunch = padSide(S.boxPunch, n, function () { return { t: -9, st: 0, a: 0, dur: 0.2, hand: 0, ev: 1 }; });
@@ -612,6 +616,14 @@
     // supernova's shock rings, core flash and rim shards, see satNovaFx /
     // drawSatNovas). Page-side only.
     satTicks: [], satNovas: [], satRingSnd: [null, null], satPullSnd: [null, null],
+    // 🐉 v23.7.5 — DRAGON 화염 브레스 (커리쉴: "브레스에 타격감이 없어" · "불꽃 튀기는 것도 좋네"):
+    //   eggBreathSnd  : side 별 held loop 핸들 (egg_breath, eggBreathSndStep)
+    //   eggBreathHitT : 마지막 적중 틱 시각 (S.now) — 루프 볼륨 부스트 창
+    //   eggBreathVol  : 부스트 보간 값 (1.0 → EGG_BREATH_HITMUL)
+    //   eggHeatRim    : side 별 마지막 피격 틱 시각 — 피격자 주황 heat rim
+    //   eggSplash / eggHeatRings : 불꽃 스플래시 불똥 · 열기 충격링 (page-side only)
+    eggBreathSnd: [null, null], eggBreathHitT: [-9, -9], eggBreathVol: [1, 1],
+    eggHeatRim: [-9, -9], eggSplash: [], eggHeatRings: [],
     // 🕷️ v21.1 — the spider's venom pool gurgle bed (boss_pool, 8.7 s): one
     // HELD handle per `pool` event (sfxHold), so BACK / K.O. / a new match
     // can fade it out at once (stopHeldSfx, startMatch) instead of letting
@@ -885,7 +897,14 @@
     // CC0) — 0.600 s, 44.1 kHz 스테레오, raw peak -0.9 dBFS / mean -15.4 dB.
     // 손에 든 철구가 한 바퀴(2π) 돌 때마다 한 번 (update() 의 hammer 회전풍
     // 바로 옆 ironball 회전풍 루프). fly / rest 중에는 울리지 않는다.
-    ironball_whoosh: 'ironball_whoosh.mp3'
+    ironball_whoosh: 'ironball_whoosh.mp3',
+    // 🐉 v23.7.5 — DRAGON 화염 브레스 지속 루프 (커리쉴 선택 `1번`): Freesound #563138
+    // Nox_Sound "Foley_Object_Flame_Thrower_Loop_Stereo" (CC0) 원본 11.99 s 중
+    // 2.00–5.50 s 구간 = 3.500 s, 44.1 kHz 스테레오, 56,885 B, md5
+    // 7e57f1651a5ebfdf72b73169644355f8 — 변환 후보 MP3 를 byte for byte 복사
+    // (재인코딩 없음). 3단계 DRAGON 이 살아 브레스를 뿜는 동안 held loop
+    // (eggBreathSndStep) 로 재생하고, 적중하면 잠시 볼륨을 올린다(×1.5).
+    egg_breath: 'egg_breath.mp3'
   };
   // 60 slots (55 + the claw's hit 3 / ultimate 2). The fast weapons get the deepest pools: a dagger flurry or a
   // clone swarm can land three blows inside one clip, and a pool that is full
@@ -956,7 +975,9 @@
                  // ⚫ 회전풍은 1회전마다 한 번 — 1.00× 로 1.00 s, 1.88× 로 0.53 s
                  // 간격이고 클립은 0.60 s 라 빠른 회전에서는 앞 클립 꼬리와 겹친다.
                  // 미러전이면 철구 두 개가 같은 박에 울릴 수 있어 3 슬롯을 둔다
-                 ironball_whoosh: 3 };
+                 // 🐉 v23.7.5 — DRAGON 브레스 루프: 용 한 마리당 held voice 하나
+                 // (미러전·2v2·FFA 까지 최대 4) — 4 슬롯
+                 ironball_whoosh: 3, egg_breath: 4 };
   // Each sound's own loudness. A wall bounce sits BELOW every hit: a hit is the
   // event, a bounce is just the room answering it, so a fighter pinned to a
   // wall at full speed can never bury a weapon blow (0.50 → 0.34 with the new
@@ -1173,7 +1194,13 @@
               //   peak -1.29 + 20log10(0.60) = -5.7 dBFS (피크 상한 -0.5 dBFS 안),
               //   whoosh_hammer 대비 -0.6 dB — 묵직하되 거슬리지 않는 선.
               // iPhone element 경로도 1.0 클램프에 걸리지 않는 값 그대로다.
-              ironball_whoosh: 0.60 };
+              ironball_whoosh: 0.60,
+              // 🐉 v23.7.5 — DRAGON 브레스 루프(파일 무수정, 게인만): raw -16.4 LUFS
+              // / peak -4.2 dBFS → VOL 0.60(-4.4 dB) = 상시 bed 약 -20.8 LUFS
+              // (타격음을 덮지 않고 깔리는 불길). 적중 중에는 eggBreathSndStep 이
+              // ×1.5 (→0.90, 약 -17.3 LUFS)로 부드럽게 올렸다 돌아온다.
+              // peak 0.60×1.5=0.90 → -5.1 dBFS (클리핑 없음, element 경로 1.0 이내).
+              egg_breath: 0.60 };
   /* ======================================================= THE TWO ENGINES ══
      2026-12-12 — the user's brief: "소리 켜면 렉 걸려서 못 듣겠다". The page
      used to feed 51 <audio> elements, and on a phone every single play meant
@@ -4324,6 +4351,8 @@
         // 🥚🐍 v23.7.1 — SNAKE bite on a swarm cell: the spider boss's jaws (cell-anchored)
         // v23.7.2 — EGG/SNAKE jaws scaled 0.62× (spider boss above stays 1.0×)
         if (e.w === 'egg' && e.c === 'contact' && e.d > 0) bossBiteFx(e, EGG_BITE_SCALE);
+        // 🐉 v23.7.5 — DRAGON breath landing on a swarm cell: same flame splash + heat ring (no body rim)
+        if (e.w === 'egg' && e.c === 'eggbreath' && e.d > 0) eggBreathHitFx(e, true);
       } else if (e.k === 'reflect') {
         reflectStrike(e);
       } else if (e.k === 'drain') {
@@ -5019,9 +5048,10 @@
         // and the stage sound are eggEvoBurst() in the EGG block below.
         eggEvoBurst(e);
       } else if (e.k === 'eggbreath') {
-        // 🥚 one fire-breath tick: a small hot spark at the point it bit
-        // v23.7.1 — the sample-#02 gold (#FDE047, eggFlameCols()[2])
-        spark(wx(e.x), wy(e.y), 5, eggFlameCols()[2], 70);
+        // 🐉 v23.7.5 — DRAGON breath IMPACT (커리쉴: "브레스에 타격감이 없어" / "불꽃
+        // 튀기는것도 좋네"): was one tiny gold spark — now a flame splash burst +
+        // heat shock ring + the victim's scorch/orange heat rim (eggBreathHitFx).
+        eggBreathHitFx(e, false);
       } else if (e.k === 'eggpoison') {
         spark(wx(e.x), wy(e.y), 4, '#A3E635', 55);
       } else if (e.k === 'ram' || e.k === 'contact' || e.k === 'clone' ||
@@ -5122,6 +5152,7 @@
     S.ibFace[0] = 0; S.ibFace[1] = 0;                                      // ⚫ v2: face angle reset
     S.ibWhooshA[0] = -1; S.ibWhooshA[1] = -1; S.ibWhooshT[0] = -9; S.ibWhooshT[1] = -9;   // ⚫ 회전풍 wrap 감지 초기화
     S.satTicks.length = 0; S.satNovas.length = 0;                             // 🪐 no old shred mark / supernova survives
+    eggSplash.length = 0; eggHeatRings.length = 0; eggBreathRingT = -9;       // 🐉 v23.7.5 — no old breath splash survives a new match
     for (var ts0 = 0; ts0 < nSide(); ts0++) {
       if (S.toroSnd[ts0]) { sfxStop(S.toroSnd[ts0], 0.02); S.toroSnd[ts0] = null; }
       if (S.rkSlamSnd[ts0]) { sfxStop(S.rkSlamSnd[ts0], 0.02); S.rkSlamSnd[ts0] = null; }
@@ -5130,6 +5161,8 @@
       S.tfTickSndT[ts0] = -9;
       if (S.satRingSnd[ts0]) { sfxStop(S.satRingSnd[ts0], 0.02); S.satRingSnd[ts0] = null; }
       if (S.satPullSnd[ts0]) { sfxStop(S.satPullSnd[ts0], 0.02); S.satPullSnd[ts0] = null; }
+      if (S.eggBreathSnd[ts0]) { sfxStop(S.eggBreathSnd[ts0], 0.03); S.eggBreathSnd[ts0] = null; }   // 🐉 v23.7.5 — the breath loop dies with the old match
+      S.eggBreathHitT[ts0] = -9; S.eggBreathVol[ts0] = 1; S.eggHeatRim[ts0] = -9;
     }
     poolSndsPrune();                                          // 🕷️ v21.1 — no old venom pool bed survives a new match
     for (var ps1 = 0; ps1 < S.poolSnds.length; ps1++) sfxStop(S.poolSnds[ps1], 0.02);
@@ -5158,6 +5191,7 @@
     rkSlamSndStep();                     // ♜ the CROSS SLAM take ends at 2.00 s (1.80 + 0.20 fade) or on death/end/reset
     tfSndStep();                         // ⏳ the TIME FREEZE tick loop ends at 2.00 s (1.80 + 0.20 fade) or on death/end/reset
     satSndStep();                        // 🪐 the ring hum rides satRingOn, the GRAVITY PULL swirl rides the cast
+    eggBreathSndStep();                  // 🐉 v23.7.5 — DRAGON breath loop rides stage 3 (fades on KO / mute / reset)
     if (sfxBudget < 9) sfxBudget = Math.min(9, sfxBudget + dt * 14);
     if (S.hintT > 0) S.hintT -= dt;
     for (var cp = 0; cp < nSide(); cp++) {
@@ -5199,6 +5233,7 @@
         rkSlamSndStep();               // ♜ the CROSS SLAM take stops at 2.00 s (1.80 + 0.20 fade) or on death/end/reset
         tfSndStep();                   // ⏳ the TIME FREEZE tick loop stops at 2.00 s (1.80 + 0.20 fade) or on death/end/reset
         satSndStep();                  // 🪐 the ring hum opens/closes on the engine's own satRingOn
+        eggBreathSndStep();            // 🐉 v23.7.5 — the breath loop opens/closes on the very frame the dragon breathes / stops
       }
       if (S.st.over) {
         S.phase = 'over';
@@ -5231,6 +5266,7 @@
     // ⚔️ the embers of an awakened berserker (drawBerserkAura's particles)
     berserkFxTick(dt);
 
+    eggBreathFxTick(dt);                 // 🐉 v23.7.5 — breath splash embers + heat rings (page-only timers on S.now)
     // particles
     for (var p = S.parts.length - 1; p >= 0; p--) {
       var q = S.parts[p];
@@ -5779,6 +5815,7 @@
     drawPaint();
     drawImpacts();
     drawEggEvoFx();      // 🥚 v23.7.1 — evolution burst (hatch / awakening), arena-clipped
+    drawEggBreathFx();   // 🐉 v23.7.5 — DRAGON breath splash + heat ring + victim heat rim, arena-clipped
     drawCuts();
     drawExcal();
     drawGoldTint();
@@ -10363,6 +10400,192 @@
     ctx.restore();
   }
 
+  /* ---- 🐉 v23.7.5 — DRAGON 화염 브레스 타격감 (커리쉴: "브레스에 타격감이 없어",
+     "불꽃 튀기는것도 좋네") ---------------------------------------------------
+     Page-side only. `eggbreath` 이벤트(x,y = 맞은 지점, s = 용, v = 피격자,
+     d = 이번 틱 피해)를 읽어 세 가지를 그린다:
+       ① 불꽃 스플래시 버스트 — 맞은 지점에서 브레스 방향·측면·되튀김으로 튀는
+          주황/노랑/흰열/진홍 불똥 (샘플 #02 팔레트 #DC3A14 #F97316 #FDE047 #FFFDF5)
+       ② 작은 열기 충격링 — 적중 지점에 빠르게 퍼지며 사라지는 얇은 주황/금색 링
+          + 짧은 화염 글로우 (EGG_RING_GAP 마다 최대 1벌 = 12.5 Hz 브레스 틱에서도
+          과밀 없음)
+       ③ 피격 대상 그을림/주황 히트 림 — eggbreath 로 맞는 순간 ~0.20 s 주황 열기
+          번짐 + 금색 림. 적중이 이어지면 계속 타오르고 끊기면 바로 식는다.
+     engine.js 의 판정·수치·시드는 건드리지 않는다(렌더 전용). */
+  var eggSplash = [], eggHeatRings = [];
+  S.eggSplash = eggSplash; S.eggHeatRings = eggHeatRings;   // the probes read the live lists through S
+  var EGG_SPLASH_CAP = 140, EGG_RING_CAP = 6;
+  var EGG_HEAT_RIM_T = 0.20, EGG_RING_LIFE = 0.24, EGG_GLOW_LIFE = 0.15;
+  var EGG_RING_GAP = 0.085;
+  var eggBreathRingT = -9;
+
+  function eggBreathHitFx(e, cell) {
+    if (!(e.d > 0)) return;
+    var st = S.st;
+    if (!st) return;
+    var ab = st.b[e.s], vb = st.b[e.v];
+    var aim = (ab && ab.eggAim !== undefined) ? ab.eggAim : 0;
+    if (!ab && vb) aim = Math.atan2(wy(vb.y) - wy(e.y), wx(vb.x) - wx(e.x));
+    var hx = wx(e.x), hy = wy(e.y);
+    var cols = eggFlameCols();
+    // 루프 볼륨 부스트 창 — 적중 틱마다 열린다 (본체·클론 셀 공통)
+    if (S.eggBreathHitT) S.eggBreathHitT[e.s] = S.now;
+    // ③ 피격자 그을림/주황 히트 림 (본체만 — 클론 셀은 기존 리코일 플래시가 있다)
+    if (!cell && S.eggHeatRim) S.eggHeatRim[e.v] = S.now;
+    // ① 불꽃 스플래시 — 본체 12개 / 셀 7개 불똥
+    var n = cell ? 7 : 12, i;
+    for (i = 0; i < n; i++) {
+      var ang, spd;
+      if (i < 5) { ang = aim + Math.PI + (Math.random() - 0.5) * 2.0; spd = 220 + Math.random() * 300; }       // 되튀는 불똥 (용 쪽으로)
+      else if (i < 7) { ang = aim + (i === 5 ? 1 : -1) * (Math.PI * 0.5) + (Math.random() - 0.5) * 0.8; spd = 240 + Math.random() * 230; }   // 좌우 측면
+      else if (i < 10) { ang = aim + (Math.random() - 0.5) * 0.9; spd = 240 + Math.random() * 240; }          // 몸을 감고 앞으로
+      else { ang = Math.random() * Math.PI * 2; spd = 90 + Math.random() * 130; }                              // 천천히 떠오르는 잔불
+      var tr = Math.random();
+      var tone = tr < 0.34 ? cols[2] : (tr < 0.72 ? cols[1] : (tr < 0.85 ? cols[3] : cols[0]));
+      var life = 0.17 + Math.random() * 0.27;
+      eggSplash.push({ x: hx + (Math.random() - 0.5) * 7, y: hy + (Math.random() - 0.5) * 7,
+                       vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                       life: life, max: life, r: 1.7 + Math.random() * 2.6, col: tone,
+                       g: -60 - Math.random() * 120, drag: 2.6 });
+    }
+    if (eggSplash.length > EGG_SPLASH_CAP) eggSplash.splice(0, eggSplash.length - EGG_SPLASH_CAP);
+    // ② 열기 충격링 + 화염 글로우 — EGG_RING_GAP 마다 한 벌
+    if (S.now - eggBreathRingT >= EGG_RING_GAP) {
+      eggBreathRingT = S.now;
+      var br = (vb && !cell) ? vb.r * unitPx : 34;
+      if (br < 18) br = 18;
+      eggHeatRings.push({ x: hx, y: hy, t0: S.now, life: EGG_RING_LIFE,
+                          r0: br * 0.34, r1: br * (cell ? 1.15 : 1.62), w: Math.max(2.2, br * 0.072) });
+      eggHeatRings.push({ x: hx, y: hy, t0: S.now, life: EGG_GLOW_LIFE, glow: br * 1.45 });
+      if (eggHeatRings.length > EGG_RING_CAP) eggHeatRings.splice(0, eggHeatRings.length - EGG_RING_CAP);
+    }
+  }
+
+  function eggBreathFxTick(dt) {
+    var i;
+    for (i = eggSplash.length - 1; i >= 0; i--) {
+      var q = eggSplash[i];
+      q.life -= dt;
+      if (q.life <= 0) { eggSplash.splice(i, 1); continue; }
+      q.vy += q.g * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      var dk = Math.max(0, 1 - q.drag * dt);
+      q.vx *= dk; q.vy *= dk;
+    }
+    for (i = eggHeatRings.length - 1; i >= 0; i--) {
+      if (S.now - eggHeatRings[i].t0 >= eggHeatRings[i].life) eggHeatRings.splice(i, 1);
+    }
+  }
+
+  function eggBreathFxAlive() {
+    if (eggSplash.length || eggHeatRings.length) return true;
+    if (!S.eggHeatRim) return false;
+    for (var v = 0; v < S.eggHeatRim.length; v++) {
+      var t0 = S.eggHeatRim[v];
+      if (t0 !== undefined && t0 >= 0 && S.now - t0 < EGG_HEAT_RIM_T) return true;
+    }
+    return false;
+  }
+
+  function drawEggBreathFxLayer() {
+    var st = S.st;
+    if (!st) return;
+    var i, now = S.now;
+    ctx.save();
+    // ③ 피격자 그을림/주황 히트 림
+    if (S.eggHeatRim) {
+      for (var v = 0; v < nSide(); v++) {
+        var vb = st.b[v];
+        if (!vb || !(vb.hp > 0)) continue;
+        var rim0 = S.eggHeatRim[v];
+        if (rim0 === undefined || rim0 < 0) continue;
+        var rt = now - rim0;
+        if (rt < 0 || rt >= EGG_HEAT_RIM_T) continue;
+        var rk = rt / EGG_HEAT_RIM_T, ra = Math.pow(1 - rk, 1.5);
+        var fl = 0.86 + 0.14 * Math.sin(now * 57 + v * 2.3);           // 불길 일렁임
+        var cx = wx(vb.x), cy = wy(vb.y), rr = vb.r * unitPx;
+        var g = ctx.createRadialGradient(cx, cy, rr * 0.55, cx, cy, rr * 1.30);
+        g.addColorStop(0, 'rgba(253,224,71,0)');
+        g.addColorStop(0.52, 'rgba(249,115,22,' + (0.26 * ra * fl).toFixed(3) + ')');
+        g.addColorStop(0.78, 'rgba(255,214,102,' + (0.62 * ra * fl).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(220,58,20,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, rr * 1.32, 0, Math.PI * 2); ctx.fill();
+        var rimR = rr * 1.03 + (1 - ra) * 3.0;
+        ctx.lineWidth = Math.max(2.2, rr * 0.095) * (0.55 + 0.45 * ra);
+        ctx.strokeStyle = 'rgba(249,115,22,' + Math.min(1, 0.95 * ra * fl).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(cx, cy, rimR, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = Math.max(1.2, rr * 0.040);
+        ctx.strokeStyle = 'rgba(253,224,71,' + Math.min(1, 0.90 * ra).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(cx, cy, rimR, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    // ② 열기 충격링 + 글로우, ① 불똥 — additive so fire glows on the dark mat
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    for (i = 0; i < eggHeatRings.length; i++) {
+      var hr = eggHeatRings[i];
+      var k = (now - hr.t0) / hr.life;
+      if (!(k >= 0) || k >= 1) continue;
+      var al = Math.pow(1 - k, 1.5);
+      if (hr.glow) {
+        var rad = hr.glow * (0.72 + 0.5 * k);
+        var gg = ctx.createRadialGradient(hr.x, hr.y, 0, hr.x, hr.y, rad);
+        gg.addColorStop(0, 'rgba(255,253,245,' + (0.72 * al).toFixed(3) + ')');
+        gg.addColorStop(0.42, 'rgba(253,224,71,' + (0.52 * al).toFixed(3) + ')');
+        gg.addColorStop(0.78, 'rgba(249,115,22,' + (0.34 * al).toFixed(3) + ')');
+        gg.addColorStop(1, 'rgba(220,58,20,0)');
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.arc(hr.x, hr.y, rad, 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
+      var eo = 1 - Math.pow(1 - k, 2.4);                               // 빠르게 퍼지고
+      var rr2 = hr.r0 + (hr.r1 - hr.r0) * eo;
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = hr.w * (1 - 0.55 * k);
+      ctx.strokeStyle = 'rgba(249,115,22,' + (0.95 * al).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(hr.x, hr.y, rr2, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = Math.max(1.0, hr.w * 0.50 * (1 - 0.5 * k));
+      ctx.strokeStyle = 'rgba(253,224,71,' + (0.95 * al).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(hr.x, hr.y, rr2 * 0.86, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = Math.max(0.9, hr.w * 0.30);
+      ctx.strokeStyle = 'rgba(255,253,245,' + (0.62 * al).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(hr.x, hr.y, rr2 * 0.86, 0, Math.PI * 2); ctx.stroke();
+    }
+    for (i = 0; i < eggSplash.length; i++) {
+      var q = eggSplash[i];
+      var qa = Math.max(0, Math.min(1, q.life / q.max));
+      var vv = Math.sqrt(q.vx * q.vx + q.vy * q.vy) || 1;
+      var ux = q.vx / vv, uy = q.vy / vv;
+      var L = q.r * (2.0 + 3.6 * qa);                                  // 식을수록 짧아지는 불줄기
+      ctx.strokeStyle = q.col;
+      // ① soft glow pass (additive halo around the streak)
+      ctx.globalAlpha = Math.min(1, qa * 0.55);
+      ctx.lineWidth = Math.max(2.4, q.r * (1.7 + 1.3 * qa));
+      ctx.beginPath();
+      ctx.moveTo(q.x - ux * L * 0.45, q.y - uy * L * 0.45);
+      ctx.lineTo(q.x + ux * L, q.y + uy * L);
+      ctx.stroke();
+      // ② bright hot core streak
+      ctx.globalAlpha = Math.min(1, qa * 1.6);
+      ctx.lineWidth = Math.max(1.1, q.r * (0.5 + 0.6 * qa));
+      ctx.beginPath();
+      ctx.moveTo(q.x - ux * L * 0.45, q.y - uy * L * 0.45);
+      ctx.lineTo(q.x + ux * L, q.y + uy * L);
+      ctx.stroke();
+      if (qa > 0.5) {                                                  // 갓 튄 불똥의 흰열 머리
+        ctx.fillStyle = '#FFFDF5';
+        ctx.beginPath(); ctx.arc(q.x + ux * L, q.y + uy * L, Math.max(0.9, q.r * 0.5 * qa), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function drawEggBreathFx() {
+    if (!S.st || !eggBreathFxAlive()) return;
+    drawClippedToArena(drawEggBreathFxLayer);
+  }
+
   /* ---- 🥚 v23.7.1 — EVOLUTION BURST (eggevo): hatch & awakening ----------
      Page-side only: reads the `eggevo` event (s, stage) and the body's live
      position; touches no engine value. One list of active bursts, drawn in the
@@ -14344,6 +14567,71 @@
       var hp = S.satPullSnd[s];
       var pon = !!(isSat && b.ultAct > 0 && b.ch.ultKind === 'gravity');
       if (!pon && hp) { sfxStop(hp, 0.22); S.satPullSnd[s] = null; }
+    }
+  }
+
+  // 🐉 v23.7.5 — every frame: the DRAGON fire-breath loop (egg_breath, 커리쉴 선택 1번).
+  //   · ON while a living EGG body is in stage 3 (DRAGON) and the fight runs —
+  //     the very state eggTick() breathes in (stage 3 always-on breath)
+  //   · OFF (0.12 s fade) the moment the dragon is KO'd / the match ends / a new
+  //     match resets / the page is muted — nothing is left ringing (stopHeldSfx
+  //     also closes it on the KO frame; a voice released by pauseAllSfx is
+  //     treated as dead by heldAlive and rebuilt when the fight is back)
+  //   · one held loop per side (a mirror / 2v2 / FFA can hold up to 4) and its
+  //     gain follows the hits: ×EGG_BREATH_HITMUL while breath ticks are landing
+  //     (S.eggBreathHitT set by eggBreathHitFx) — 은은한 상시 분사 → 적중 시 확
+  var EGG_BREATH_HITMUL = 1.5, EGG_BREATH_HIT_WIN = 0.24;
+
+  function heldAlive(h) {
+    if (!h || h.dead) return false;
+    if (h.voice) return AUD.voices.indexOf(h.voice) >= 0;     // released by pauseAllSfx → gone
+    if (h.els) {
+      for (var i = 0; i < h.els.length; i++) {
+        var el = h.els[i];
+        if (el && !el.paused && !el.ended) return true;
+      }
+      return false;
+    }
+    return true;                       // engine-less handle (eng=none log / before the first tap)
+  }
+
+  function setHeldGain(h, mul) {
+    if (!h || h.dead) return;
+    var gv = (h.vol === undefined ? 1 : h.vol) * mul;
+    if (h.voice && h.voice.g) {
+      try { h.voice.g.gain.value = gv; } catch (e) {}
+    }
+    if (h.els) {
+      for (var i = 0; i < h.els.length; i++) {
+        try { if (h.els[i] && !h.els[i]._fadeIv) h.els[i].volume = Math.min(1, Math.max(0, gv)); } catch (e) {}
+      }
+    }
+  }
+
+  function eggBreathSndStep() {
+    var fighting = !!(S.st && !S.st.over && S.phase === 'fight');
+    for (var s = 0; s < nSide(); s++) {
+      var b = S.st && S.st.b ? S.st.b[s] : null;
+      var live = !!(fighting && b && b.ch && b.ch.id === 'egg' && b.hp > 0 && (b.eggStage || 1) >= 3);
+      var h = S.eggBreathSnd ? S.eggBreathSnd[s] : null;
+      if (h && (!live || S.muted || !heldAlive(h))) {
+        sfxStop(h, 0.12); S.eggBreathSnd[s] = null; h = null;
+      }
+      if (live && !S.muted && !h) {
+        h = sfxHold('egg_breath', 0, true);
+        if (h) { S.eggBreathSnd[s] = h; S.eggBreathVol[s] = 1; }
+      }
+      if (h) {
+        var ht = S.eggBreathHitT && S.eggBreathHitT[s] !== undefined ? S.eggBreathHitT[s] : -9;
+        var hitOn = (S.now - ht) < EGG_BREATH_HIT_WIN;
+        var tgt = hitOn ? EGG_BREATH_HITMUL : 1.0;
+        var cur = S.eggBreathVol[s];
+        if (cur === undefined) cur = 1;
+        cur += (tgt - cur) * (hitOn ? 0.55 : 0.12);
+        if (Math.abs(cur - tgt) < 0.002) cur = tgt;
+        S.eggBreathVol[s] = cur;
+        setHeldGain(h, cur);
+      }
     }
   }
 
@@ -18503,7 +18791,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.7.4';   // v23.7.4 — EGG: SNAKE/DRAGON hit eyes -> bold cartoon-ink X X (solid #0a0c10, no mint/glow) inside the head frame (rotate aim)
+  var APP_VER = 'v23.7.5';   // v23.7.5 — EGG DRAGON: egg_breath fire-thrower loop + breath tick shove/shake + flame splash / heat ring / victim heat rim
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -21073,6 +21361,7 @@
       if (S.tfTickSnd[i]) { sfxStop(S.tfTickSnd[i], fade); S.tfTickSnd[i] = null; }
       if (S.satRingSnd[i]) { sfxStop(S.satRingSnd[i], fade); S.satRingSnd[i] = null; }
       if (S.satPullSnd[i]) { sfxStop(S.satPullSnd[i], fade); S.satPullSnd[i] = null; }
+      if (S.eggBreathSnd[i]) { sfxStop(S.eggBreathSnd[i], fade); S.eggBreathSnd[i] = null; }   // 🐉 v23.7.5 — no breath loop rings past the KO / leave
     }
     vampSndStop(0, fade); vampSndStop(1, fade);
     // 🕷️ v21.1 — the venom pool gurgle bed (S.poolSnds, one handle per `pool`
