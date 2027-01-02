@@ -4322,7 +4322,8 @@
         else if (e.d > 0) chipFeel(e);
         if (e.w === 'spider' && e.d > 0) bossBiteFx(e);   // 🕷️ bite on a cell
         // 🥚🐍 v23.7.1 — SNAKE bite on a swarm cell: the spider boss's jaws (cell-anchored)
-        if (e.w === 'egg' && e.c === 'contact' && e.d > 0) bossBiteFx(e);
+        // v23.7.2 — EGG/SNAKE jaws scaled 0.62× (spider boss above stays 1.0×)
+        if (e.w === 'egg' && e.c === 'contact' && e.d > 0) bossBiteFx(e, EGG_BITE_SCALE);
       } else if (e.k === 'reflect') {
         reflectStrike(e);
       } else if (e.k === 'drain') {
@@ -5037,7 +5038,8 @@
         if (e.k === 'clone') surgeBoost(e);
         if (e.k === 'contact' && e.c === 'spider' && e.d > 0) bossBiteFx(e);   // 🕷️ fangs on the victim
         // 🥚🐍 v23.7.1 — SNAKE bite (2단계 평타): the spider boss's jaws on the bitten victim
-        if (e.k === 'contact' && e.c === 'egg' && e.d > 0) bossBiteFx(e);
+        // v23.7.2 — EGG/SNAKE jaws scaled 0.62× (spider boss above stays 1.0×)
+        if (e.k === 'contact' && e.c === 'egg' && e.d > 0) bossBiteFx(e, EGG_BITE_SCALE);
       }
     }
     ev.length = 0;
@@ -9956,24 +9958,9 @@
     eggPath(); ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 6.2; ctx.lineJoin = 'round'; ctx.stroke();
     eggPath(); ctx.strokeStyle = RIM; ctx.lineWidth = Math.max(3.4, r * 0.125); ctx.lineJoin = 'round'; ctx.stroke();
     ctx.restore();
-    // evo gauge arc around the egg
-    eggEvoRing(x, y, r + 8.5, b, pal);
-  }
-
-  function eggEvoRing(x, y, rad, b, pal) {
-    if (!b || b.eggStage >= 3) return;
-    var uf = Math.max(0, Math.min(1, b.ult || 0));
-    ctx.save();
-    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1.4; ctx.stroke();
-    if (uf > 0.02) {
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(x, y, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, uf));
-      ctx.strokeStyle = uf >= 0.999 ? '#FFF7D6' : hexA(pal.bright || '#9BE8B0', 0.9);
-      ctx.lineWidth = uf >= 0.999 ? 3.4 : 2.6;
-      ctx.stroke();
-    }
-    ctx.restore();
+    // v23.7.2 — the circular EVO gauge ring around the EGG body is removed
+    // (2027-01-02 request: 「에그 캐릭터 주변에 원 진화 게이지 지워줘」).
+    // The evolution gauge lives on the bottom card's EVO bar only (drawEggCard).
   }
 
   // ---- the stage dispatcher (called from drawBodies) ----
@@ -10421,7 +10408,7 @@
     var pts = eggTrailWorld(b);
     var aim = b.eggAim || 0;
     eggHexSnake(x, y, r, b, pal, pts, aim);
-    eggEvoRing(x, y, r + 8.5, b, pal);
+    // v23.7.2 — circular EVO ring removed on SNAKE too (bottom-card EVO bar stays)
   }
   function drawEggDragon(x, y, r, b, side, pal) {
     var pts = eggTrailWorld(b);
@@ -10462,10 +10449,139 @@
       for (var f = 0; f < 3; f++) ctx.fillRect(r * 0.52 + f * r * 0.16, -r * 0.06, r * 0.075, r * 0.20);
       ctx.restore();
     } else eggSharedFace(x, y, r, b, false);
+    eggSnakeTongue(x, y, r, aim);           // v23.7.2 — forked red tongue flick
   }
 
 
-  // #04 stage 3 — 크리스탈 에메랄드 용 (각진 수정 조각 몸통 + 크리스탈 뿔 + 헥사고날 보석 머리)
+
+  // ---- 🐉 v23.7.2 — #04 크리스탈 에메랄드 용의 긴 금색 동양용 수염 2가닥 ----
+  // Head frame (translate + rotate aim: +x = 주둥이/브레스 방향, ±y = 좌우).
+  // Each whisker springs from a mouth corner, flicks out past the cheek, then
+  // flows back beside the neck; a travelling ripple rides along the strand
+  // (normal offset, base -> tip) and the control points sway a little.
+  // Drawn on top of the crystal head & face: ink outline (RIM) + gold stroke
+  // (#EAB308 root -> #FDE047 mid -> #FEF08A tip), tapered to a fine tip.
+  // Page-side only: reads S.now / b.eggAim, touches no engine value.
+  function eggDragonWhiskerStroke(pts) {
+    var n = pts.length - 1;
+    if (n < 1) return;
+    var inkPad = Math.max(2.0, pts.r * 0.058);
+    // pass 1 — cartoon ink outline
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = RIM;
+    for (var i = 0; i < n; i++) {
+      var t = (i + 0.5) / n;
+      ctx.lineWidth = pts.w(t) + inkPad * 2;
+      ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
+    }
+    // pass 2 — gold body (amber root -> bright gold -> pale tip)
+    for (var j = 0; j < n; j++) {
+      var u = (j + 0.5) / n;
+      var c0 = u < 0.5 ? [0xEA, 0xB3, 0x08] : [0xFD, 0xE0, 0x47];
+      var c1 = u < 0.5 ? [0xFD, 0xE0, 0x47] : [0xFE, 0xF0, 0x8A];
+      var k = u < 0.5 ? u / 0.5 : (u - 0.5) / 0.5;
+      var col = 'rgb(' + Math.round(c0[0] + (c1[0] - c0[0]) * k) + ',' +
+                         Math.round(c0[1] + (c1[1] - c0[1]) * k) + ',' +
+                         Math.round(c0[2] + (c1[2] - c0[2]) * k) + ')';
+      ctx.lineWidth = pts.w(u);
+      ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.moveTo(pts[j][0], pts[j][1]); ctx.lineTo(pts[j + 1][0], pts[j + 1][1]); ctx.stroke();
+    }
+  }
+  function eggDragonWhiskers(x, y, r, aim) {
+    var t = S.now;
+    for (var w = 0; w < 2; w++) {
+      var sg = w === 0 ? -1 : 1;
+      // slow sway of the shaping points (each lags the one before it)
+      var ph = sg * 1.25;
+      var v0 = Math.sin(t * 5.4 + ph);
+      var v1 = Math.sin(t * 5.4 + ph - 0.55);
+      var v2 = Math.sin(t * 5.4 + ph - 1.15);
+      var v3 = Math.sin(t * 5.4 + ph - 1.80);
+      // cubic 1: mouth corner -> short flick out, then past the cheek
+      var p0 = [r * 0.78, sg * r * 0.44];
+      var a1 = [r * (1.12 + 0.04 * v0), sg * r * (0.70 + 0.05 * v0)];
+      var a2 = [r * (1.04 + 0.05 * v1), sg * r * (1.26 + 0.10 * v1)];
+      var p1 = [r * (0.44 + 0.06 * v2), sg * r * (1.50 + 0.09 * v2)];
+      // cubic 2: flow back beside the neck, tip drifting in
+      var b1 = [r * (-0.18 + 0.08 * v2), sg * r * (1.72 + 0.12 * v3)];
+      var b2 = [r * (-0.88 + 0.09 * v3), sg * r * (1.76 + 0.14 * v3)];
+      var p2 = [r * (-1.56 + 0.05 * v3), sg * r * (1.30 + 0.12 * v3)];
+      var pts = [], NA = 10, NB = 12, i, u, iu;
+      for (i = 0; i <= NA; i++) {
+        u = i / NA; iu = 1 - u;
+        pts.push([
+          iu * iu * iu * p0[0] + 3 * iu * iu * u * a1[0] + 3 * iu * u * u * a2[0] + u * u * u * p1[0],
+          iu * iu * iu * p0[1] + 3 * iu * iu * u * a1[1] + 3 * iu * u * u * a2[1] + u * u * u * p1[1]
+        ]);
+      }
+      for (i = 1; i <= NB; i++) {
+        u = i / NB; iu = 1 - u;
+        pts.push([
+          iu * iu * iu * p1[0] + 3 * iu * iu * u * b1[0] + 3 * iu * u * u * b2[0] + u * u * u * p2[0],
+          iu * iu * iu * p1[1] + 3 * iu * iu * u * b1[1] + 3 * iu * u * u * b2[1] + u * u * u * p2[1]
+        ]);
+      }
+      // travelling ripple: a small normal offset that grows from root to tip
+      var NP = pts.length;
+      for (i = 1; i < NP - 1; i++) {
+        var s = i / (NP - 1);
+        var dx = pts[i + 1][0] - pts[i - 1][0], dy = pts[i + 1][1] - pts[i - 1][1];
+        var dl = Math.sqrt(dx * dx + dy * dy) || 1;
+        var env = s * (1.05 - 0.25 * s);
+        var off = r * 0.155 * env * Math.sin(s * 9.4 - t * 7.0 + ph);
+        pts[i][0] += (-dy / dl) * off;
+        pts[i][1] += (dx / dl) * off;
+      }
+      pts.r = r;
+      pts.w = function (q) {           // tapered width: thick root -> fine tip
+        var k = 1 - q;
+        return r * (0.036 + 0.140 * Math.pow(k, 1.30));
+      };
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(aim);
+      eggDragonWhiskerStroke(pts);
+      ctx.restore();
+    }
+  }
+
+  // ---- 🐍 v23.7.2 — 뱀(SNAKE 2단계)의 갈라진 붉은 혓바닥 ----
+  // Forked red tongue flicking out of the mouth toward the foe (aim): a quick
+  // extend / retract flick (tk 0..1 -> reach 0.22r..1.02r past the lip) with a
+  // small sideways sway; cartoon ink outline (RIM) + red fill. Head frame.
+  function eggSnakeTongue(x, y, r, aim) {
+    var t = S.now;
+    var tk = 0.5 + 0.5 * Math.sin(t * 6.0 + 0.7);
+    var ext = r * (0.34 + 0.88 * Math.pow(tk, 1.6));
+    var bx = r * 0.78;                         // root inside the mouth
+    var fx = bx + ext * 0.68;                  // fork crotch
+    var tx = bx + ext;                         // prong tips
+    var w0 = r * 0.100, w1 = r * 0.056;
+    var fy = r * 0.040 * Math.sin(t * 8.4 + 0.4) * (0.35 + 0.65 * tk);
+    var prong = r * (0.150 + 0.030 * Math.sin(t * 10.7));
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(aim);
+    ctx.beginPath();
+    ctx.moveTo(bx, -w0);
+    ctx.quadraticCurveTo((bx + fx) * 0.5, -w0 * 0.95 + fy * 0.4, fx, -w1);
+    ctx.lineTo(tx, fy - prong);                // upper prong tip
+    ctx.lineTo(fx + r * 0.035, fy);            // fork crotch
+    ctx.lineTo(tx, fy + prong);                // lower prong tip
+    ctx.lineTo(fx, w1);
+    ctx.quadraticCurveTo((bx + fx) * 0.5, w0 * 0.95 + fy * 0.4, bx, w0);
+    ctx.closePath();
+    ctx.fillStyle = '#EF4444'; ctx.fill();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = RIM; ctx.lineWidth = Math.max(2.0, r * 0.060); ctx.stroke();
+    // pale mid-line on the stem so it reads as a tongue, not a red spike
+    ctx.beginPath();
+    ctx.moveTo(bx + ext * 0.12, fy * 0.15);
+    ctx.lineTo(fx - r * 0.03, fy);
+    ctx.strokeStyle = 'rgba(254,202,202,.85)'; ctx.lineWidth = Math.max(1.2, r * 0.030); ctx.stroke();
+    ctx.restore();
+  }
+
+  // #04 stage 3 — 크리스탈 에메랄드 용 (각진 수정 조각 몸통 + 크리스탈 뿔 + 헥사고날 보석 머리 + v23.7.2 금색 수염)
   function eggCrystalDragon(x, y, r, b, pal, pts, aim) {
     var dp = { main:'#1FA57E', bright:'#7CFFC4', dark:'#0A4A38', rgb:'31,165,126' };
     var br = b.r;
@@ -10517,6 +10633,7 @@
       ctx.fillStyle = RIM; ctx.fill();
       ctx.restore();
     } else eggSharedFace(x, y, r * 0.86, b, false);
+    eggDragonWhiskers(x, y, r, aim);        // v23.7.2 — long golden oriental whiskers
   }
 
 
@@ -18118,7 +18235,7 @@
   // (v23.5.8's "v23.5.x" beside 'blackpepper' on the canvas) is removed: the
   // arena watermark is the clean 'blackpepper' alone again. APP_VER itself and
   // the SELECT MODE #appVer label stay.
-  var APP_VER = 'v23.7.1';   // v23.7.1 — EGG fx/sound: SNAKE bite = spider boss bite (bossBiteFx jaws + boss_bite), DRAGON breath = egg sample #02 hot orange fire
+  var APP_VER = 'v23.7.2';   // v23.7.2 — EGG: stage-split evolution gauge (SNAKE->DRAGON ~21-22s, evoCharge2 0.95) + balance (breathMul 0.51); DRAGON golden whiskers, SNAKE forked tongue, EGG/SNAKE bite jaws 0.62x, circular EVO ring removed
   function drawWatermark() {
     ctx.save();
     ctx.globalAlpha = 1;
@@ -21265,13 +21382,17 @@
      the victim's live position, so the shove carries it.
      Page-side only: reads the event, touches no engine value. */
   var bossBites = [];
-  function bossBiteFx(e) {
+  // v23.7.2 — EGG / SNAKE bite jaws are drawn at 0.62× ("물기 이펙트 크기좀 줄여줘");
+  // the SPIDER boss call sites pass no scale and keep the original 1.0× jaws.
+  var EGG_BITE_SCALE = 0.62;
+  function bossBiteFx(e, sc) {
     var st = S.st;
     if (!st) return;
     // v23.7.1 — the jaws are shared with the EGG SNAKE bite, which also fights
     // in 1v1 / 2v2 / FFA where there is no boss (the boss itself did not change)
     bossBites.push({ v: e.v, x: e.x, y: e.y, t0: S.now,
-                     cell: e.k === 'chip' });
+                     cell: e.k === 'chip',
+                     scale: (sc === undefined || sc === null) ? 1 : sc });
     if (bossBites.length > 12) bossBites.shift();
   }
   function drawBossBites() {
@@ -21309,6 +21430,7 @@
       ctx.save();
       ctx.globalAlpha *= Math.max(0, alpha);
       ctx.translate(cx, cy);
+      if (bt.scale !== 1) ctx.scale(bt.scale, bt.scale);   // v23.7.2 — EGG/SNAKE jaws 0.62× (SPIDER stays 1.0×)
       ctx.lineJoin = 'round';
       for (var sgn = -1; sgn <= 1; sgn += 2) {        // -1 upper, +1 lower
         var tipY = sgn * gap;

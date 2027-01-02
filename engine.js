@@ -1782,14 +1782,15 @@
     // 🥚 EGG — 3단계 진화형 (21번째 전사, v23.7.0 정식 통합 — #04 확정 외형).
     //   omega / shape 없음 — 무기 회전 없이 eggTick() 이 직접 판정한다.
     //   1단계 EGG   : 무공격 · 스타트 위치 완전 고정 · 슈퍼아머(스턴/끌기/필살기캔슬 면역).
-    //                 표준 필살기 게이지(시간 + 피격)로 진화 게이지가 차면 부화.
+    //                 표준 필살기 게이지(시간 + 피격) × evoCharge1 로 진화 게이지가 차면 부화(~12초).
     //   2단계 SNAKE : 탄성 이동. 머리 접촉 물기 = ATK x 1.0 직격 + 독 스택 +1.
     //                 독 틱 = 스택 수 x ATK x poisonMul (poisonTick 마다), 스택별 poisonDur.
-    //                 물기 적중마다 ATK += hitGrow.
+    //                 물기 적중마다 ATK += hitGrow. 게이지는 × evoCharge2 로 차서 용 각성(~21~22초).
     //   3단계 DRAGON: 탄성 이동. 상시 불 브레스(breathTick 주기, 적 방향 콘 판정)
     //                 = ATK x breathMul, 적중마다 ATK += breathGrow. 게이지는 max 유지.
     //   ATK 는 raw — 모든 피해는 hurt() 가 globalDmg x pw 를 곱한다 (기존 캐릭터와 동일).
-    //   수치는 3블록 21인 풀리그(25,200판) 45~55% 기준으로 조율했다(REPORT.md).
+    //   v23.7.2: 진화 게이지를 단계별로 분리(evoCharge1 / evoCharge2)하고 3블록 21인 풀리그
+    //            (25,200판) 45~55% 기준으로 재조율했다(REPORT.md).
     { id: 'egg', en: 'EGG', ko: '알', icon: '🥚', r: 4.2, speed: 54, pw: 1.0,
       egg: {
         hp: 100,            // 최대 HP (bodyOf)
@@ -1800,11 +1801,12 @@
         poisonDur: 4.0,     // 독 스택 1개의 지속 시간 (s) — 스택별 도트
         poisonTick: 0.5,    // 독 틱 주기 (s)
         biteCd: 0.55,       // 물기 중복 히트 쿨다운 (s)
-        breathMul: 0.45,    // 브레스 1타 = ATK x breathMul (raw)
+        breathMul: 0.51,    // 브레스 1타 = ATK x breathMul (raw)
         breathTick: 0.08,   // 브레스 발사 주기 (s) — 0.07~0.10
         breathRange: 20.0,  // 브레스 사거리 (u, 중심 거리 + 적 r)
         breathArc: 0.50,    // 브레스 판정 반각 (rad)
-        evoCharge: 1.38     // 진화 게이지 충전 배율 (표준 게이지 채널에 곱)
+        evoCharge1: 1.38,   // v23.7.2: 1단계(알) 진화 게이지 배율 — 부화 ~12초 유지
+        evoCharge2: 0.95    // v23.7.2: 2단계(뱀) 진화 게이지 배율 — 용 각성 21~22초
       } },
   ];
 
@@ -8970,10 +8972,13 @@
     // ⚫ IRONBALL — the gauge IS its rotation counter (20 % a turn): the damage
     // channels never feed it, so every other caller is refused here
     if (b.ch && b.ch.ultKind === 'ironball') return;
-    // 🥚 EGG — 표준 게이지 채널(피해를 준/받은 양)에 진화 전용 배율 evoCharge 를
-    // 곱한다. 3단계(용)에 도달하면 게이지는 max 로 비활성.
+    // 🥚 EGG (v23.7.2) — 표준 게이지 채널(피해를 준/받은 양)에 단계별 진화 배율을
+    // 곱한다: 알(1단계)은 evoCharge1, 뱀(2단계)은 evoCharge2 — 뱀 구간의 게이지를
+    // 따로 늦춰 용 각성이 21~22초에 오게 한다. 3단계(용)에 도달하면 게이지는 max 로 비활성.
     if (b.ch && b.ch.egg && b.eggStage < 3) {
-      amt *= (b.ch.egg.evoCharge === undefined ? 1 : b.ch.egg.evoCharge);
+      var evoEgg = b.ch.egg;
+      var evoMul = (b.eggStage === 2) ? evoEgg.evoCharge2 : evoEgg.evoCharge1;
+      amt *= (evoMul === undefined ? 1 : evoMul);
     }
     if (b.ultAct > 0) return;               // nothing banks during a cast
     if (b.ult >= 1) return;
@@ -9667,7 +9672,9 @@
          Super armor: superArmor()/knockImmune()/the fixed collider refuse
          stun, pull, grab, launch and knockback; hurt() still takes the blows.
          The standard ultimate gauge (passive ultRate + damage dealt/taken via
-         chargeUlt, scaled by ch.egg.evoCharge) fills; at 100 % it hatches.
+         chargeUlt) fills, scaled by the current stage's multiplier: evoCharge1
+         on stage 1 (hatch) and evoCharge2 on stage 2 (awakening); at 100 % it
+         evolves to the next stage.
        STAGE 2 · SNAKE  — ordinary elastic mover. The head contact bites for
          ATK x 1.0 raw and adds 1 poison stack (contact()). Each stack is its
          own DoT: it lasts poisonDur seconds and every poisonTick the victim
@@ -9878,8 +9885,10 @@
     if (!(a.hp > 0)) return;
     eggEnsure(a);
     var e = ch.egg || {};
-    var evo = e.evoCharge === undefined ? 1 : e.evoCharge;
     var stage = a.eggStage || 1;
+    // v23.7.2 — 단계별 진화 게이지 배율: 알은 evoCharge1, 뱀은 evoCharge2
+    var evo = (stage === 2) ? (e.evoCharge2 === undefined ? 1 : e.evoCharge2)
+                            : (e.evoCharge1 === undefined ? 1 : e.evoCharge1);
     if (stage === 1) {
       // pinned at spawn: no movement, no speed, no knockback, super armor
       a.x = a.eggSx; a.y = a.eggSy;
